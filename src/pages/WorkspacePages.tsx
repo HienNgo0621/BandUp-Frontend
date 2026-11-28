@@ -1,5 +1,4 @@
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import type { ReactNode } from 'react';
 import { useState } from 'react';
 import type { AppRole } from '../types/common';
 import { useAppData } from '../hooks/useAppData';
@@ -9,22 +8,30 @@ import { canReadForumPost, canReadForumVisibility } from '../services/domain/for
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { useToast } from '../components/ui/Toast';
+import { useOptionalRepositoryAccess } from '../contexts/RepositoryIntegrationContext';
+import { hasRepositoryWorkspace, RepositoryWorkspacePage } from './RepositoryWorkspacePages';
+import { Empty, Heading, StudentHomeView, NotesView, HistoryView, StudyPlanView, TeacherHomeView, GradingHistoryView } from './WorkspaceViews';
 
 const title = (value: string) => value.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
 const date = (value: number) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(value);
-function Heading({ name, text, action }: { name: string; text: string; action?: ReactNode }) { return <div className="workspace-heading"><div><h1>{name}</h1><p>{text}</p></div>{action}</div>; }
-function Empty({ children }: { children: ReactNode }) { return <Card className="workspace-empty"><p>{children}</p></Card>; }
-
 export function WorkspacePage({ role }: { role: AppRole }) {
   const { pathname } = useLocation(); const part = pathname.split('/').at(-1) ?? ''; const base = `/workspace/${role}`;
+  const access = useOptionalRepositoryAccess(); const section = pathname === base ? '' : part;
+  if (access) {
+    if (hasRepositoryWorkspace(role, section)) return <RepositoryWorkspacePage role={role} section={section}/>;
+    return <><Heading name="Page unavailable" text="This page is not available here yet."/>
+      <Link className="btn b4" to={base}>Back to your workspace</Link></>;
+  }
   if (pathname === base) return role === 'student' ? <StudentHome/> : role === 'teacher' ? <TeacherHome/> : <AdminHome/>;
   if (role === 'student') return part === 'mocks' ? <StudentMocks/> : <StudentPage section={part}/>;
   return role === 'teacher' ? <TeacherPage section={part}/> : <AdminPage section={part}/>;
 }
 
 function StudentHome() {
-  const { data } = useAppData(); const { user } = useAuth(); const history = data.practiceHistory.filter((item) => item.userId === user?.id).slice(0, 3);
-  return <><Heading name={`Welcome back${user ? `, ${user.name.split(' ')[0]}` : ''}`} text="Pick up where you left off and keep building your IELTS confidence." action={<Link className="btn b1" to="/workspace/student/mocks">Explore mock tests</Link>}/><section className="workspace-stat-grid"><Card><b>{history.length}</b><span>recent activities</span></Card><Card><b>{data.notes.length}</b><span>saved notes</span></Card><Card><b>{data.notifications.filter((item) => item.recipientId === user?.id && !item.readBy.includes(user?.id ?? '')).length}</b><span>unread updates</span></Card></section><section className="workspace-grid"><Card><h2>Continue learning</h2>{history.length ? <ul className="workspace-list">{history.map((item) => <li key={item.id}><span><b>{item.title}</b><small>{item.skill} · {date(item.timestamp)}</small></span><Link to="/workspace/student/history">Review</Link></li>)}</ul> : <Empty>Choose a practice activity to begin tracking your progress.</Empty>}</Card><Card><h2>Today's study plan</h2><ul className="workspace-list">{Object.values(data.studyPlan).flat().filter((task) => !task.done).slice(0, 3).map((task) => <li key={task.id}><span><b>{task.title}</b><small>{task.skill} · {task.minutes} min</small></span><Link to="/workspace/student/study-plan">View plan</Link></li>)}</ul></Card></section></>;
+  const { data } = useAppData(); const { user } = useAuth();
+  return <StudentHomeView name={user?.name} history={data.practiceHistory.filter((item) => item.userId === user?.id)}
+    notesCount={data.notes.length} plan={data.studyPlan}
+    unreadCount={data.notifications.filter((item) => item.recipientId === user?.id && !item.readBy.includes(user?.id ?? '')).length}/>;
 }
 
 function StudentMocks() {
@@ -47,18 +54,30 @@ function MockTestSession({ title, onFinish }: { title: string; onFinish: () => v
 function StudentPage({ section }: { section: string }) {
   const { data, refresh } = useAppData(); const { user } = useAuth();
   if (section === 'notifications') { const rows = data.notifications.filter((item) => item.recipientId === user?.id || item.recipientId === 'all:student'); return <><Heading name="Notifications" text="Updates about your learning and community activity."/>{rows.length ? <section className="workspace-card-list">{rows.map((item) => <Card key={item.id}><b>{item.content}</b><small>{date(item.createdAt)}</small></Card>)}</section> : <Empty>You are all caught up.</Empty>}</>; }
-  if (section === 'notes') return <><Heading name="Notes" text="Your saved vocabulary, grammar, and learning notes."/><section className="workspace-card-list">{data.notes.map((note) => <Card key={note.id}><span className="status-badge">{note.type}</span><h2>{note.heading}</h2><p>{note.meaning}</p>{note.example && <small>{note.example}</small>}</Card>)}</section></>;
-  if (section === 'history') return <><Heading name="Learning History" text="Review completed and in-progress activities."/><section className="workspace-card-list">{data.practiceHistory.filter((item) => item.userId === user?.id).map((item) => <Card key={item.id}><h2>{item.title}</h2><p>{item.skill} · {date(item.timestamp)}{item.score ? ` · ${item.score} correct` : ''}</p></Card>)}</section></>;
-  if (section === 'study-plan') { const toggle = (id: string | number) => { appDataService.update((current) => ({ ...current, studyPlan: Object.fromEntries(Object.entries(current.studyPlan).map(([day, tasks]) => [day, tasks.map((task) => task.id === id ? { ...task, done: !task.done } : task)])) })); refresh(); }; return <><Heading name="Study Plan" text="Plan focused practice and mark completed learning tasks."/><section className="workspace-card-list">{Object.entries(data.studyPlan).map(([day, tasks]) => <Card key={day}><h2>{day}</h2><ul className="workspace-list">{tasks.map((task) => <li key={task.id}><label><input type="checkbox" checked={task.done} onChange={() => toggle(task.id)}/><span><b>{task.title}</b><small>{task.skill} · {task.minutes} min</small></span></label></li>)}</ul></Card>)}</section></>; }
+  if (section === 'notes') return <NotesView notes={data.notes}/>;
+  if (section === 'history') return <HistoryView history={data.practiceHistory.filter((item) => item.userId === user?.id)}/>;
+  if (section === 'study-plan') {
+    const toggle = (id: string | number) => {
+      appDataService.update((current) => ({ ...current, studyPlan: Object.fromEntries(Object.entries(current.studyPlan)
+        .map(([day, tasks]) => [day, tasks.map((task) => task.id === id ? { ...task, done: !task.done } : task)])) })); refresh();
+    };
+    return <StudyPlanView plan={data.studyPlan} onToggle={toggle}/>;
+  }
   if (section === 'forum') return <><Heading name="Forum" text="Ask questions, share your learning, and get constructive feedback."/><PostList posts={data.forumPosts.filter((post) => canReadForumPost(user?.role ?? 'guest', user?.id ?? null, post))}/></>;
   const name = section === 'progress' ? 'Learning Progress' : title(section); return <><Heading name={name} text={`Manage your ${name.toLowerCase()} and keep your learning organised.`}/><Card className="workspace-summary"><h2>{name}</h2><p>Your saved learning information is kept consistently across this workspace.</p>{section === 'account' && <Link className="btn b1" to="/workspace/student/settings">Account settings</Link>}</Card></>;
 }
 
 function PostList({ posts }: { posts: ReturnType<typeof useAppData>['data']['forumPosts'] }) { return <section className="workspace-card-list">{posts.map((post) => <Card key={post.id}><span className="status-badge">{post.skill ?? 'Community'}</span><h2>{post.title}</h2><p>{post.body}</p><small>By {post.authorName ?? 'BandUp member'} · {date(post.createdAt ?? Date.now())}</small></Card>)}</section>; }
 
-function TeacherHome() { const { data } = useAppData(); const { user } = useAuth(); const queue = data.submissions.filter((item) => ['queued', 'accepted', 'in_review'].includes(item.status) && canReadForumVisibility(user?.role ?? 'guest', user?.id ?? null, item.studentId, item.visibility)); return <><Heading name="Teacher / Volunteer Home" text="Review learner requests, contribute feedback, and follow your recent grading activity."/><section className="workspace-stat-grid"><Card><b>{queue.length}</b><span>submissions awaiting review</span></Card><Card><b>{data.grading.length}</b><span>grading records</span></Card><Card><b>{data.forumPosts.filter((post) => canReadForumPost(user?.role ?? 'guest', user?.id ?? null, post)).length}</b><span>community discussions</span></Card></section><section className="workspace-grid"><Card><h2>Ready to review</h2>{queue.length ? <ul className="workspace-list">{queue.map((item) => <li key={item.id}><span><b>{item.title}</b><small>{item.skill}</small></span><Link to="/workspace/teacher/forum">Open</Link></li>)}</ul> : <Empty>No learner submissions are waiting at the moment.</Empty>}</Card><Card><h2>Recent grading</h2>{data.grading.length ? <ul className="workspace-list">{data.grading.map((item) => <li key={item.id}><span><b>Band {item.bandScore.toFixed(1)} feedback</b><small>{date(item.createdAt ?? Date.now())}</small></span></li>)}</ul> : <Empty>Your submitted feedback will appear here.</Empty>}</Card></section></>; }
+function TeacherHome() {
+  const { data } = useAppData(); const { user } = useAuth();
+  const queue = data.submissions.filter((item) => ['queued', 'accepted', 'in_review'].includes(item.status) &&
+    canReadForumVisibility(user?.role ?? 'guest', user?.id ?? null, item.studentId, item.visibility));
+  return <TeacherHomeView queue={queue} grades={data.grading}
+    discussionCount={data.forumPosts.filter((post) => canReadForumPost(user?.role ?? 'guest', user?.id ?? null, post)).length}/>;
+}
 
-function TeacherPage({ section }: { section: string }) { const { data } = useAppData(); const { user } = useAuth(); if (section === 'forum') return <><Heading name="Forum" text="Writing and Speaking discussions where your feedback can help learners."/><PostList posts={data.forumPosts.filter((post) => canReadForumPost(user?.role ?? 'guest', user?.id ?? null, post) && (post.skill === 'Writing' || post.skill === 'Speaking'))}/></>; if (section === 'grading-history') return <><Heading name="Grading History" text="A record of feedback you have provided to learners."/>{data.grading.length ? <section className="workspace-card-list">{data.grading.map((item) => <Card key={item.id}><h2>Band {item.bandScore.toFixed(1)}</h2><p>{item.feedback || 'Feedback record saved.'}</p></Card>)}</section> : <Empty>Your grading history will appear after you submit feedback.</Empty>}</>; return <><Heading name={title(section)} text="Stay up to date with your teaching and community activity."/><Empty>No new items require action.</Empty></>; }
+function TeacherPage({ section }: { section: string }) { const { data } = useAppData(); const { user } = useAuth(); if (section === 'forum') return <><Heading name="Forum" text="Writing and Speaking discussions where your feedback can help learners."/><PostList posts={data.forumPosts.filter((post) => canReadForumPost(user?.role ?? 'guest', user?.id ?? null, post) && (post.skill === 'Writing' || post.skill === 'Speaking'))}/></>; if (section === 'grading-history') return <GradingHistoryView grades={data.grading}/>; return <><Heading name={title(section)} text="Stay up to date with your teaching and community activity."/><Empty>No new items require action.</Empty></>; }
 
 function AdminHome() { const { data } = useAppData(); return <><Heading name="Administrator Home" text="Monitor member activity, applications, community content, and learning resources."/><section className="workspace-stat-grid"><Card><b>{data.users.length}</b><span>member accounts</span></Card><Card><b>{data.applications.filter((item) => item.status === 'pending').length}</b><span>pending applications</span></Card><Card><b>{data.forumReports.filter((item) => item.status === 'open').length}</b><span>open reports</span></Card></section><section className="workspace-grid"><Card><h2>Pending volunteer applications</h2><Link className="btn b1" to="/workspace/admin/applications">Review applications</Link></Card><Card><h2>Content and question bank</h2><Link className="btn b4" to="/workspace/admin/question-bank">Manage question bank</Link></Card></section></>; }
 
