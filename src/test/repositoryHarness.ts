@@ -21,7 +21,7 @@ export function repositoryHarness(fixture = createRepositoryFixture()) {
     digest: async (raw) => createHash('sha256').update(raw).digest('hex'),
     listen: (notify) => { changed = notify; return () => { changed = undefined; }; },
   });
-  const createAccess: RepositoryAccessFactory = (resolvePrincipal) => createMockRepositoryAccess({ storage, resolvePrincipal });
+  const createAccess: RepositoryAccessFactory = (resolvePrincipal) => createMockRepositoryAccess({ storage, resolvePrincipal, enableMutationWorkflows: true });
   return { fixture, memory, storage, createAccess,
     persisted: (): DomainSnapshot => JSON.parse(values.get(SNAPSHOT_KEYS.canonical)!),
     external: (next: DomainSnapshot) => { values.set(SNAPSHOT_KEYS.canonical, JSON.stringify(next)); changed?.(SNAPSHOT_KEYS.canonical); },

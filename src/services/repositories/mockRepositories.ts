@@ -2,14 +2,14 @@ import { failure, type Commit, type DomainError, type DomainErrorCode, type Doma
 import type { DomainSnapshot } from '../domain/schema';
 import type { AppRole } from '../../types/common';
 import type { AppNotification } from '../../types/notification';
-import { canReadForumPost, canReadForumVisibility } from '../domain/forumPolicy';
+import { canReadForumPost, canReadForumVisibility, canSelectDraftVisibility } from '../domain/forumPolicy';
 import { id } from '../domain/snapshotValidation';
 import { inspectSnapshot, serializeSnapshot } from '../storage/snapshotCodec';
 import type { SnapshotPersistence } from '../storage/snapshotPersistence';
 import { isRecord } from '../storage/localStorageService';
-import { accountView, attemptView, contentSummary, gradeView, historyView, noteView, notificationView, postView, taskView } from './projections';
+import { accountView, applicationView, attemptView, contentSummary, gradeView, historyView, noteView, notificationView, postView, taskView } from './projections';
 
-export type MockOperation = 'users.me' | 'users.updateProfile' | 'users.setStatus' |
+export type MockOperation = 'users.me' | 'users.managed' | 'users.updateProfile' | 'users.setStatus' |
   'learning.notes' | 'learning.plan' | 'learning.history' | 'learning.setTaskDone' |
   'attempts.get' | 'attempts.saveAnswers' | 'attempts.submit' | 'content.published' |
   'forum.list' | 'forum.get' | 'forum.setVisibility' | 'grading.mine' | 'grading.forSubmission' |
@@ -19,6 +19,9 @@ export interface MockRepositoryOptions {
   // Configured by application composition, never by an operation's caller.
   resolvePrincipal: () => Principal | null | Promise<Principal | null>;
   failures?: Partial<Record<MockOperation, DomainErrorCode>>;
+  // Explicit isolated B.4 composition. Preserve accepted B.2/B.3 deferrals for
+  // existing compositions until they opt into the reviewed mutation workflows.
+  enableMutationWorkflows?: boolean;
 }
 interface Context { snapshot: DomainSnapshot; principal: Principal | null }
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
@@ -33,6 +36,8 @@ const storageFailure = (error: DomainError, writing = false) => failure(error.co
 
 /** Opt-in and stateless: no live auth, storage acquisition, seed or migration. */
 export function createMockRepositories(options: MockRepositoryOptions): DomainRepositories {
+  // Intent binding only, instance-local, no replay cache or persistent ledger.
+  const completedIntents = new Map<string, string>();
   async function principal(): Promise<Result<Principal | null>> {
     try {
       const value = await options.resolvePrincipal();
@@ -79,18 +84,25 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
       parsed.expectedRevision < 0 || !id(parsed.operationId) || Object.keys(parsed).some((key) => !['expectedRevision', 'operationId'].includes(key))) return invalid();
     return snapshot.revision === parsed.expectedRevision ? ok({ expectedRevision: parsed.expectedRevision, operationId: parsed.operationId }) : changed();
   }
-  async function save<T>(context: Context, write: WriteOptions, value: T, dirty: boolean): Promise<Result<Commit<T>>> {
+  async function save<T>(context: Context, write: WriteOptions, value: T, dirty: boolean, intent?: string): Promise<Result<Commit<T>>> {
     const revision = writeOptions(write, context.snapshot); if (!revision.ok) return revision;
+    const binding = JSON.stringify([context.principal, intent]);
+    if (intent && completedIntents.has(revision.value.operationId) && completedIntents.get(revision.value.operationId) !== binding) return changed();
     const current = await stillCurrent(context); if (!current.ok) return current;
-    if (!dirty) return ok({ value, revision: context.snapshot.revision });
+    if (!dirty) {
+      if (intent) completedIntents.set(revision.value.operationId, binding);
+      return ok({ value, revision: context.snapshot.revision });
+    }
     let committed: Result<void>;
     try { committed = await options.storage.compareAndSwap(revision.value.expectedRevision, context.snapshot); }
     catch { return failure('storage-write-failed', 'Your changes could not be saved. Please try again.', true); }
     if (!committed.ok) return storageFailure(committed.error, true);
+    if (intent) completedIntents.set(revision.value.operationId, binding);
     // A completed commit cannot be undone on account switch. Do not return the
     // former account's projection to the new account; its actual storage event
     // remains factual invalidation, not a fabricated successful operation.
-    const after = await stillCurrent(context); if (!after.ok) return after;
+    const after = await stillCurrent(context);
+    if (!after.ok) return failure('committed-obsolete', 'The changes were saved before your account changed. Refresh the current account to continue.');
     return ok({ value, revision: revision.value.expectedRevision + 1 });
   }
   async function unsupported(operation: MockOperation, roles: readonly AppRole[], target?: { collection: 'attempts' | 'forumPosts'; id: string }): Promise<Result<never>> {
@@ -104,6 +116,7 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
   }
   return {
     users: {
+      managed: () => read('users.managed', ['admin'], ({ snapshot }) => ok(snapshot.users.map(accountView))),
       me: () => read('users.me', undefined, ({ snapshot, principal: p }) => {
         const user = snapshot.users.find((u) => u.id === p?.userId); return user ? ok(accountView(user)) : missing();
       }),
@@ -116,7 +129,20 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
         const name = parsed.name.trim(); const dirty = user.name !== name; user.name = name;
         return save(context.value, write, accountView(user), dirty);
       },
-      setStatus: () => unsupported('users.setStatus', ['admin']),
+      setStatus: async (userId, status, write) => {
+        if (!options.enableMutationWorkflows) return unsupported('users.setStatus', ['admin']);
+        const context = await load('users.setStatus', ['admin']); if (!context.ok) return context;
+        if (!id(userId) || !['active', 'blocked'].includes(status)) return invalid();
+        const user = context.value.snapshot.users.find((u) => u.id === userId); if (!user) return missing();
+        if (user.status === 'pending') return failure('unsupported', 'Pending accounts must be handled through application review.');
+        if (!['active', 'blocked'].includes(user.status)) return notSupported();
+        if (user.role === 'admin') {
+          if (status === 'blocked' && user.status === 'active' && context.value.snapshot.users.filter((u) => u.role === 'admin' && u.status === 'active').length <= 1) return denied();
+          return failure('unsupported', 'Administrator account changes require an approved account-management policy.');
+        }
+        const dirty = user.status !== status; user.status = status;
+        return save(context.value, write, accountView(user), dirty, JSON.stringify(['status', userId, status]));
+      },
     },
     learning: {
       notes: () => read('learning.notes', ['student'], ({ snapshot, principal: p }) => ok(snapshot.notes.filter((n) => n.ownerId === p?.userId).map(noteView))),
@@ -150,7 +176,29 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
         const post = snapshot.forumPosts.find((row) => row.id === postId && canReadForumPost(p?.role ?? 'guest', p?.userId ?? null, row));
         return post ? ok(postView(post)) : missing();
       }, true),
-      setVisibility: (postId) => unsupported('forum.setVisibility', ['student', 'teacher', 'admin'], { collection: 'forumPosts', id: postId }),
+      setVisibility: async (postId, visibility, write) => {
+        if (!options.enableMutationWorkflows) return unsupported('forum.setVisibility', ['student', 'teacher', 'admin'], { collection: 'forumPosts', id: postId });
+        const context = await load('forum.setVisibility', ['student']); if (!context.ok) return context;
+        if (!id(postId) || !['PUBLIC', 'TEACHER_ONLY', 'ONLY_ME'].includes(visibility)) return invalid();
+        const { snapshot, principal: p } = context.value;
+        const post = snapshot.forumPosts.find((row) => row.id === postId && row.ownerId === p?.userId && row.authorId === p?.userId);
+        if (!post) return missing();
+        if (snapshot.users.find((u) => u.id === p!.userId)?.status !== 'active') return failure('unsupported', 'Forum changes for this account status require an approved policy.');
+        if (!canSelectDraftVisibility(p!.role, p!.userId, post)) return failure('unsupported', 'Visibility changes after publication require an approved Forum policy.');
+        const reverse = snapshot.submissions.filter((s) => s.relatedForumPostId === post.id);
+        const submission = post.submissionId ? snapshot.submissions.find((s) => s.id === post.submissionId) : undefined;
+        if ((post.submissionId && !submission) || reverse.length > 1 ||
+          reverse.some((s) => s.id !== post.submissionId) || (submission &&
+            (submission.ownerId !== p!.userId || submission.studentId !== p!.userId ||
+              (submission.relatedForumPostId !== undefined && submission.relatedForumPostId !== post.id) ||
+              snapshot.forumPosts.some((other) => other.id !== post.id && other.submissionId === submission.id))))
+          return failure('invalid-state', 'The linked submission could not be verified.');
+        if (submission && (submission.status !== 'draft' || snapshot.grading.some((g) => g.submissionId === submission.id))) return notSupported();
+        if (submission && submission.visibility !== post.visibility) return failure('invalid-state', 'The linked visibility values need review.');
+        const dirty = post.visibility !== visibility; post.visibility = visibility;
+        if (submission) submission.visibility = visibility;
+        return save(context.value, write, postView(post), dirty, JSON.stringify(['visibility', postId, visibility]));
+      },
     },
     grading: {
       mine: () => read('grading.mine', ['teacher'], ({ snapshot, principal: p }) => ok(snapshot.grading.filter((g) => g.ownerId === p?.userId).map(gradeView))),
@@ -180,8 +228,30 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
       },
     },
     applications: {
-      pendingReview: () => unsupported('applications.pendingReview', ['admin']),
-      decide: () => unsupported('applications.decide', ['admin']),
+      pendingReview: () => options.enableMutationWorkflows ? read('applications.pendingReview', ['admin'], ({ snapshot }) =>
+        ok(snapshot.applications.filter((a) => a.status === 'pending').map(applicationView))) : unsupported('applications.pendingReview', ['admin']),
+      decide: async (applicationId, decision, reason, write) => {
+        if (!options.enableMutationWorkflows) return unsupported('applications.decide', ['admin']);
+        const context = await load('applications.decide', ['admin']); if (!context.ok) return context;
+        if (!id(applicationId) || !['approved', 'rejected'].includes(decision) || typeof reason !== 'string' || (decision === 'rejected' && !reason.trim())) return invalid();
+        const { snapshot, principal: p } = context.value;
+        const application = snapshot.applications.find((a) => a.id === applicationId); if (!application) return missing();
+        if (application.status !== 'pending') return failure('invalid-state', 'This application has already been decided or is unavailable for review.');
+        // Only the accepted explicit owner relationship is evidence. Neither an
+        // equal application ID nor email establishes applicant authentication.
+        const account = snapshot.users.find((u) => u.id === application.ownerId);
+        if (!account || snapshot.applications.filter((a) => a.ownerId === application.ownerId && a.status === 'pending').length !== 1)
+          return failure('unsupported', 'The applicant account relationship needs review.');
+        if (account.role !== 'teacher' || account.status !== 'pending') return failure('unsupported', 'The applicant account transition needs an approved identity policy.');
+        if (decision === 'rejected') return failure('unsupported', 'The account status after rejection needs an approved policy. Your reason has not been saved.');
+        const notificationId = `application-approved:${application.id}`;
+        if (snapshot.notifications.some((n) => n.id === notificationId)) return failure('invalid-state', 'The application notification needs review.');
+        application.status = 'approved'; application.decisionReason = reason.trim(); application.decidedBy = p!.userId; application.decidedAt = Date.now();
+        account.status = 'active';
+        snapshot.notifications.push({ id: notificationId, recipientId: account.id, content: 'Your Teacher / Volunteer application has been approved. Email delivery is unavailable in this mock.',
+          createdAt: application.decidedAt, readBy: [], relatedEntityId: application.id });
+        return save(context.value, write, applicationView(application), true, JSON.stringify(['application', applicationId, decision, reason.trim()]));
+      },
     },
     subscribe: (listener) => options.storage.subscribe(() => { try { listener(); } catch { /* Subscribers do not change persistence results. */ } }),
   };

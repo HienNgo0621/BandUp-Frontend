@@ -1,4 +1,4 @@
-import type { AccountView, ContentSummary, OwnedAttempt, OwnedForumPost, OwnedGrade, OwnedHistory, OwnedNote, OwnedStudyTask } from '../domain/contracts';
+import type { AccountView, ContentSummary, OwnedApplication, OwnedAttempt, OwnedForumPost, OwnedGrade, OwnedHistory, OwnedNote, OwnedStudyTask } from '../domain/contracts';
 import type { User } from '../../types/user';
 import type { QuestionBankSet } from '../../types/question-bank';
 import type { AppNotification } from '../../types/notification';
@@ -12,6 +12,13 @@ export const accountView = (u: User): AccountView => ({
   profile: u.profile === undefined ? undefined : {
     shortName: u.profile.shortName, label: u.profile.label, joinedAt: u.profile.joinedAt,
   },
+});
+// Evidence is an unresolved file/proof contract. Never forward arbitrary payloads.
+export const applicationView = (a: OwnedApplication): OwnedApplication => ({
+  id: a.id, ownerId: a.ownerId, first: a.first, last: a.last, email: a.email,
+  qualification: a.qualification, status: a.status, submittedAt: a.submittedAt,
+  decisionReason: a.decisionReason, decidedBy: a.decidedBy, decidedAt: a.decidedAt,
+  createdAt: a.createdAt, updatedAt: a.updatedAt,
 });
 export const contentSummary = (q: QuestionBankSet): ContentSummary => ({
   id: q.id, title: q.title, skill: q.skill, status: q.status, source: q.source,

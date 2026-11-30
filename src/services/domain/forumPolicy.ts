@@ -17,3 +17,9 @@ export function canReadForumPost(role: UserRole, viewerId: string | null, post: 
     ['hidden', 'draft', 'deleted'].includes(post.status));
   return permittedState && canReadForumVisibility(role, viewerId, post.authorId, post.visibility);
 }
+
+// UC-21 establishes selection before publication. API-FORUM-08 explicitly
+// defers conditions for changes after publication; this is not a publish action.
+export function canSelectDraftVisibility(role: UserRole, viewerId: string | null, post: ForumPost): boolean {
+  return role === 'student' && Boolean(viewerId) && viewerId === post.authorId && post.status === 'draft';
+}

@@ -8,6 +8,7 @@ import { failure, type OwnedStudyTask, type Result, type Commit, type DomainErro
 import type { Revisioned, WorkspaceReads } from '../services/repositories/revisionAccess';
 import type { AppRole } from '../types/common';
 import { Empty, GradingHistoryView, Heading, HistoryView, NotesView, StudentHomeView, StudyPlanView, TeacherHomeView, workspaceDate } from './WorkspaceViews';
+import { RepositoryAccounts, RepositoryApplications } from './RepositoryAdminPages';
 
 const notes = (r: WorkspaceReads) => r.learning.notes();
 const plan = (r: WorkspaceReads) => r.learning.plan();
@@ -18,7 +19,7 @@ const posts = (r: WorkspaceReads) => r.forum.list();
 
 export function hasRepositoryWorkspace(role: AppRole, section: string) {
   return role === 'student' ? ['', 'notes', 'study-plan', 'history', 'notifications'].includes(section)
-    : role === 'teacher' && ['', 'grading-history'].includes(section);
+    : role === 'teacher' ? ['', 'grading-history'].includes(section) : ['users', 'teachers', 'applications'].includes(section);
 }
 function ReadState({ name, states, retry }: { name: string; states: RepositoryQueryState<unknown>[]; retry: () => void }) {
   const failed = states.find((s) => s.status === 'error');
@@ -105,6 +106,7 @@ function RepositoryNotifications() {
       <b>{item.content}</b><small>{workspaceDate(item.createdAt)}</small></Card>)}</section> : <Empty>You are all caught up.</Empty>}</>;
 }
 export function RepositoryWorkspacePage({ role, section }: { role: AppRole; section: string }) {
+  if (role === 'admin') return section === 'applications' ? <RepositoryApplications/> : <RepositoryAccounts teachers={section === 'teachers'}/>;
   if (role === 'teacher') return section === '' ? <RepositoryTeacherHome/> : <RepositoryGradingHistory/>;
   switch (section) {
     case 'notes': return <RepositoryNotes/>;

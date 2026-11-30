@@ -14,7 +14,7 @@ export type DomainErrorCode = 'unauthenticated' | 'forbidden' | 'not-found' | 'v
   'invalid-state' | 'conflict' | 'storage-unavailable' | 'corrupt-data' | 'unsupported-schema' |
   'invalid-json' | 'invalid-snapshot' | 'storage-read-failed' | 'storage-write-failed' |
   'serialization-failed' | 'migration-pending' | 'recovery-required' |
-  'unsupported' | 'not-ready' | 'network-failed' | 'request-cancelled' | 'invalid-response' | 'http-failed' | 'server-error';
+  'unsupported' | 'not-ready' | 'network-failed' | 'request-cancelled' | 'invalid-response' | 'http-failed' | 'server-error' | 'committed-obsolete';
 export interface DomainError { code: DomainErrorCode; message: string; retryable: boolean }
 export type Result<T> = { ok: true; value: T } | { ok: false; error: DomainError };
 export const failure = (code: DomainErrorCode, message: string, retryable = false): Result<never> =>
@@ -48,6 +48,7 @@ export interface Commit<T> { value: T; revision: number }
 export type WriteResult<T> = Promise<Result<Commit<T>>>;
 export interface UserRepository {
   me(): Promise<Result<AccountView>>;
+  managed(): Promise<Result<AccountView[]>>;
   updateProfile(input: Pick<User, 'name'>, options: WriteOptions): WriteResult<AccountView>;
   setStatus(userId: string, status: 'active' | 'blocked', options: WriteOptions): WriteResult<AccountView>;
 }

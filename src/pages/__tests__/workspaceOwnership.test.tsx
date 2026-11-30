@@ -216,7 +216,8 @@ describe('Study Plan rendered mutation lifecycle - same-read revision and no fal
       } } } };
     };
     const view = renderWorkspace('/workspace/student/study-plan', fixture.users[0], h, factory);
-    fireEvent.click(await screen.findByRole('checkbox')); await committed.promise;
+    const box = await screen.findByRole('checkbox');
+    await act(async () => { fireEvent.click(box); await committed.promise; });
     await waitFor(() => expect(screen.getByRole('checkbox')).toBeDisabled()); fireEvent.click(screen.getByRole('checkbox')); expect(writes).toBe(1);
     expect(h.persisted().studyPlan['2026-11-27'][0].done).toBe(true);
     view.switchUser(fixture.users[1]); expect(await screen.findByRole('checkbox', { name: /Reading practice B/ })).not.toBeChecked();
@@ -237,7 +238,8 @@ describe('Study Plan rendered mutation lifecycle - same-read revision and no fal
       } } } };
     };
     renderWorkspace('/workspace/student/study-plan', fixture.users[0], h, factory);
-    fireEvent.click(await screen.findByRole('checkbox')); await committed.promise;
+    const box = await screen.findByRole('checkbox');
+    await act(async () => { fireEvent.click(box); await committed.promise; });
     const newer = h.persisted(); newer.revision = 2; newer.studyPlan['2026-11-27'][0].done = false;
     act(() => h.external(newer));
     if (delayRefresh) await readingNewer.promise;
