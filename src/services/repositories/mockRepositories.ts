@@ -7,6 +7,7 @@ import { id } from '../domain/snapshotValidation';
 import { inspectSnapshot, serializeSnapshot } from '../storage/snapshotCodec';
 import type { SnapshotPersistence } from '../storage/snapshotPersistence';
 import { isRecord } from '../storage/localStorageService';
+import { mergeAnswers, objectiveQuestions, resultHistoryId, scoreObjective } from './attemptWorkflow';
 import { accountView, applicationView, attemptView, contentSummary, gradeView, historyView, noteView, notificationView, postView, taskView } from './projections';
 
 export type MockOperation = 'users.me' | 'users.managed' | 'users.updateProfile' | 'users.setStatus' |
@@ -22,6 +23,7 @@ export interface MockRepositoryOptions {
   // Explicit isolated B.4 composition. Preserve accepted B.2/B.3 deferrals for
   // existing compositions until they opt into the reviewed mutation workflows.
   enableMutationWorkflows?: boolean;
+  enableAttemptWorkflows?: boolean;
 }
 interface Context { snapshot: DomainSnapshot; principal: Principal | null }
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
@@ -77,12 +79,12 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
     const context = await load(operation, roles, publicRead);
     return context.ok ? select(context.value) : context;
   }
-  function writeOptions(value: WriteOptions, snapshot: DomainSnapshot): Result<WriteOptions> {
+  function writeOptions(value: WriteOptions, snapshot: DomainSnapshot, allowStale = false): Result<WriteOptions> {
     const encoded = serializeSnapshot(value); if (!encoded.ok) return invalid();
     const parsed: unknown = JSON.parse(encoded.value);
     if (!isRecord(parsed) || typeof parsed.expectedRevision !== 'number' || !Number.isSafeInteger(parsed.expectedRevision) ||
       parsed.expectedRevision < 0 || !id(parsed.operationId) || Object.keys(parsed).some((key) => !['expectedRevision', 'operationId'].includes(key))) return invalid();
-    return snapshot.revision === parsed.expectedRevision ? ok({ expectedRevision: parsed.expectedRevision, operationId: parsed.operationId }) : changed();
+    return (snapshot.revision === parsed.expectedRevision || (allowStale && parsed.expectedRevision < snapshot.revision)) ? ok({ expectedRevision: parsed.expectedRevision, operationId: parsed.operationId }) : changed();
   }
   async function save<T>(context: Context, write: WriteOptions, value: T, dirty: boolean, intent?: string): Promise<Result<Commit<T>>> {
     const revision = writeOptions(write, context.snapshot); if (!revision.ok) return revision;
@@ -163,8 +165,61 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
         if (!id(attemptId)) return invalid(); const attempt = snapshot.attempts.find((a) => a.id === attemptId && a.ownerId === p?.userId);
         return attempt ? ok(attemptView(attempt)) : missing();
       }),
-      saveAnswers: (attemptId) => unsupported('attempts.saveAnswers', ['student'], { collection: 'attempts', id: attemptId }),
-      submit: (attemptId) => unsupported('attempts.submit', ['student'], { collection: 'attempts', id: attemptId }),
+      saveAnswers: async (attemptId, answers, write) => {
+        if (!options.enableAttemptWorkflows) return unsupported('attempts.saveAnswers', ['student'], { collection: 'attempts', id: attemptId });
+        const context = await load('attempts.saveAnswers', ['student']); if (!context.ok) return context;
+        if (!id(attemptId)) return invalid();
+        const { snapshot, principal: p } = context.value;
+        const attempt = snapshot.attempts.find((a) => a.id === attemptId && a.ownerId === p?.userId);
+        if (!attempt) return missing();
+        if (attempt.status !== 'in_progress' || attempt.stage === 'Completed' || attempt.remainingSeconds === 0 || attempt.submittedAt !== undefined || attempt.result !== undefined)
+          return failure('invalid-state', 'This attempt can no longer be edited.');
+        const revision = writeOptions(write, snapshot); if (!revision.ok) return revision;
+        const questions = objectiveQuestions(snapshot, attempt); if (!questions.ok) return questions;
+        const merged = mergeAnswers(attempt, questions.value, answers); if (!merged.ok) return merged;
+        const dirty = JSON.stringify(attempt.answers) !== JSON.stringify(merged.value);
+        attempt.answers = merged.value;
+        if (dirty) attempt.updatedAt = Math.max(Date.now(), attempt.startedAt, attempt.updatedAt ?? 0);
+        return save(context.value, revision.value, attemptView(attempt), dirty, JSON.stringify(['attempt-answers', attemptId, merged.value]));
+      },
+      submit: async (attemptId, write) => {
+        if (!options.enableAttemptWorkflows) return unsupported('attempts.submit', ['student'], { collection: 'attempts', id: attemptId });
+        const context = await load('attempts.submit', ['student']); if (!context.ok) return context;
+        if (!id(attemptId)) return invalid();
+        const { snapshot, principal: p } = context.value;
+        const index = snapshot.attempts.findIndex((a) => a.id === attemptId && a.ownerId === p?.userId);
+        if (index < 0) return missing();
+        const attempt = snapshot.attempts[index];
+        const historyId = resultHistoryId(attemptId);
+        const history = snapshot.practiceHistory.find((h) => h.id === historyId);
+        const intent = JSON.stringify(['attempt-submit', attemptId]);
+        if (attempt.status === 'completed') {
+          // Read-only replay of a finalized result produced by this workflow.
+          // It may return the current revision, never writes or rescores.
+          const revision = writeOptions(write, snapshot, true); if (!revision.ok) return revision;
+          const binding = JSON.stringify([p, intent]);
+          if (completedIntents.has(revision.value.operationId) && completedIntents.get(revision.value.operationId) !== binding) return changed();
+          if (!history || history.ownerId !== p?.userId || history.userId !== attempt.userId || history.skill !== attempt.skill ||
+              attempt.submittedAt === undefined || history.timestamp !== attempt.submittedAt || history.score !== attempt.result.score ||
+              typeof attempt.result.score !== 'number') return failure('invalid-state', 'This historical result is not available for submission replay.');
+          const current = await stillCurrent(context.value); if (!current.ok) return current;
+          completedIntents.set(revision.value.operationId, binding);
+          return ok({ value: attemptView(attempt), revision: snapshot.revision });
+        }
+        if (attempt.status !== 'in_progress' || attempt.stage === 'Completed' || attempt.submittedAt !== undefined || attempt.result !== undefined || history)
+          return failure('invalid-state', 'This attempt cannot be submitted.');
+        const revision = writeOptions(write, snapshot); if (!revision.ok) return revision;
+        const questions = objectiveQuestions(snapshot, attempt); if (!questions.ok) return questions;
+        const result = scoreObjective(questions.value, attempt.answers); if (!result.ok) return result;
+        const content = snapshot.questionBank.find((q) => q.id === attempt.questionSetId)!;
+        const submittedAt = Math.max(Date.now(), attempt.startedAt, attempt.updatedAt ?? 0);
+        const finalized = { ...attempt, status: 'completed' as const, stage: 'Completed' as const,
+          submittedAt, updatedAt: submittedAt, result: result.value };
+        snapshot.attempts[index] = finalized;
+        snapshot.practiceHistory.unshift({ id: historyId, ownerId: attempt.ownerId, userId: attempt.userId,
+          title: content.title, skill: attempt.skill, timestamp: submittedAt, score: result.value.score });
+        return save(context.value, revision.value, attemptView(finalized), true, intent);
+      },
     },
     content: { published: () => read('content.published', undefined,
       ({ snapshot }) => ok(snapshot.questionBank.filter((q) => q.status === 'Published').map(contentSummary)), true) },

@@ -9,6 +9,7 @@ type RevisionedMethods<T> = {
     ? (...args: A) => Promise<Result<Revisioned<V>>> : never;
 };
 export interface WorkspaceReads {
+  attempts: RevisionedMethods<Pick<DomainRepositories['attempts'], 'get'>>;
   users: RevisionedMethods<Pick<DomainRepositories['users'], 'me' | 'managed'>>;
   applications: RevisionedMethods<Pick<DomainRepositories['applications'], 'pendingReview'>>;
   learning: RevisionedMethods<Pick<DomainRepositories['learning'], 'notes' | 'plan' | 'history'>>;
@@ -49,6 +50,7 @@ export function createMockRepositoryAccess(options: MockRepositoryOptions): Repo
   return {
     repositories: createMockRepositories(options),
     reads: {
+      attempts: { get: (id) => versioned((r) => r.attempts.get(id)) },
       users: { me: () => versioned((r) => r.users.me()), managed: () => versioned((r) => r.users.managed()) },
       applications: { pendingReview: () => versioned((r) => r.applications.pendingReview()) },
       learning: { notes: () => versioned((r) => r.learning.notes()), plan: () => versioned((r) => r.learning.plan()),
