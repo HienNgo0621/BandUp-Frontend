@@ -8,11 +8,12 @@ import { inspectSnapshot, serializeSnapshot } from '../storage/snapshotCodec';
 import type { SnapshotPersistence } from '../storage/snapshotPersistence';
 import { isRecord } from '../storage/localStorageService';
 import { mergeAnswers, objectiveQuestions, resultHistoryId, scoreObjective } from './attemptWorkflow';
+import { readingCatalog, readingSections, readingSession } from './practiceSession';
 import { accountView, applicationView, attemptView, contentSummary, gradeView, historyView, noteView, notificationView, postView, taskView } from './projections';
 
 export type MockOperation = 'users.me' | 'users.managed' | 'users.updateProfile' | 'users.setStatus' |
   'learning.notes' | 'learning.plan' | 'learning.history' | 'learning.setTaskDone' |
-  'attempts.get' | 'attempts.saveAnswers' | 'attempts.submit' | 'content.published' |
+  'attempts.get' | 'attempts.catalog' | 'attempts.session' | 'attempts.start' | 'attempts.saveAnswers' | 'attempts.submit' | 'content.published' |
   'forum.list' | 'forum.get' | 'forum.setVisibility' | 'grading.mine' | 'grading.forSubmission' |
   'notifications.mine' | 'notifications.markRead' | 'notifications.markAllRead' | 'applications.pendingReview' | 'applications.decide';
 export interface MockRepositoryOptions {
@@ -161,6 +162,41 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
       },
     },
     attempts: {
+      catalog: () => options.enableAttemptWorkflows ? read('attempts.catalog', ['student'], ({ snapshot, principal: p }) =>
+        ok(readingCatalog(snapshot, p!.userId))) : unsupported('attempts.catalog', ['student']),
+      session: (attemptId) => options.enableAttemptWorkflows ? read('attempts.session', ['student'], ({ snapshot, principal: p }) => {
+        if (!id(attemptId)) return invalid();
+        const attempt = snapshot.attempts.find(a => a.id === attemptId && a.ownerId === p?.userId);
+        return attempt ? readingSession(snapshot, attempt) : missing();
+      }) : unsupported('attempts.session', ['student']),
+      start: async (setId, write) => {
+        if (!options.enableAttemptWorkflows) return unsupported('attempts.start', ['student']);
+        const context = await load('attempts.start', ['student']); if (!context.ok) return context;
+        if (!id(setId)) return invalid();
+        const { snapshot, principal: p } = context.value;
+        const revision = writeOptions(write, snapshot); if (!revision.ok) return revision;
+        const set = snapshot.questionBank.find(q => q.id === setId); if (!set) return missing();
+        const content = readingSections(set); if (!content.ok) return content;
+        const intent = JSON.stringify(['reading-start', setId]);
+        const attemptId = 'practice:' + revision.value.operationId;
+        const existingId = snapshot.attempts.find(a => a.id === attemptId);
+        if (existingId) {
+          if (existingId.ownerId !== p!.userId || existingId.questionSetId !== setId || existingId.skill !== 'Reading' ||
+              !readingSession(snapshot, existingId).ok) return changed();
+          return save(context.value, revision.value, attemptView(existingId), false, intent);
+        }
+        const open = snapshot.attempts.filter(a => a.ownerId === p!.userId && a.questionSetId === setId && a.status === 'in_progress' && a.remainingSeconds === undefined);
+        if (open.length > 1) return failure('conflict', 'More than one saved activity exists. Select the attempt you want to resume.');
+        if (open.length === 1) {
+          if (!readingSession(snapshot, open[0]).ok) return notSupported();
+          return save(context.value, revision.value, attemptView(open[0]), false, intent);
+        }
+        const now = Date.now();
+        const attempt = { id: attemptId, ownerId: p!.userId, userId: p!.userId, questionSetId: setId, skill: 'Reading' as const,
+          status: 'in_progress' as const, stage: 'Reading' as const, startedAt: now, createdAt: now, updatedAt: now, answers: [], flaggedQuestionIds: [] };
+        snapshot.attempts.push(attempt);
+        return save(context.value, revision.value, attemptView(attempt), true, intent);
+      },
       get: (attemptId) => read('attempts.get', ['student'], ({ snapshot, principal: p }) => {
         if (!id(attemptId)) return invalid(); const attempt = snapshot.attempts.find((a) => a.id === attemptId && a.ownerId === p?.userId);
         return attempt ? ok(attemptView(attempt)) : missing();

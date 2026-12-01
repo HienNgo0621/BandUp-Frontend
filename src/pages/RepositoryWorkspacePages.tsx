@@ -9,6 +9,7 @@ import type { Revisioned, WorkspaceReads } from '../services/repositories/revisi
 import type { AppRole } from '../types/common';
 import { Empty, GradingHistoryView, Heading, HistoryView, NotesView, StudentHomeView, StudyPlanView, TeacherHomeView, workspaceDate } from './WorkspaceViews';
 import { RepositoryAccounts, RepositoryApplications } from './RepositoryAdminPages';
+import { RepositoryPracticePage } from './RepositoryPracticePage';
 
 const notes = (r: WorkspaceReads) => r.learning.notes();
 const plan = (r: WorkspaceReads) => r.learning.plan();
@@ -17,8 +18,8 @@ const grades = (r: WorkspaceReads) => r.grading.mine();
 const notifications = (r: WorkspaceReads) => r.notifications.mine();
 const posts = (r: WorkspaceReads) => r.forum.list();
 
-export function hasRepositoryWorkspace(role: AppRole, section: string) {
-  return role === 'student' ? ['', 'notes', 'study-plan', 'history', 'notifications'].includes(section)
+export function hasRepositoryWorkspace(role: AppRole, section: string, practiceEnabled = false) {
+  return role === 'student' ? (['', 'notes', 'study-plan', 'history', 'notifications'].includes(section) || (section === 'mocks' && practiceEnabled))
     : role === 'teacher' ? ['', 'grading-history'].includes(section) : ['users', 'teachers', 'applications'].includes(section);
 }
 function ReadState({ name, states, retry }: { name: string; states: RepositoryQueryState<unknown>[]; retry: () => void }) {
@@ -109,6 +110,7 @@ export function RepositoryWorkspacePage({ role, section }: { role: AppRole; sect
   if (role === 'admin') return section === 'applications' ? <RepositoryApplications/> : <RepositoryAccounts teachers={section === 'teachers'}/>;
   if (role === 'teacher') return section === '' ? <RepositoryTeacherHome/> : <RepositoryGradingHistory/>;
   switch (section) {
+    case 'mocks': return <RepositoryPracticePage/>;
     case 'notes': return <RepositoryNotes/>;
     case 'study-plan': return <RepositoryStudyPlan/>;
     case 'history': return <RepositoryHistory/>;

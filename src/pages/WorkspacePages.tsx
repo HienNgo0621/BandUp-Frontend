@@ -18,7 +18,7 @@ export function WorkspacePage({ role }: { role: AppRole }) {
   const { pathname } = useLocation(); const part = pathname.split('/').at(-1) ?? ''; const base = `/workspace/${role}`;
   const access = useOptionalRepositoryAccess(); const section = pathname === base ? '' : part;
   if (access) {
-    if (hasRepositoryWorkspace(role, section)) return <RepositoryWorkspacePage role={role} section={section}/>;
+    if (hasRepositoryWorkspace(role, section, access.practiceEnabled === true)) return <RepositoryWorkspacePage role={role} section={section}/>;
     return <><Heading name="Page unavailable" text="This page is not available here yet."/>
       <Link className="btn b4" to={base}>Back to your workspace</Link></>;
   }

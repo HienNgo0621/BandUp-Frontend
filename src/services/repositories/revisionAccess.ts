@@ -9,7 +9,7 @@ type RevisionedMethods<T> = {
     ? (...args: A) => Promise<Result<Revisioned<V>>> : never;
 };
 export interface WorkspaceReads {
-  attempts: RevisionedMethods<Pick<DomainRepositories['attempts'], 'get'>>;
+  attempts: RevisionedMethods<Pick<DomainRepositories['attempts'], 'get' | 'catalog' | 'session'>>;
   users: RevisionedMethods<Pick<DomainRepositories['users'], 'me' | 'managed'>>;
   applications: RevisionedMethods<Pick<DomainRepositories['applications'], 'pendingReview'>>;
   learning: RevisionedMethods<Pick<DomainRepositories['learning'], 'notes' | 'plan' | 'history'>>;
@@ -17,7 +17,7 @@ export interface WorkspaceReads {
   notifications: RevisionedMethods<Pick<DomainRepositories['notifications'], 'mine'>>;
   forum: RevisionedMethods<Pick<DomainRepositories['forum'], 'list'>>;
 }
-export interface RepositoryAccess { repositories: DomainRepositories; reads: WorkspaceReads }
+export interface RepositoryAccess { repositories: DomainRepositories; reads: WorkspaceReads; practiceEnabled?: boolean }
 export type RepositoryAccessFactory = (resolvePrincipal: () => Principal | null) => RepositoryAccess;
 
 /** Opt-in decorator: existing method signatures and authorization stay intact.
@@ -49,8 +49,10 @@ export function createMockRepositoryAccess(options: MockRepositoryOptions): Repo
   }
   return {
     repositories: createMockRepositories(options),
+    practiceEnabled: options.enableAttemptWorkflows === true,
     reads: {
-      attempts: { get: (id) => versioned((r) => r.attempts.get(id)) },
+      attempts: { get: (id) => versioned((r) => r.attempts.get(id)),
+        catalog: () => versioned((r) => r.attempts.catalog()), session: (id) => versioned((r) => r.attempts.session(id)) },
       users: { me: () => versioned((r) => r.users.me()), managed: () => versioned((r) => r.users.managed()) },
       applications: { pendingReview: () => versioned((r) => r.applications.pendingReview()) },
       learning: { notes: () => versioned((r) => r.learning.notes()), plan: () => versioned((r) => r.learning.plan()),

@@ -8,6 +8,7 @@ import type { GradingRecord } from '../../types/grading';
 import type { AppNotification } from '../../types/notification';
 import type { VolunteerApplication } from '../../types/application';
 import type { QuestionBankSet } from '../../types/question-bank';
+import type { PracticeSection, PracticeQuestion, QuestionGroup } from '../../types/practice';
 import type { DomainSnapshot } from './schema';
 
 export type DomainErrorCode = 'unauthenticated' | 'forbidden' | 'not-found' | 'validation' |
@@ -58,7 +59,18 @@ export interface LearningRepository {
   history(): Promise<Result<OwnedHistory[]>>;
   setTaskDone(taskId: string, done: boolean, options: WriteOptions): WriteResult<OwnedStudyTask>;
 }
+// Frontend-only view contracts; not approved Express wire DTOs.
+export type PracticeQuestionView = Pick<PracticeQuestion, 'id' | 'number' | 'prompt' | 'options'>;
+export type PracticeSectionView = Omit<PracticeSection, 'groups'> & { groups: (Omit<QuestionGroup, 'questions'> & { questions: PracticeQuestionView[] })[] };
+export interface PracticeCatalogView {
+  sets: { id: string; title: string; questionCount: number }[];
+  attempts: { id: string; questionSetId: string; title: string; status: 'in_progress' | 'completed'; score?: number }[];
+}
+export interface PracticeSessionView { title: string; attempt: OwnedAttempt; sections: PracticeSectionView[] }
 export interface AttemptRepository {
+  catalog(): Promise<Result<PracticeCatalogView>>;
+  session(attemptId: string): Promise<Result<PracticeSessionView>>;
+  start(setId: string, options: WriteOptions): WriteResult<OwnedAttempt>;
   get(attemptId: string): Promise<Result<OwnedAttempt>>;
   saveAnswers(attemptId: string, answers: ExamAnswer[], options: WriteOptions): WriteResult<OwnedAttempt>;
   // Coupled attempt/result/history commit; repeated operationId returns the same

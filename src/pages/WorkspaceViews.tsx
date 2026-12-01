@@ -41,7 +41,7 @@ export function NotesView({ notes }: { notes: LearningNote[] }) {
 export function HistoryView({ history }: { history: LearningHistory[] }) {
   return <><Heading name="Learning History" text="Review completed and in-progress activities."/>
     {history.length ? <section className="workspace-card-list">{history.map((item) => <Card key={item.id}><h2>{item.title}</h2>
-      <p>{item.skill} · {workspaceDate(item.timestamp)}{item.score ? ` · ${item.score} correct` : ''}</p>
+      <p>{item.skill} · {workspaceDate(item.timestamp)}{item.score !== undefined ? ` · ${item.score} correct` : ''}</p>
     </Card>)}</section> : <Empty>Your practice activities will appear here.</Empty>}</>;
 }
 export function StudyPlanView({ plan, onToggle, pending = false, checked, errorId, feedback }: {
