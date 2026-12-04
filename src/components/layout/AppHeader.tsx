@@ -1,15 +1,56 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { PUBLIC_PRACTICE_ITEMS, ROLE_BASE_PATH, ROLE_LABELS } from '../../data/navigation';
+import { PUBLIC_PRACTICE_ITEMS, ROLE_BASE_PATH, ROLE_LABELS, ROLE_NAVIGATION } from '../../data/navigation';
 import type { AppRole } from '../../types/common';
 import { Icon } from '../ui/Icon';
 import { useAuth } from '../../hooks/useAuth';
 import { NotificationMenu } from './NotificationMenu';
 
+// v10 final shell (lines 1872–1891): icon/avatar header, role menu, Student without sidebar.
+// Mock Tests stays in Practice per the owner decision, not the prototype's separate item.
 export function AppHeader({ role, onOpenMobileNav }: { role: AppRole; onOpenMobileNav: () => void }) {
-  const [practiceOpen, setPracticeOpen] = useState(false); const [accountOpen, setAccountOpen] = useState(false); const accountRef = useRef<HTMLDivElement>(null);
-  const basePath = ROLE_BASE_PATH[role]; const { user, logout } = useAuth(); const navigate = useNavigate();
-  useEffect(() => { const close = (event: MouseEvent) => { if (accountRef.current && !accountRef.current.contains(event.target as Node)) setAccountOpen(false); }; const keys = (event: KeyboardEvent) => { if (event.key === 'Escape') { setAccountOpen(false); setPracticeOpen(false); } }; document.addEventListener('mousedown', close); document.addEventListener('keydown', keys); return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', keys); }; }, []);
-  const initials = (user?.name ?? 'Member').split(' ').map((part) => part[0]).join('').slice(0, 2);
-  return <header className="app-header"><div className="app-header-inner"><button type="button" className="app-mobile-menu-button" onClick={onOpenMobileNav} aria-label="Open workspace navigation"><Icon name="menu" size={23}/></button><Link to={basePath} className="brand-lockup app-brand" aria-label="BandUp IELTS workspace home"><span className="logo-mark">BU</span><span className="app-brand-name">BandUp IELTS</span></Link>{role === 'student' && <nav className="student-desktop-nav" aria-label="Student navigation"><NavLink to={basePath} end className={({ isActive }) => `tn ${isActive ? 'on' : ''}`}>Home</NavLink><div className="nav-dropdown-wrap"><button type="button" className={`tn nav-dropdown-trigger ${practiceOpen ? 'on' : ''}`} onClick={() => setPracticeOpen((current) => !current)} aria-expanded={practiceOpen}>Practice <Icon name="chevron-down" size={15}/></button>{practiceOpen && <div className="nav-dropdown card">{PUBLIC_PRACTICE_ITEMS.map((item) => <Link key={item.to} to={`${basePath}${item.to}`} className="nav-dropdown-link" onClick={() => setPracticeOpen(false)}>{item.icon && <Icon name={item.icon} size={17}/>} {item.label}</Link>)}</div>}</div><NavLink to={`${basePath}/forum`} className={({ isActive }) => `tn ${isActive ? 'on' : ''}`}>Forum</NavLink></nav>}<div className="app-header-actions"><NotificationMenu role={role} presentation="header"/><div className="account-menu-wrap" ref={accountRef}><button className="app-user-summary account-menu-trigger" type="button" aria-expanded={accountOpen} aria-haspopup="menu" onClick={() => setAccountOpen((open) => !open)}><span className="app-user-avatar">{initials}</span><span className="app-user-copy"><strong>{user?.name}</strong><small>{user?.label ?? ROLE_LABELS[role]}</small></span><Icon name="chevron-down" size={15}/></button>{accountOpen && <div className="account-menu card" role="menu"><Link role="menuitem" to={`${basePath}/account`} onClick={() => setAccountOpen(false)}>Profile</Link><Link role="menuitem" to={`${basePath}/settings`} onClick={() => setAccountOpen(false)}>Account settings</Link><button role="menuitem" type="button" onClick={() => { logout(); navigate('/'); }}>Sign out</button></div>}</div></div></div></header>;
+  const [practiceOpen, setPracticeOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
+  const practiceRef = useRef<HTMLDivElement>(null);
+  const accountButton = useRef<HTMLButtonElement>(null);
+  const practiceButton = useRef<HTMLButtonElement>(null);
+  const base = ROLE_BASE_PATH[role]; const { user, logout } = useAuth(); const navigate = useNavigate();
+  const initials = (user?.name || 'Member').trim().split(/\s+/).map(part => part[0]).join('').slice(0,2);
+  const primary = ROLE_NAVIGATION[role].filter(item => role === 'student' ? ['Home','Forum'].includes(item.label) : role === 'teacher' ? ['Home','Forum','Grading History'].includes(item.label) : ['Home','Forum','Applications','Users','Teachers','Moderation','Question Bank'].includes(item.label));
+  const accountLinks = role === 'student' ? ROLE_NAVIGATION.student.filter(item => !['Home','Forum','Notifications'].includes(item.label)) : [];
+  useEffect(() => {
+    const outside = (event: MouseEvent) => {
+      if (!(event.target instanceof Node)) return;
+      if (!accountRef.current?.contains(event.target)) setAccountOpen(false);
+      if (!practiceRef.current?.contains(event.target)) setPracticeOpen(false);
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (accountOpen) { setAccountOpen(false); accountButton.current?.focus(); }
+      else if (practiceOpen) { setPracticeOpen(false); practiceButton.current?.focus(); }
+    };
+    document.addEventListener('mousedown', outside); document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', key); };
+  }, [accountOpen, practiceOpen]);
+  const navClass = ({isActive}: {isActive:boolean}) => `tn ${isActive ? 'on' : ''}`;
+  return <header className="app-header"><div className="app-header-inner">
+    <button type="button" className="app-mobile-menu-button" onClick={onOpenMobileNav} aria-label="Open workspace navigation"><Icon name="menu" size={23}/></button>
+    <Link to={base} className="brand-lockup app-brand" aria-label="BandUp IELTS workspace home"><span className="logo-mark">BU</span><span className="app-brand-name">BandUp IELTS</span></Link>
+    <nav className="student-desktop-nav" aria-label={`${ROLE_LABELS[role]} navigation`}>
+      {role === 'student' ? <><NavLink to={base} end className={navClass}>Home</NavLink><div className="nav-dropdown-wrap" ref={practiceRef}>
+        <button ref={practiceButton} type="button" className={`tn nav-dropdown-trigger ${practiceOpen ? 'on' : ''}`} aria-expanded={practiceOpen} onClick={() => {setPracticeOpen(v=>!v);setAccountOpen(false);}}>Practice <Icon name="chevron-down" size={15}/></button>
+        {practiceOpen && <div className="nav-dropdown card">{PUBLIC_PRACTICE_ITEMS.map(item=><NavLink key={item.to} to={`${base}${item.to}`} className="nav-dropdown-link" onClick={()=>setPracticeOpen(false)}>{item.icon && <Icon name={item.icon} size={17}/>} {item.label}</NavLink>)}</div>}
+      </div><NavLink to={`${base}/forum`} className={navClass}>Forum</NavLink></> : primary.map(item=><NavLink key={item.to} to={item.to} end={item.end} className={navClass}>{item.label}</NavLink>)}
+    </nav>
+    <div className="app-header-actions"><NotificationMenu role={role} presentation="header"/><div className="account-menu-wrap" ref={accountRef}>
+      <button ref={accountButton} className="app-user-summary account-menu-trigger" type="button" aria-label="Account menu" aria-expanded={accountOpen} onClick={()=>{setAccountOpen(v=>!v);setPracticeOpen(false);}}><span className="app-user-avatar" aria-hidden="true">{initials}</span><Icon name="chevron-down" size={15}/></button>
+      {accountOpen && <div className="account-menu card"><div className="bu-v10-account-identity"><strong>{user?.name}</strong><small>{user?.label ?? ROLE_LABELS[role]}</small></div><nav aria-label="Account navigation">
+        <Link to={`${base}/account`} onClick={()=>setAccountOpen(false)}>Profile</Link>
+        {accountLinks.map(item=><Link key={item.to} to={item.to} onClick={()=>setAccountOpen(false)}>{item.label}</Link>)}
+        <Link to={`${base}/settings`} onClick={()=>setAccountOpen(false)}>Settings</Link><Link to={`${base}/help`} onClick={()=>setAccountOpen(false)}>Help Center</Link>
+        <button type="button" className="bu-v10-signout" onClick={()=>{setAccountOpen(false);logout();navigate('/');}}>Sign out</button>
+      </nav></div>}
+    </div></div>
+  </div></header>;
 }

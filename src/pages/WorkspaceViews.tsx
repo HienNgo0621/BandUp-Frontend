@@ -12,13 +12,13 @@ export function Heading({ name, text, action }: { name: string; text: string; ac
 export function Empty({ children }: { children: ReactNode }) {
   return <Card className="workspace-empty"><p>{children}</p></Card>;
 }
-export function StudentHomeView({ name, history, notesCount, unreadCount, plan }: {
-  name?: string; history: LearningHistory[]; notesCount: number; unreadCount: number; plan: StudyPlan;
+export function StudentHomeView({ name, history, notesCount, unreadCount, plan, practiceLink }: {
+  name?: string; history: LearningHistory[]; notesCount: number; unreadCount: number; plan: StudyPlan; practiceLink?: { to: string; label: string };
 }) {
   const recent = history.slice(0, 3); const tasks = Object.values(plan).flat().filter((task) => !task.done).slice(0, 3);
   return <>
     <Heading name={`Welcome back${name ? `, ${name.split(' ')[0]}` : ''}`} text="Pick up where you left off and keep building your IELTS confidence."
-      action={<Link className="btn b1" to="/workspace/student/mocks">Explore mock tests</Link>}/>
+      action={<Link className="btn b1" to={practiceLink?.to ?? "/workspace/student/mocks"}>{practiceLink?.label ?? "Explore mock tests"}</Link>}/>
     <section className="workspace-stat-grid">
       <Card><b>{recent.length}</b><span>recent activities</span></Card>
       <Card><b>{notesCount}</b><span>saved notes</span></Card>

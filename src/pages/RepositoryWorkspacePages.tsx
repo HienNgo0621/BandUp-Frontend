@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../hooks/useAuth';
@@ -18,7 +19,8 @@ const grades = (r: WorkspaceReads) => r.grading.mine();
 const notifications = (r: WorkspaceReads) => r.notifications.mine();
 const posts = (r: WorkspaceReads) => r.forum.list();
 
-export function hasRepositoryWorkspace(role: AppRole, section: string, practiceEnabled = false) {
+export function hasRepositoryWorkspace(role: AppRole, section: string, practiceEnabled = false, runtimeEnabled = false) {
+  if (runtimeEnabled && (section === 'notifications' || (role === 'admin' && section === '') || (role === 'student' && section === 'reading' && practiceEnabled))) return true;
   return role === 'student' ? (['', 'notes', 'study-plan', 'history', 'notifications'].includes(section) || (section === 'mocks' && practiceEnabled))
     : role === 'teacher' ? ['', 'grading-history'].includes(section) : ['users', 'teachers', 'applications'].includes(section);
 }
@@ -29,11 +31,11 @@ function ReadState({ name, states, retry }: { name: string; states: RepositoryQu
       <Button variant="outline" onClick={retry}>Try again</Button></Card> : <Card className="workspace-empty"><p role="status">Loading your information…</p></Card>}</>;
 }
 function RepositoryStudentHome() {
-  const { user } = useAuth(); const n = useRepositoryQuery(notes); const p = useRepositoryQuery(plan);
+  const { user } = useAuth(); const access = useRepositoryAccess(); const n = useRepositoryQuery(notes); const p = useRepositoryQuery(plan);
   const h = useRepositoryQuery(history); const updates = useRepositoryQuery(notifications);
   if (n.state.status !== 'ready' || p.state.status !== 'ready' || h.state.status !== 'ready' || updates.state.status !== 'ready')
     return <ReadState name="Your learning" states={[n.state, p.state, h.state, updates.state]} retry={() => { void n.refresh(); void p.refresh(); void h.refresh(); void updates.refresh(); }}/>
-  return <StudentHomeView name={user?.name} notesCount={n.state.value.data.length} plan={p.state.value.data} history={h.state.value.data}
+  return <StudentHomeView practiceLink={access.runtimeEnabled ? { to: "/workspace/student/practice/reading", label: "Practise Reading" } : undefined} name={user?.name} notesCount={n.state.value.data.length} plan={p.state.value.data} history={h.state.value.data}
     unreadCount={updates.state.value.data.filter((item) => !item.readBy.includes(user?.id ?? '')).length}/>;
 }
 function RepositoryNotes() {
@@ -107,9 +109,12 @@ function RepositoryNotifications() {
       <b>{item.content}</b><small>{workspaceDate(item.createdAt)}</small></Card>)}</section> : <Empty>You are all caught up.</Empty>}</>;
 }
 export function RepositoryWorkspacePage({ role, section }: { role: AppRole; section: string }) {
+  if (section === 'notifications') return <RepositoryNotifications/>;
+  if (role === 'admin' && section === '') return <><Heading name="Administration" text="Manage accounts and review applications."/><section className="workspace-card-list"><Card><h2>User management</h2><Link className="btn b4" to="/workspace/admin/users">Manage users</Link></Card><Card><h2>Teacher management</h2><Link className="btn b4" to="/workspace/admin/teachers">Manage teachers</Link></Card><Card><h2>Applications</h2><Link className="btn b4" to="/workspace/admin/applications">Review applications</Link></Card></section></>;
   if (role === 'admin') return section === 'applications' ? <RepositoryApplications/> : <RepositoryAccounts teachers={section === 'teachers'}/>;
   if (role === 'teacher') return section === '' ? <RepositoryTeacherHome/> : <RepositoryGradingHistory/>;
   switch (section) {
+    case 'reading':
     case 'mocks': return <RepositoryPracticePage/>;
     case 'notes': return <RepositoryNotes/>;
     case 'study-plan': return <RepositoryStudyPlan/>;

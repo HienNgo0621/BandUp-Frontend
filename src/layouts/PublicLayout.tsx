@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { PublicFooter } from '../components/layout/PublicFooter';
 import { PublicHeader } from '../components/layout/PublicHeader';
 import { GuestLockModal } from '../pages/AuthPages';
@@ -12,5 +12,7 @@ const LEGAL_COPY = {
 
 export function PublicLayout() {
   const [legal, setLegal] = useState<keyof typeof LEGAL_COPY | null>(null); const content = legal ? LEGAL_COPY[legal] : null;
+  const { pathname } = useLocation();
+  if (['/login','/signup','/register/student','/verify','/forgot-password','/apply','/application-status'].includes(pathname.replace(/\/+$/, '') || '/')) return <div className="public-layout"><PublicHeader/><main id="content" className="public-main"><Outlet/></main></div>;
   return <div className="public-layout"><PublicHeader/><main id="content" className="public-main"><Outlet/></main><PublicFooter onOpenLegal={setLegal}/><GuestLockModal/><Modal open={Boolean(content)} title={content?.title ?? ''} onClose={() => setLegal(null)}><ul className="legal-points">{content?.points.map((point) => <li key={point}>{point}</li>)}</ul><p className="legal-disclaimer">For account-specific questions, please contact the BandUp IELTS team.</p></Modal></div>;
 }

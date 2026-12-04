@@ -17,7 +17,7 @@ export interface WorkspaceReads {
   notifications: RevisionedMethods<Pick<DomainRepositories['notifications'], 'mine'>>;
   forum: RevisionedMethods<Pick<DomainRepositories['forum'], 'list'>>;
 }
-export interface RepositoryAccess { repositories: DomainRepositories; reads: WorkspaceReads; practiceEnabled?: boolean }
+export interface RepositoryAccess { repositories: DomainRepositories; reads: WorkspaceReads; practiceEnabled?: boolean; runtimeEnabled?: boolean }
 export type RepositoryAccessFactory = (resolvePrincipal: () => Principal | null) => RepositoryAccess;
 
 /** Opt-in decorator: existing method signatures and authorization stay intact.

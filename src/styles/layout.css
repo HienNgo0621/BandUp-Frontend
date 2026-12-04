@@ -1,0 +1,88 @@
+/* v10 reference alignment, not a new design system.
+   Prototype: final shell lines 1872–1903, head() line 370, stat() line 596.
+   Keep original tokens, fonts, exam-room text size and semantic colors. */
+.public-header-inner { width:min(100%,80rem); min-height:4rem; padding:0 1rem; gap:.75rem; }
+.app-header-inner { min-height:4rem; padding:0 1.5rem; gap:.5rem; }
+.brand-lockup { font-size:1.125rem; }
+.app-header-actions { gap:.5rem; flex:none; }
+.app-user-summary { min-height:44px; gap:.25rem; padding:.25rem; border-radius:999px; }
+.app-user-avatar { width:2.25rem; height:2.25rem; background:var(--color-ink); }
+.account-menu { width:min(16rem,calc(100vw - 1.5rem)); max-height:calc(100dvh - 5rem); overflow-y:auto; }
+.bu-v10-account-identity { display:grid; gap:.15rem; padding:.5rem .75rem; margin-bottom:.25rem; border-bottom:1px solid var(--color-border); overflow-wrap:anywhere; }
+.bu-v10-account-identity strong { font-size:var(--fs-sm); color:var(--color-text-primary); }
+.bu-v10-account-identity small { font-size:var(--fs-xs); color:var(--color-text-secondary); }
+.account-menu nav { display:grid; }
+.account-menu nav a,.account-menu nav button { min-height:44px; padding:.5rem .75rem; font-size:var(--fs-sm); }
+.account-menu .bu-v10-signout { color:var(--color-danger); border-top:1px solid var(--color-border); }
+.public-mobile-toggle { margin-left:auto; }
+.bu-v10-shell .app-main { padding:1rem; }
+.bu-v10-shell .app-main-inner { width:min(100%,72rem); }
+.bu-v10-shell .app-main-inner:has(.bu-reading-session) { width:100%; }
+.bu-v10-shell .app-sidebar { padding:.75rem; gap:.25rem; overflow-x:hidden; }
+.bu-v10-shell .app-sidebar:not(.sbc) { width:15rem; }
+.bu-v10-shell .app-sidebar.sbc { width:4.25rem; padding-inline:.5rem; }
+.bu-v10-shell .app-sidebar .nav { min-height:44px; gap:.75rem; padding:.55rem .75rem; }
+.bu-v10-shell .app-sidebar.sbc .nav { padding:.55rem 0; }
+.bu-v10-shell .sidebar-nav,.bu-v10-shell .sidebar-bottom { gap:.25rem; }
+.bu-v10-shell .app-sidebar .sidebar-notification-wrap .notification-popover { position:static; width:100%; margin-top:.35rem; box-shadow:none; }
+.bu-v10-shell .sidebar-notification-wrap { flex-direction:column; align-items:stretch; }
+/* Workspace heading matches v10 text-xl / md:text-2xl with rem root 15px. */
+.workspace-heading:not(.bu-reading-session *) { margin-bottom:1.5rem; gap:.875rem; }
+.workspace-heading:not(.bu-reading-session *) h1 { font-size:1.25rem; line-height:1.35; font-weight:800; letter-spacing:-.025em; }
+.workspace-heading:not(.bu-reading-session *) p { font-size:var(--fs-sm); margin-top:.125rem; }
+.workspace-stat-grid,.workspace-grid,.workspace-card-list { gap:1rem; }
+.workspace-stat-grid .card,.workspace-grid .card,.workspace-card-list .card { padding:1rem; min-width:0; overflow-wrap:anywhere; }
+.workspace-stat-grid b { font-size:1.5rem; line-height:1.3; color:var(--color-text-primary); }
+.workspace-stat-grid span { font-size:var(--fs-xs); }
+.workspace-grid h2,.workspace-card-list h2 { font-size:var(--fs-md); font-weight:700; }
+.workspace-list { gap:.5rem; }
+.workspace-list li { padding:.55rem 0; min-width:0; }
+.workspace-actions,.account-row,.workspace-filter { min-width:0; }
+.workspace-filter { flex-wrap:wrap; }
+.workspace-filter label { min-width:0; max-width:100%; }
+.workspace-card-list .card .inp { min-width:0; }
+/* Retain token-sized controls instead of shrinking the whole page. */
+:is(.public-layout,.app-layout) .btn:not(.bu-reading-session *) { min-height:var(--h-ctl); max-width:100%; white-space:normal; }
+:is(.public-layout,.app-layout) :is(input.inp,select.inp):not(.bu-reading-session *) { min-height:var(--h-ctl); min-width:0; }
+:is(.public-layout,.app-layout) :is(.tn,.nav-dropdown-link,.app-header-icon-button,.modal-close,.public-mobile-toggle,.app-mobile-menu-button) { min-height:44px; }
+.app-header-icon-button,.modal-close,.public-mobile-toggle,.app-mobile-menu-button { min-width:44px; }
+.auth-card,.auth-form,.contact-form { min-width:0; gap:1rem; }
+.public-page-heading h1 { font-size:clamp(1.875rem,3vw,2.25rem); }
+.public-card-grid,.volunteer-grid { gap:1rem; }
+.public-footer-grid { gap:2rem; }
+@media(min-width:768px) {
+  .bu-v10-shell .app-main { padding:1.5rem; }
+  .workspace-heading:not(.bu-reading-session *) h1 { font-size:1.5rem; }
+  .workspace-heading:not(.bu-reading-session *) p { font-size:.9375rem; }
+}
+@media(min-width:1024px) {
+  .bu-v10-shell .app-sidebar { height:100%; max-height:100%; }
+  /* Staff's top-level links remain visible; the sidebar keeps the additional existing routes. */
+  .bu-v10-admin .student-desktop-nav { flex:1; min-width:0; overflow:auto; }
+  .bu-v10-admin .student-desktop-nav .tn { padding-inline:.5rem; }
+}
+@media(max-width:1023px) { .bu-v10-shell .app-header-inner { padding-inline:.75rem; } }
+@media(max-width:767px) {
+  .public-header-inner { padding-inline:.75rem; gap:.5rem; }
+  .bu-v10-shell .app-main { padding:.75rem; }
+  .workspace-stat-grid { grid-template-columns:minmax(0,1fr); gap:.75rem; }
+  .workspace-grid,.workspace-card-list { gap:.75rem; }
+  .public-footer-grid { gap:1.25rem; }
+  .mobile-app-nav .nav,.public-mobile-nav .nav { min-height:44px; }
+  .app-header-actions { gap:.25rem; }
+}
+@media(prefers-reduced-motion:reduce) { .fi,.mobile-nav-panel { animation:none; } html { scroll-behavior:auto; } }
+
+/* Conventional desktop navigation: a stationary underline, no sweep animation. */
+:is(.public-desktop-nav,.student-desktop-nav) .tn { position:relative; background:transparent; border-radius:var(--r-sm); }
+:is(.public-desktop-nav,.student-desktop-nav) .tn::after { content:""; position:absolute; inset-inline:10px; bottom:4px; height:2px; border-radius:2px; background:var(--color-primary); opacity:0; width:auto; transform:none; transition:none; pointer-events:none; }
+:is(.public-desktop-nav,.student-desktop-nav) .tn:is(:hover,:focus-visible,.on,[aria-current="page"],[aria-expanded="true"]) { color:var(--color-primary); background:transparent; }
+:is(.public-desktop-nav,.student-desktop-nav) .tn:is(:hover,:focus-visible,.on,[aria-current="page"],[aria-expanded="true"])::after { opacity:1; transform:none; }
+
+/* Six direct desktop navigation items; retain the existing mobile breakpoint. */
+@media(min-width:1024px) and (max-width:1199px) {
+  .public-header-inner { gap:.5rem; }
+  .public-desktop-nav { margin-left:0; gap:.125rem; }
+  .public-desktop-nav .tn { padding-inline:.55rem; }
+  .public-auth-actions { gap:.25rem; }
+}

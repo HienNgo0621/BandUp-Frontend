@@ -7,6 +7,8 @@ import './styles/base.css';
 import './styles/components.css';
 import './styles/app.css';
 import './styles/public.css';
+import './styles/layout.css';
+import './styles/auth.css';
 
 const rootElement = document.getElementById('root');
 

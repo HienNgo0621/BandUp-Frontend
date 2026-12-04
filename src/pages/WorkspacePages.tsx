@@ -18,7 +18,9 @@ export function WorkspacePage({ role }: { role: AppRole }) {
   const { pathname } = useLocation(); const part = pathname.split('/').at(-1) ?? ''; const base = `/workspace/${role}`;
   const access = useOptionalRepositoryAccess(); const section = pathname === base ? '' : part;
   if (access) {
-    if (hasRepositoryWorkspace(role, section, access.practiceEnabled === true)) return <RepositoryWorkspacePage role={role} section={section}/>;
+    if (access.runtimeEnabled && section === 'forum') return <><Heading name="Forum" text="Read discussions according to your access rights."/><Link className="btn b1" to="/forum">Open Forum</Link></>;
+    if (access.runtimeEnabled && role === 'student' && section === 'mocks') return <><Heading name="Mock Tests" text="Timed mock exams are not available yet."/><Link className="btn b1" to="/workspace/student/practice/reading">Practise Reading</Link></>;
+    if (hasRepositoryWorkspace(role, section, access.practiceEnabled === true, access.runtimeEnabled === true)) return <RepositoryWorkspacePage role={role} section={section}/>;
     return <><Heading name="Page unavailable" text="This page is not available here yet."/>
       <Link className="btn b4" to={base}>Back to your workspace</Link></>;
   }

@@ -2,6 +2,7 @@ import { createEmptyAppData } from './demo/seedData';
 import { migrateLegacyData, type AppDataSnapshot } from './storage/legacyMigration';
 import { localStorageService, isRecord } from './storage/localStorageService';
 import { STORAGE_KEYS } from './storage/storageKeys';
+import { developmentRequested, developmentOrigin } from '../runtime/developmentMode';
 
 export type AppData = AppDataSnapshot;
 function isAppData(value: unknown): value is AppData {
@@ -23,9 +24,10 @@ function loadInitialData(): AppData {
 }
 
 export const appDataService = {
-  load(): AppData { return loadInitialData(); },
-  save(next: AppData): boolean { return localStorageService.write(STORAGE_KEYS.appData, next); },
+  load(): AppData { if (developmentRequested() || developmentOrigin()) throw new Error('Legacy data is unavailable in the v2 development runtime.'); return loadInitialData(); },
+  save(next: AppData): boolean { return !(developmentRequested() || developmentOrigin()) && localStorageService.write(STORAGE_KEYS.appData, next); },
   update(updater: (current: AppData) => AppData): AppData | null {
+    if (developmentRequested() || developmentOrigin()) return null;
     const current = this.load();
     const next = updater(current);
     return this.save(next) ? next : null;
