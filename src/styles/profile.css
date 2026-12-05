@@ -1,0 +1,23 @@
+/* Account pages: compact cards and aligned form rows. */
+.profile-grid{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:56rem;align-items:start;gap:16px;}
+.profile-grid>*{min-width:0;}
+.profile-details{padding:20px;display:grid;gap:12px;}
+.profile-details>h2{font-size:18px;font-weight:700;margin:0;line-height:1.35;}
+.profile-summary{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--color-border);padding:12px 0 18px;}
+.profile-summary>div{min-width:0;display:grid;gap:4px;}
+.profile-role{font-size:12px;font-weight:600;color:var(--color-primary);background:var(--color-brand-soft);border-radius:999px;padding:3px 8px;justify-self:start;}
+.profile-summary .profile-name{font-size:clamp(18px,2vw,22px);font-weight:750;margin:0;line-height:1.35;overflow-wrap:anywhere;color:var(--color-text-primary);}
+.profile-status{text-transform:capitalize;}
+.profile-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px;}
+.profile-summary p,.profile-details p{margin:0;font-size:14px;color:var(--color-text-secondary);overflow-wrap:anywhere;}
+.profile-initials{display:grid;place-items:center;flex:none;width:64px;height:64px;border-radius:50%;font-weight:750;font-size:22px;background:var(--color-brand-soft);color:var(--color-primary);}
+.profile-form{display:grid;gap:14px;min-width:0;}
+.profile-form .input-field{min-width:0;}
+.profile-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.profile-actions .btn{min-height:44px;}
+.profile-form p[role=alert]{color:var(--color-danger);}
+.profile-form .profile-success{color:var(--color-success);}
+.account-security-form{display:grid;gap:12px;max-width:38rem;}
+.account-security-form .profile-fields{gap:12px;}
+.account-security-meta{font-size:12px;line-height:1.5;color:var(--color-text-secondary);}
+@media(max-width:640px){.profile-fields{grid-template-columns:minmax(0,1fr);gap:12px;}.profile-details{padding:16px;}.profile-summary{gap:12px;}.profile-actions>.btn{flex:1 1 auto;}}

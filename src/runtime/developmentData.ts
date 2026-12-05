@@ -5,7 +5,7 @@ import type { AuthSession } from '../types/auth';
 import { createRepositoryFixture } from '../services/repositories/mockFixtures';
 import { accountView, contentSummary, notificationView, postView } from '../services/repositories/projections';
 import { canReadForumPost } from '../services/domain/forumPolicy';
-import { isRegisteredStudent, linkedRegistration } from './developmentAccounts';
+import { isRegisteredStudent, linkedRegistration, isRegisteredTeacher, linkedTeacherApplication } from './developmentAccounts';
 
 // These are deliberately public, synthetic development accounts, not real credentials.
 export const DEV_PASSWORD = 'BandUpDev2026!';
@@ -29,14 +29,15 @@ export function createDevelopmentFixture(): DomainSnapshot {
 export function findDevUser(snapshot: DomainSnapshot, identifier: string): User | null {
   const key = identifier.trim().toLowerCase();
   const matches = snapshot.users.filter(u => (DEV_IDS.some(id => id === u.id) && u.id === key) ||
-    (isRegisteredStudent(u.id) && linkedRegistration(snapshot, u) && (u.id === key || u.email === key)));
+    ((isRegisteredStudent(u.id) && linkedRegistration(snapshot, u) || isRegisteredTeacher(u.id) && linkedTeacherApplication(snapshot, u)) && (u.id === key || u.email === key)));
   return matches.length === 1 ? matches[0] : null;
 }
 export function sessionUser(snapshot: DomainSnapshot, session: AuthSession | null): User | null {
   if (!session) return null;
   const user = findDevUser(snapshot, session.userId);
   return user && user.id === session.userId && user.role === session.role && ['active', 'muted'].includes(user.status) &&
-    (!isRegisteredStudent(user.id) || linkedRegistration(snapshot, user)?.status === 'verified') ? accountView(user) : null;
+    (!isRegisteredStudent(user.id) || linkedRegistration(snapshot, user)?.status === 'verified') &&
+    (!isRegisteredTeacher(user.id) || linkedTeacherApplication(snapshot, user)?.status === 'approved') ? accountView(user) : null;
 }
 // Narrow compatibility projection for existing header and public Forum. All writes
 // go through the v2 repository; this object is never used as a persistence snapshot.

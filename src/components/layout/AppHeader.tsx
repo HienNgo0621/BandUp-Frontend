@@ -16,7 +16,7 @@ export function AppHeader({ role, onOpenMobileNav }: { role: AppRole; onOpenMobi
   const accountButton = useRef<HTMLButtonElement>(null);
   const practiceButton = useRef<HTMLButtonElement>(null);
   const base = ROLE_BASE_PATH[role]; const { user, logout } = useAuth(); const navigate = useNavigate();
-  const initials = (user?.name || 'Member').trim().split(/\s+/).map(part => part[0]).join('').slice(0,2);
+  const initials = (user?.name || 'Member').trim().split(/\s+/).map(part => part[0]).join('').slice(0,2).toUpperCase();
   const primary = ROLE_NAVIGATION[role].filter(item => role === 'student' ? ['Home','Forum'].includes(item.label) : role === 'teacher' ? ['Home','Forum','Grading History'].includes(item.label) : ['Home','Forum','Applications','Users','Teachers','Moderation','Question Bank'].includes(item.label));
   const accountLinks = role === 'student' ? ROLE_NAVIGATION.student.filter(item => !['Home','Forum','Notifications'].includes(item.label)) : [];
   useEffect(() => {

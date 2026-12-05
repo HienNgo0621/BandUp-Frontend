@@ -4,7 +4,7 @@ import { Input, type InputProps } from './Input';
 /** Toggle is anchored to the actual input box, not the outer label/helper row. */
 export function PasswordField(props: Omit<InputProps, 'type' | 'trailingAction'>) {
   const [visible, setVisible] = useState(false);
-  const name = props.label === 'Confirm password' ? 'confirm password' : 'password';
+  const name = props.label?.trim().toLowerCase() || 'password';
   return <Input {...props} type={visible ? 'text' : 'password'} trailingAction={
     <button type="button" className="password-visibility" aria-label={`${visible ? 'Hide' : 'Show'} ${name}`} disabled={props.disabled} aria-pressed={visible} onClick={() => setVisible(value => !value)}>
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

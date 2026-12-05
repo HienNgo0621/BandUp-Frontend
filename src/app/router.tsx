@@ -17,7 +17,7 @@ import { AccountFlowGate } from '../runtime/AccountFlowGate';
 interface WorkspaceRouteDefinition { path: string; }
 const STUDENT_ROUTES: WorkspaceRouteDefinition[] = ['practice/listening', 'practice/reading', 'practice/writing', 'practice/speaking', 'mocks', 'forum', 'study-plan', 'goals', 'progress', 'history', 'feedback', 'notes', 'notifications', 'account', 'settings', 'help'].map((path) => ({ path }));
 const TEACHER_ROUTES: WorkspaceRouteDefinition[] = ['forum', 'grading-history', 'notifications', 'account', 'settings', 'help'].map((path) => ({ path }));
-const ADMIN_ROUTES: WorkspaceRouteDefinition[] = ['forum', 'applications', 'users', 'teachers', 'moderation', 'question-bank', 'quality', 'access-control', 'help-management', 'notifications', 'settings', 'help'].map((path) => ({ path }));
+const ADMIN_ROUTES: WorkspaceRouteDefinition[] = ['forum', 'applications', 'users', 'teachers', 'moderation', 'question-bank', 'quality', 'access-control', 'help-management', 'notifications', 'account', 'settings', 'help'].map((path) => ({ path }));
 
 function buildWorkspaceRoute(role: AppRole, routeDefinitions: WorkspaceRouteDefinition[]): RouteObject {
   return { element: <ProtectedRoute />, children: [{ element: <RoleGuard allowedRoles={[role]} />, children: [{ path: ROLE_BASE_PATH[role], element: <AppLayout role={role}/>, children: [{ index: true, element: <WorkspacePage role={role}/> }, ...routeDefinitions.map((route) => ({ path: route.path, element: <WorkspacePage role={role}/> }))] }] }] };

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { PUBLIC_HELP_ITEM, PUBLIC_PRACTICE_ITEMS } from '../../data/navigation';
+import { PUBLIC_PRACTICE_ITEMS } from '../../data/navigation';
 import { Icon } from '../ui/Icon';
 
 function getNavClass(isActive: boolean) { return `tn ${isActive ? 'on' : ''}`; }
@@ -37,7 +37,6 @@ export function PublicHeader() {
       <NavLink to="/forum" className={({isActive})=>getNavClass(isActive)} onClick={closeMenus}>Forum</NavLink>
       <NavLink to="/about" className={({isActive})=>getNavClass(isActive)} onClick={closeMenus}>About</NavLink>
       <NavLink to="/contact" className={({isActive})=>getNavClass(isActive)} onClick={closeMenus}>Contact</NavLink>
-      <NavLink to={PUBLIC_HELP_ITEM.to} className={({isActive})=>getNavClass(isActive)} onClick={closeMenus}>{PUBLIC_HELP_ITEM.label}</NavLink>
     </nav>
     <div className="public-auth-actions"><Link to="/login" className="tn" onClick={closeMenus}>Log in</Link><Link to="/signup" className="btn b1" onClick={closeMenus}>Join us</Link></div>
     <button type="button" ref={mobileRef} className="public-mobile-toggle" aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={mobileOpen} onClick={()=>{setMobileOpen(v=>!v);setPracticeOpen(false);}}><Icon name={mobileOpen ? 'x' : 'menu'} size={24}/></button>
@@ -48,7 +47,6 @@ export function PublicHeader() {
     <NavLink to="/forum" className="nav" onClick={closeMenus}>Forum</NavLink>
     <NavLink to="/about" className="nav" onClick={closeMenus}>About</NavLink>
     <NavLink to="/contact" className="nav" onClick={closeMenus}>Contact</NavLink>
-    <NavLink to={PUBLIC_HELP_ITEM.to} className="nav" onClick={closeMenus}>{PUBLIC_HELP_ITEM.label}</NavLink>
     <div className="public-mobile-auth"><Link to="/login" className="btn b4" onClick={closeMenus}>Log in</Link><Link to="/signup" className="btn b1" onClick={closeMenus}>Join us</Link></div>
   </nav>}</header>;
 }

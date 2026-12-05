@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { AuthLayout } from '../components/layout/AuthLayout';
 import { Input } from '../components/ui/Input';
 import { PasswordField } from '../components/ui/PasswordField';
@@ -8,6 +8,10 @@ import { Button } from '../components/ui/Button';
 import { developmentRequested } from './developmentMode';
 import { useDevelopmentAccounts } from './DevelopmentAccountContext';
 import { StudentRegistrationForm } from '../pages/StudentRegistrationForm';
+import { ApplicantStatusPage } from '../pages/ApplicantStatusPage';
+import { useDevelopmentApplications } from './DevelopmentApplicationContext';
+import { useAuth } from '../hooks/useAuth';
+import { ROLE_BASE_PATH } from '../data/navigation';
 
 // Preview-only fallback; local Student registration is routed through the development account service.
 export function AccountFlowPreview({ path }: { path: string }) {
@@ -41,8 +45,13 @@ export function AccountFlowPreview({ path }: { path: string }) {
   </AuthLayout>;
 }
 export function AccountFlowGate({ children }: { children: ReactNode }) {
-  const { pathname } = useLocation();
+  const pathname = useLocation().pathname.replace(/\/+$/, '') || '/';
+  const { user } = useAuth();
   const accounts = useDevelopmentAccounts();
+  const applications = useDevelopmentApplications();
+  if (developmentRequested() && user) return <Navigate to={ROLE_BASE_PATH[user.role]} replace/>;
+  if (developmentRequested() && applications && pathname === '/apply') return <TeacherApplicationDraft key={pathname} applications={applications}/>;
+  if (developmentRequested() && applications && pathname === '/application-status') return <ApplicantStatusPage/>;
   if (developmentRequested() && accounts && (pathname === '/register/student' || pathname === '/verify')) return <StudentRegistrationForm key={pathname} accounts={accounts} verification={pathname === '/verify'}/>;
   return developmentRequested() ? <AccountFlowPreview key={pathname} path={pathname}/> : <>{children}</>;
 }

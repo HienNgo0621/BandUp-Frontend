@@ -12,10 +12,15 @@ import { createMockRepositoryAccess, type RepositoryAccessFactory } from '../ser
 import type { DomainSnapshot } from '../services/domain/schema';
 import type { AuthResult, AuthSession } from '../types/auth';
 import { accountView } from '../services/repositories/projections';
-import { createDevelopmentFixture, DEV_PASSWORD, findDevUser, developmentShellData, sessionUser } from './developmentData';
+import { createDevelopmentFixture, findDevUser, developmentShellData, sessionUser } from './developmentData';
 import { DEVELOPMENT_ORIGINS, developmentRequested, developmentOrigin } from './developmentMode';
-import { createDevelopmentAccounts, isRegisteredStudent, linkedRegistration, matchesRegisteredPassword } from './developmentAccounts';
+import { createDevelopmentAccounts, isRegisteredStudent, linkedRegistration, isRegisteredTeacher, credentialKey, linkedTeacherApplication } from './developmentAccounts';
 import { DevelopmentAccountContext } from './DevelopmentAccountContext';
+import { DevelopmentApplicationContext } from './DevelopmentApplicationContext';
+import { createDevelopmentApplications } from './developmentApplications';
+import { submittedEvidenceStore } from '../services/auth/applicationDraft';
+import { createAccountSecurity, verifyDevelopmentPassword } from './accountSecurity';
+import { AccountSecurityContext } from './AccountSecurityContext';
 
 const SESSION = 'bandup_dev_v2_session';
 const DEV_KEYS = { canonical: 'bandup_dev_v2_data', journal: 'bandup_dev_v2_journal', candidate: 'bandup_dev_v2_candidate', sourceBackup: 'bandup_dev_v2_source', provenance: 'bandup_dev_v2_initialized' };
@@ -72,6 +77,16 @@ function DevelopmentBody({ initial }: { initial: DomainSnapshot }) {
   const guest = useRef(!session); guest.current = !session;
   const accounts = useMemo(() => createDevelopmentAccounts({ storage: s, readSnapshot: () => readCurrent(s),
     credentials: window.localStorage, guestAllowed: () => mounted.current && guest.current && loadSession() === null }), [s]);
+  const applications = useMemo(() => createDevelopmentApplications({ storage: s, readSnapshot: () => readCurrent(s), credentials: window.localStorage, files: submittedEvidenceStore,
+    guestTicket: () => mounted.current && guest.current && loadSession() === null ? String(generation.current) : null,
+    adminTicket: () => {
+      const active = loadSession();
+      return mounted.current && !guest.current && active?.role === 'admin' ? { userId: active.userId, token: JSON.stringify([generation.current, active.userId, active.issuedAt]) } : null;
+    },
+  }), [s]);
+  const security = useMemo(() => createAccountSecurity({ readSnapshot:()=>readCurrent(s), credentials:window.localStorage,
+    ticket:()=>{const active=loadSession();return mounted.current&&!guest.current&&active?{session:active,generation:generation.current}:null;}
+  }),[s]);
   const refresh = useCallback(() => {
     const id = ++request.current;
     void readCurrent(s).then(value => {
@@ -93,13 +108,14 @@ function DevelopmentBody({ initial }: { initial: DomainSnapshot }) {
       if (!mounted.current || token !== generation.current) return { ok: false, reason: 'unavailable' };
       const original = findDevUser(current, identifier);
       if (!original) return { ok: false, reason: 'not-found' };
-      const registered = isRegisteredStudent(original.id);
-      if (!(registered ? await matchesRegisteredPassword(original, password, window.localStorage) : password === DEV_PASSWORD)) return { ok: false, reason: 'invalid-credentials' };
+      const credential = window.localStorage.getItem(credentialKey(original.id));
+      if (!await verifyDevelopmentPassword(original, password, window.localStorage)) return { ok: false, reason: 'invalid-credentials' };
       current = await readCurrent(s);
       if (!mounted.current || token !== generation.current) return { ok: false, reason: 'unavailable' };
       const account = findDevUser(current, identifier);
-      if (!account || account.id !== original.id || account.role !== original.role) return { ok: false, reason: 'unavailable' };
-      if (registered && linkedRegistration(current, account)?.status !== 'verified') return { ok: false, reason: 'pending' };
+      if (!account || account.id !== original.id || account.role !== original.role || window.localStorage.getItem(credentialKey(original.id)) !== credential) return { ok: false, reason: 'unavailable' };
+      if (isRegisteredStudent(account.id) && linkedRegistration(current, account)?.status !== 'verified') return { ok: false, reason: 'pending' };
+      if (isRegisteredTeacher(account.id) && linkedTeacherApplication(current, account)?.status !== 'approved') return { ok: false, reason: 'pending' };
       if (account.status === 'pending') return { ok: false, reason: 'pending' };
       if (!['active', 'muted'].includes(account.status)) return { ok: false, reason: 'blocked' };
       const next = { userId: account.id, role: account.role, issuedAt: Date.now() };
@@ -116,7 +132,7 @@ function DevelopmentBody({ initial }: { initial: DomainSnapshot }) {
   if (problem) return <main role="alert" style={{ padding: 24 }}>{problem} <button className="btn b4" onClick={refresh}>Try again</button></main>;
   return <ToastProvider><AuthContext.Provider value={{ user, role: user?.role ?? 'guest', isAuthenticated: !!user, login, logout }}>
     <RepositoryIntegrationProvider createAccess={createAccess}><AppDataContext.Provider value={context}>
-      {sessionProblem && <p role="alert">{sessionProblem}</p>}<DevelopmentAccountContext.Provider value={accounts}><RouterProvider router={router}/></DevelopmentAccountContext.Provider>
+      {sessionProblem && <p role="alert">{sessionProblem}</p>}<DevelopmentAccountContext.Provider value={accounts}><DevelopmentApplicationContext.Provider value={applications}><AccountSecurityContext.Provider value={security}><RouterProvider router={router}/></AccountSecurityContext.Provider></DevelopmentApplicationContext.Provider></DevelopmentAccountContext.Provider>
     </AppDataContext.Provider></RepositoryIntegrationProvider>
   </AuthContext.Provider></ToastProvider>;
 }

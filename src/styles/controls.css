@@ -1,0 +1,18 @@
+/* Shared form and button state corrections (NFR-12, NFR-13). */
+.input-field{align-self:start;align-content:start;grid-auto-rows:max-content;min-width:0;}
+.input-control-wrap{min-width:0;}
+.input-label{line-height:1.4;}
+.input-control-wrap .inp{min-width:0;}
+.input-control-wrap .inp[readonly]{background:var(--color-page-bg);color:var(--color-text-body);}
+.input-helper,.input-error{overflow-wrap:anywhere;}
+.contact-fields,.profile-fields{align-items:start;}
+/* Higher specificity than late prototype .b1 and .b1:hover. Disabled state remains inert. */
+.btn:is(:disabled,[disabled]):not([aria-busy=true]){background:var(--color-disabled-bg,#E5E7EB);color:var(--color-disabled-text,#525866);border-color:var(--color-border-strong);box-shadow:none;transform:none;cursor:not-allowed;opacity:1;}
+.btn[aria-busy=true]{background:var(--color-disabled-bg,#E5E7EB);color:var(--color-disabled-text,#525866)!important;border-color:var(--color-border-strong);box-shadow:none;transform:none;cursor:wait;pointer-events:none;}
+.btn[aria-busy=true]::after{position:static;flex:none;width:1em;height:1em;border:2px solid currentColor;border-top-color:transparent;}
+.btn:focus-visible,.password-visibility:focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:2px;}
+.password-visibility:not(:disabled):hover{background:transparent;color:var(--color-primary);}
+.password-visibility:disabled{cursor:not-allowed;opacity:.65;}
+.workspace-summary>h2,.workspace-card-list .account-row h2{font-weight:700;overflow-wrap:anywhere;}
+.account-row>div{min-width:0;overflow-wrap:anywhere;}
+@media(prefers-reduced-motion:reduce){.btn[aria-busy=true]::after{animation:none;}}

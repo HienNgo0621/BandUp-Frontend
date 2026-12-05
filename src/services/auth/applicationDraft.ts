@@ -71,3 +71,17 @@ export const applicationDraftStore: ApplicationDraftStore = {
     sessionStorage.removeItem(KEY);
   },
 };
+
+// Submitted evidence has a separate key. Clearing the editable draft must never
+// remove a submitted application's files. add() refuses to overwrite a record.
+export const submittedEvidenceStore = {
+  async save(id: string, files: File[]): Promise<void> {
+    if (!files.length || files.length > EVIDENCE_POLICY.maxFiles || files.some(file => !(file instanceof File) || validateEvidence(file))) throw new Error('Check your evidence files.');
+    await transaction('readwrite', store => store.add([...files], 'submitted:' + id));
+  },
+  async read(id: string): Promise<File[]> {
+    const value: unknown = await transaction('readonly', store => store.get('submitted:' + id));
+    if (!Array.isArray(value) || !value.length || value.length > EVIDENCE_POLICY.maxFiles || !value.every(file => file instanceof File && !validateEvidence(file))) throw new Error('Saved evidence is unavailable.');
+    return value as File[];
+  },
+};

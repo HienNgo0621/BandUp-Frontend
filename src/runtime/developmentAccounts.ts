@@ -6,8 +6,14 @@ import { hashPassword, verifyPassword } from '../services/auth/passwordService';
 
 // Local development only. Never a replacement for server-side authentication.
 const PREFIX = 'development:student:';
-const credentialKey = (id: string) => `bandup-development-credential:${id}`;
+export const credentialKey = (id: string) => `bandup-development-credential:${id}`;
 export const isRegisteredStudent = (id: string) => /^development:student:[a-f0-9-]{36}$/.test(id);
+export const isRegisteredTeacher = (id: string) => /^development:teacher:[a-f0-9-]{36}$/.test(id);
+export function linkedTeacherApplication(snapshot: DomainSnapshot, user: User) {
+  if (!isRegisteredTeacher(user.id) || user.role !== 'teacher' || !user.email) return undefined;
+  const matches = snapshot.applications.filter(a => a.ownerId === user.id);
+  return matches.length === 1 && matches[0].email === user.email && /^development:application:[a-f0-9-]{36}$/.test(matches[0].id) ? matches[0] : undefined;
+}
 const emailKey = (s: string) => s.trim().toLowerCase();
 export interface RegistrationInput { first: string; last: string; email: string; password: string }
 export interface DevelopmentAccounts {
@@ -20,7 +26,7 @@ export function linkedRegistration(snapshot: DomainSnapshot, user: User) {
   return matches.length === 1 && matches[0].email === user.email ? matches[0] : undefined;
 }
 export async function matchesRegisteredPassword(user: User, password: string, credentials: Pick<StorageAdapter, 'getItem'>) {
-  if (!isRegisteredStudent(user.id) || user.role !== 'student') return false;
+  if (!(isRegisteredStudent(user.id) && user.role === 'student') && !(isRegisteredTeacher(user.id) && user.role === 'teacher')) return false;
   try {
     const hash = credentials.getItem(credentialKey(user.id));
     return !!hash && await verifyPassword(password, hash);

@@ -9,6 +9,7 @@ import './styles/app.css';
 import './styles/public.css';
 import './styles/layout.css';
 import './styles/auth.css';
+import './styles/controls.css';
 
 const rootElement = document.getElementById('root');
 
