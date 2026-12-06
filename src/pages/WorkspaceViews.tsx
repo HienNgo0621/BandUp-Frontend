@@ -6,8 +6,8 @@ import type { GradingRecord } from '../types/grading';
 import type { Submission } from '../types/submission';
 
 export const workspaceDate = (value: number) => new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(value);
-export function Heading({ name, text, action }: { name: string; text: string; action?: ReactNode }) {
-  return <div className="workspace-heading"><div><h1>{name}</h1><p>{text}</p></div>{action}</div>;
+export function Heading({ name, text, action, intro = false, instructions = false }: { name: string; text: string; action?: ReactNode; intro?: boolean; instructions?: boolean }) {
+  return <div className={`workspace-heading${intro ? '' : ' workspace-heading-compact'}`}><div><h1>{name}</h1><p className={intro || instructions ? undefined : 'sr-only'}>{text}</p></div>{action}</div>;
 }
 export function Empty({ children }: { children: ReactNode }) {
   return <Card className="workspace-empty"><p>{children}</p></Card>;
@@ -17,7 +17,7 @@ export function StudentHomeView({ name, history, notesCount, unreadCount, plan, 
 }) {
   const recent = history.slice(0, 3); const tasks = Object.values(plan).flat().filter((task) => !task.done).slice(0, 3);
   return <>
-    <Heading name={`Welcome back${name ? `, ${name.split(' ')[0]}` : ''}`} text="Pick up where you left off and keep building your IELTS confidence."
+    <Heading intro name={`Welcome back${name ? `, ${name.split(' ')[0]}` : ''}`} text="Pick up where you left off and keep building your IELTS confidence."
       action={<Link className="btn b1" to={practiceLink?.to ?? "/workspace/student/mocks"}>{practiceLink?.label ?? "Explore mock tests"}</Link>}/>
     <section className="workspace-stat-grid">
       <Card><b>{recent.length}</b><span>recent activities</span></Card>
@@ -59,7 +59,7 @@ export function StudyPlanView({ plan, onToggle, pending = false, checked, errorI
 export function TeacherHomeView({ queue, grades, discussionCount }: {
   queue: Submission[] | null; grades: GradingRecord[]; discussionCount: number;
 }) {
-  return <><Heading name="Teacher / Volunteer Home" text="Review learner requests, contribute feedback, and follow your recent grading activity."/>
+  return <><Heading intro name="Teacher / Volunteer Home" text="Review learner requests, contribute feedback, and follow your recent grading activity."/>
     <section className="workspace-stat-grid"><Card><b>{queue?.length ?? '—'}</b><span>submissions awaiting review</span></Card>
       <Card><b>{grades.length}</b><span>grading records</span></Card><Card><b>{discussionCount}</b><span>community discussions</span></Card></section>
     <section className="workspace-grid"><Card><h2>Ready to review</h2>{queue === null ? <Empty>Submission requests are unavailable.</Empty>

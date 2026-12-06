@@ -27,7 +27,7 @@ button {
   align-items: center;
   gap: 0.625rem;
   color: var(--color-primary);
-  font-family: 'Plus Jakarta Sans', Inter, sans-serif;
+  font-family: 'Be Vietnam Pro', sans-serif;
   font-size: 1.05rem;
   font-weight: 800;
   white-space: nowrap;
@@ -255,7 +255,7 @@ button {
   gap: 0.65rem;
   margin: 0;
   color: #fff;
-  font-family: 'Plus Jakarta Sans', Inter, sans-serif;
+  font-family: 'Be Vietnam Pro', sans-serif;
   font-size: 1.2rem;
   font-weight: 800;
 }
@@ -454,7 +454,7 @@ button {
   gap: 0.65rem;
   min-height: 2.4rem;
   color: var(--color-primary);
-  font-family: 'Plus Jakarta Sans', Inter, sans-serif;
+  font-family: 'Be Vietnam Pro', sans-serif;
   font-size: 0.95rem;
   font-weight: 800;
   white-space: nowrap;
@@ -598,7 +598,7 @@ button {
 
 .placeholder-route {
   color: var(--color-text-muted);
-  font-family: Inter, sans-serif;
+  font-family: 'Be Vietnam Pro', sans-serif;
   font-size: 0.72rem;
 }
 

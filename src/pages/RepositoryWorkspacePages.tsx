@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../hooks/useAuth';
@@ -12,7 +12,6 @@ import { Empty, GradingHistoryView, Heading, HistoryView, NotesView, StudentHome
 import { RepositoryAccounts, RepositoryApplications } from './RepositoryAdminPages';
 import { RepositoryPracticePage } from './RepositoryPracticePage';
 import { ProfilePage } from './ProfilePage';
-import { AccountSettingsPage } from './AccountSettingsPage';
 
 const notes = (r: WorkspaceReads) => r.learning.notes();
 const plan = (r: WorkspaceReads) => r.learning.plan();
@@ -111,10 +110,10 @@ function RepositoryNotifications() {
       <b>{item.content}</b><small>{workspaceDate(item.createdAt)}</small></Card>)}</section> : <Empty>You are all caught up.</Empty>}</>;
 }
 export function RepositoryWorkspacePage({ role, section }: { role: AppRole; section: string }) {
-  if (section === 'settings') return <AccountSettingsPage/>;
+  if (section === 'settings') return <Navigate to={`/workspace/${role}/account`} replace/>;
   if (section === 'account') return <ProfilePage/>;
   if (section === 'notifications') return <RepositoryNotifications/>;
-  if (role === 'admin' && section === '') return <><Heading name="Administration" text="Manage accounts and review applications."/><section className="workspace-card-list"><Card><h2>User management</h2><Link className="btn b4" to="/workspace/admin/users">Manage users</Link></Card><Card><h2>Teacher management</h2><Link className="btn b4" to="/workspace/admin/teachers">Manage teachers</Link></Card><Card><h2>Applications</h2><Link className="btn b4" to="/workspace/admin/applications">Review applications</Link></Card></section></>;
+  if (role === 'admin' && section === '') return <><Heading intro name="Administration" text="Manage accounts and review applications."/><section className="workspace-card-list"><Card><h2>User management</h2><Link className="btn b4" to="/workspace/admin/users">Manage users</Link></Card><Card><h2>Teacher management</h2><Link className="btn b4" to="/workspace/admin/teachers">Manage teachers</Link></Card><Card><h2>Applications</h2><Link className="btn b4" to="/workspace/admin/applications">Review applications</Link></Card></section></>;
   if (role === 'admin') return section === 'applications' ? <RepositoryApplications/> : <RepositoryAccounts teachers={section === 'teachers'}/>;
   if (role === 'teacher') return section === '' ? <RepositoryTeacherHome/> : <RepositoryGradingHistory/>;
   switch (section) {

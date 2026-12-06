@@ -46,9 +46,9 @@ export function AppHeader({ role, onOpenMobileNav }: { role: AppRole; onOpenMobi
     <div className="app-header-actions"><NotificationMenu role={role} presentation="header"/><div className="account-menu-wrap" ref={accountRef}>
       <button ref={accountButton} className="app-user-summary account-menu-trigger" type="button" aria-label="Account menu" aria-expanded={accountOpen} onClick={()=>{setAccountOpen(v=>!v);setPracticeOpen(false);}}><span className="app-user-avatar" aria-hidden="true">{initials}</span><Icon name="chevron-down" size={15}/></button>
       {accountOpen && <div className="account-menu card"><div className="bu-v10-account-identity"><strong>{user?.name}</strong><small>{user?.label ?? ROLE_LABELS[role]}</small></div><nav aria-label="Account navigation">
-        <Link to={`${base}/account`} onClick={()=>setAccountOpen(false)}>Profile</Link>
+        <Link to={`${base}/account`} onClick={()=>setAccountOpen(false)}>My Account</Link>
         {accountLinks.map(item=><Link key={item.to} to={item.to} onClick={()=>setAccountOpen(false)}>{item.label}</Link>)}
-        <Link to={`${base}/settings`} onClick={()=>setAccountOpen(false)}>Settings</Link><Link to={`${base}/help`} onClick={()=>setAccountOpen(false)}>Help Center</Link>
+        <Link to={`${base}/help`} onClick={()=>setAccountOpen(false)}>Help Center</Link>
         <button type="button" className="bu-v10-signout" onClick={()=>{setAccountOpen(false);logout();navigate('/');}}>Sign out</button>
       </nav></div>}
     </div></div>

@@ -8,6 +8,7 @@ describe('approved account navigation',()=>{
     render(<MemoryRouter><PublicHeader/></MemoryRouter>); const nav=screen.getByRole('navigation',{name:'Main navigation'});
     expect(within(nav).getByRole('link',{name:'About'})).toHaveAttribute('href','/about'); expect(within(nav).getByRole('link',{name:'Contact'})).toHaveAttribute('href','/contact');
     expect(within(nav).queryByRole('button',{name:'About'})).not.toBeInTheDocument();
+    expect(screen.getByRole('link',{name:'Log in'})).toHaveClass('public-login-action');
     expect(within(nav).queryByRole('link',{name:'Help Center'})).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Open navigation menu'})); const mobile=screen.getByRole('navigation',{name:'Mobile navigation'});
     expect(within(mobile).getByRole('link',{name:'About'})).toHaveAttribute('href','/about'); expect(within(mobile).getByRole('link',{name:'Contact'})).toHaveAttribute('href','/contact');

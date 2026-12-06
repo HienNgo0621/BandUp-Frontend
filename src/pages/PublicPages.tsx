@@ -7,8 +7,8 @@ import { COMMUNITY_STORIES, HALL_OF_FAME_STATS, LANDING_IMPACT, PUBLIC_FEATURES,
 import { helpArticles } from '../data/helpContent';
 import { practiceItems } from '../data/practiceContent';
 
-export function PageHeading({ eyebrow, title, description }: { eyebrow?: string; title: string; description: string }) {
-  return <header className="public-page-heading"><div className="public-container"><div className="public-heading-copy">{eyebrow && <span className="public-eyebrow">{eyebrow}</span>}<h1 className="serif">{title}</h1><p>{description}</p></div></div></header>;
+export function PageHeading({ eyebrow, title, description, details = false }: { eyebrow?: string; title: string; description: string; details?: boolean }) {
+  return <header className="public-page-heading public-page-heading-compact"><div className="public-container"><div className="public-heading-copy">{eyebrow && <span className={details ? 'public-eyebrow' : 'sr-only'}>{eyebrow}</span>}<h1>{title}</h1><p className={details ? undefined : 'sr-only'}>{description}</p></div></div></header>;
 }
 function SectionHeading({ title, description }: { title: string; description?: string }) {
   return <div className="public-section-heading"><h2 className="serif">{title}</h2>{description && <p>{description}</p>}</div>;

@@ -86,8 +86,7 @@ export function MobileNav({ role, open, onClose }: MobileNavProps) {
               <span>{item.label}</span>
             </NavLink>
           ))}
-          <NavLink to={ROLE_BASE_PATH[role]+"/account"} className="nav" onClick={onClose}>Profile</NavLink>
-          <NavLink to={ROLE_BASE_PATH[role]+"/settings"} className="nav" onClick={onClose}>Settings</NavLink>
+          <NavLink to={ROLE_BASE_PATH[role]+"/account"} className="nav" onClick={onClose}>My Account</NavLink>
           <NavLink to={ROLE_BASE_PATH[role]+"/help"} className="nav" onClick={onClose}>Help Center</NavLink>
         </nav>
         <button type="button" className="nav mobile-nav-signout" onClick={() => { logout(); onClose(); navigate('/'); }}><Icon name="log-out" size={19} /><span>Sign out</span></button>

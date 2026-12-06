@@ -21,3 +21,25 @@
 .account-security-form .profile-fields{gap:12px;}
 .account-security-meta{font-size:12px;line-height:1.5;color:var(--color-text-secondary);}
 @media(max-width:640px){.profile-fields{grid-template-columns:minmax(0,1fr);gap:12px;}.profile-details{padding:16px;}.profile-summary{gap:12px;}.profile-actions>.btn{flex:1 1 auto;}}
+
+/* Compact account layout; section headings outrank individual actions. */
+.profile-grid{max-width:48rem;gap:16px;}
+.profile-details{padding:20px;gap:12px;}
+.profile-details>h2,.settings-card h2{font-size:18px;font-weight:750;line-height:1.35;margin:0;}
+.profile-summary{padding:8px 0 16px;}
+.profile-summary .profile-name{font-size:20px;font-weight:750;}
+.profile-details .profile-form{gap:16px;}
+.profile-role{border:1px solid var(--color-brand-line);font-weight:650;}
+.settings-card-heading{display:flex;align-items:center;gap:12px;}
+.settings-card-heading>div,.settings-action-row>div{min-width:0;}
+.settings-symbol{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:10px;background:var(--color-brand-soft);color:var(--color-primary);}
+.settings-card-heading p,.settings-action-row p{margin:4px 0 0;font-size:14px;line-height:1.5;}
+.settings-action-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0 0;border-top:1px solid var(--color-border);}
+.settings-action-row h3{font-size:15px;font-weight:700;line-height:1.4;margin:0;}
+.settings-action-row>.btn{flex:none;}
+.settings-profile-row{border:0;padding:0;justify-content:flex-start;}
+.settings-profile-row>div{flex:1;}
+.settings-card .account-security-form{max-width:none;border-top:1px solid var(--color-border);padding-top:14px;}
+.account-security-meta{display:flex;align-items:flex-start;gap:8px;border-top:1px solid var(--color-border);padding-top:12px;}
+.account-security-meta>svg{flex:none;margin-top:1px;}
+@media(max-width:640px){.profile-details{padding:16px;}.settings-action-row{flex-wrap:wrap;align-items:flex-start;gap:10px;}.settings-action-row>.btn{width:100%;}.settings-profile-row>div{flex:1 1 calc(100% - 56px);}}

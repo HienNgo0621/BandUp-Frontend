@@ -130,7 +130,7 @@ function Session({ id, close }: { id: string; close: () => void }) {
   for (const a of draft?.answers.values() ?? []) if (typeof a.value === 'string') values.set(a.questionId, a.value);
   const questions = data.sections.flatMap(s => s.groups.flatMap(g => g.questions));
   const unanswered = questions.filter(qn => !values.get(qn.id)?.trim()).length;
-  return <div className="bu-reading-session"><Heading name={data.title} text="Untimed Reading practice. Save your answers before leaving or submitting."/>
+  return <div className="bu-reading-session"><Heading instructions name={data.title} text="Untimed Reading practice. Save your answers before leaving or submitting."/>
     <Card className="workspace-summary"><p>{questions.length - unanswered} of {questions.length} answered · {unanswered} unanswered</p>
       {draft && <p role="status">Unsaved changes</p>}{q.state.status === 'loading' && <p role="status">Refreshing saved answers…</p>}</Card>
     {feedback}

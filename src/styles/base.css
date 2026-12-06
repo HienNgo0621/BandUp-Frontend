@@ -19,8 +19,8 @@ svg { max-width: 100%; }
 
 /* ---------- base ---------- */
 html{font-size:15px;scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--color-page-bg);color:var(--color-text-body);line-height:1.6;-webkit-font-smoothing:antialiased}
-h1,h2,h3,h4,.serif{font-family:'Plus Jakarta Sans','Inter',system-ui,sans-serif}main h1,main h2,main h3,main h4{color:var(--color-text-primary);letter-spacing:-.01em}
+body{font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--color-page-bg);color:var(--color-text-body);line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,.serif{font-family:'Be Vietnam Pro',system-ui,sans-serif}main h1,main h2,main h3,main h4{color:var(--color-text-primary);letter-spacing:-.01em}
 .serif{font-weight:700;letter-spacing:-.025em;line-height:1.15}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--color-border-strong);border-radius:10px}
 ::placeholder{color:var(--color-text-muted);opacity:1}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { DevelopmentApplications } from '../runtime/developmentApplications';
 import { AuthLayout } from '../components/layout/AuthLayout';
+import { Feedback } from '../components/ui/Feedback';
 import { Input } from '../components/ui/Input';
 import { PasswordField } from '../components/ui/PasswordField';
 import { Button } from '../components/ui/Button';
@@ -58,10 +59,10 @@ export function TeacherApplicationDraft({ store = applicationDraftStore, applica
       <p className="auth-smallprint">{applications ? "A password is required to submit. Drafts never store passwords." : "Passwords are optional for a local draft and are not stored."}</p>
       <Input label="Qualifications" placeholder="IELTS score or TEFL/CELTA" required value={draft.qualification} onChange={e=>field('qualification',e.target.value)} disabled={busy}/>
       <EvidencePicker files={draft.files} disabled={busy || unavailable} onChange={files=>{setDraft(old=>({...old,files}));setNotice('');}}/>
-      {error && <p role="alert" className="auth-error">{error}</p>}
+      {error && <Feedback tone="error">{error}</Feedback>}
       {applications ? <><Button type="submit" busy={busy} disabled={unavailable}>Submit application</Button><Button type="button" variant="outline" disabled={busy || unavailable} onClick={()=>void save()}>Save application draft</Button></> : <Button type="submit" busy={busy} disabled={unavailable}>Save application draft</Button>}
       <Button variant="outline" disabled={busy || unavailable} onClick={()=>void clear()}>Clear local draft</Button>
-      {notice && <p role="status" className="auth-notice">{notice}</p>}
+      {notice && <Feedback tone="info">{notice}</Feedback>}
       <p className="auth-smallprint">{applications ? "Development only: applications and evidence stay in this browser. Use sample files only. No email is sent." : "For development only: files and draft details stay in this browser. Use sample details; clear the draft before closing the tab. Submission, applicant verification and server upload require the account service."}</p>
     </form>{applications && <Link className="text-link" to="/login?view=application-status">Check application status</Link>}<Link className="text-link" to="/signup">Back to sign up</Link>
   </AuthLayout>;

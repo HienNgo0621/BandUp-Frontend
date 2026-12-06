@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../components/layout/AuthLayout';
 import { Button } from '../components/ui/Button';
+import { Feedback } from '../components/ui/Feedback';
 import { Input } from '../components/ui/Input';
 import { PasswordField } from '../components/ui/PasswordField';
 import { Icon } from '../components/ui/Icon';
@@ -67,11 +68,11 @@ export function LoginPage() {
   }
   const statusEntry = !!applications && new URLSearchParams(location.search).get('view') === 'application-status';
   return <AuthLayout eyebrow="BandUp IELTS" title="Welcome back" description="Log in to continue your IELTS journey.">
-    {submitted ? <p className="login-status-hint" role="status"><Icon name="check" size={18}/><span>Application received. Enter your password to check its status below.</span></p> : statusEntry && !receipt && <p className="auth-smallprint">Applied as a teacher? Enter your application email and password, then select Check application status.</p>}
+    {submitted ? <Feedback tone="success">Application received. Enter your password to check its status below.</Feedback> : statusEntry && !receipt && <p className="auth-smallprint">Applied as a teacher? Enter your application email and password, then select Check application status.</p>}
     <form ref={form} className="auth-form" onSubmit={event=>{event.preventDefault();void signIn();}}>
       <Input label="User ID or email" value={identifier} onChange={event=>{setIdentifier(event.target.value);edited();}} autoComplete="username" required disabled={busy!==null}/>
       <PasswordField label="Password" value={password} onChange={event=>{setPassword(event.target.value);edited();}} autoComplete="current-password" required disabled={busy!==null}/>
-      {error && <p className="auth-error" role="alert">{error}</p>}
+      {error && <Feedback tone="error">{error}</Feedback>}
       <Button type="submit" busy={busy==='login'} disabled={busy!==null}>Log in</Button>
     </form>
     <div className="auth-link-row"><Link to="/signup">Create an account</Link><Link to="/forgot-password">Forgot password?</Link></div>

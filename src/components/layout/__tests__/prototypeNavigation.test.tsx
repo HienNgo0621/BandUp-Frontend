@@ -44,9 +44,10 @@ describe('v10 authenticated shell', () => {
     expect(screen.queryByRole('complementary', {name:'Workspace sidebar'})).not.toBeInTheDocument();
     const trigger=screen.getByRole('button',{name:'Account menu'}); fireEvent.click(trigger);
     const nav=screen.getByRole('navigation',{name:'Account navigation'});
-    for (const [label,path] of [['Study Plan','study-plan'],['Band Goals','goals'],['Learning Progress','progress'],['History','history'],['My Feedback','feedback'],['Notes','notes'],['Settings','settings'],['Help Center','help']]) {
+    for (const [label,path] of [['Study Plan','study-plan'],['Band Goals','goals'],['Learning Progress','progress'],['History','history'],['My Feedback','feedback'],['Notes','notes'],['My Account','account'],['Help Center','help']]) {
       expect(within(nav).getByRole('link',{name:label})).toHaveAttribute('href','/workspace/student/'+path);
     }
+    expect(within(nav).queryByRole('link',{name:'Settings'})).not.toBeInTheDocument();
     fireEvent.keyDown(within(nav).getByRole('link',{name:'Notes'}),{key:'Escape'});
     expect(trigger).toHaveFocus(); expect(screen.queryByRole('navigation',{name:'Account navigation'})).not.toBeInTheDocument();
   });

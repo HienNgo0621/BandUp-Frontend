@@ -38,7 +38,7 @@ export function PublicHeader() {
       <NavLink to="/about" className={({isActive})=>getNavClass(isActive)} onClick={closeMenus}>About</NavLink>
       <NavLink to="/contact" className={({isActive})=>getNavClass(isActive)} onClick={closeMenus}>Contact</NavLink>
     </nav>
-    <div className="public-auth-actions"><Link to="/login" className="tn" onClick={closeMenus}>Log in</Link><Link to="/signup" className="btn b1" onClick={closeMenus}>Join us</Link></div>
+    <div className="public-auth-actions"><Link to="/login" className="tn public-login-action" onClick={closeMenus}>Log in</Link><Link to="/signup" className="btn b1" onClick={closeMenus}>Join us</Link></div>
     <button type="button" ref={mobileRef} className="public-mobile-toggle" aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={mobileOpen} onClick={()=>{setMobileOpen(v=>!v);setPracticeOpen(false);}}><Icon name={mobileOpen ? 'x' : 'menu'} size={24}/></button>
   </div>{mobileOpen && <nav className="public-mobile-nav" aria-label="Mobile navigation">
     <NavLink to="/" end className="nav" onClick={closeMenus}>Home</NavLink>
