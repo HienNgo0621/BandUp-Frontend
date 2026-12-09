@@ -3,7 +3,7 @@
 export const DEVELOPMENT_ORIGINS = ['http://localhost:5190', 'http://localhost:3000'] as const;
 export function isDevelopmentOrigin(origin: string) { return DEVELOPMENT_ORIGINS.some(value => value === origin); }
 export function developmentRequested() { return import.meta.env.MODE === 'bandup'; }
-export function developmentOrigin() { return typeof window !== 'undefined' && isDevelopmentOrigin(window.location.origin); }
+export function developmentOrigin() { return typeof window !== 'undefined' && typeof window.location?.origin === 'string' && isDevelopmentOrigin(window.location.origin); }
 
 export type ApplicationRuntime = 'mock' | 'legacy' | 'blocked';
 /** Local mock builds use the same composition as development. Legacy is explicit dev-only. */

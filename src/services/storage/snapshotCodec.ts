@@ -17,7 +17,7 @@ type OptionalFields<T> = { [K in keyof T as {} extends Pick<T, K> ? K : never]-?
 const optionalFields: { [K in keyof typeof guards]: OptionalFields<Guarded<(typeof guards)[K]>> } = {
   users: { email: true, profile: true, createdAt: true, updatedAt: true },
   notes: { example: true, source: true, dateLabel: true, reference: true }, task: {},
-  questionBank: { source: true, questionCount: true, durationMinutes: true, sections: true, createdAt: true, updatedAt: true },
+  questionBank: { source: true, questionCount: true, durationMinutes: true, sections: true, authoring: true, mockDefinition: true, createdAt: true, updatedAt: true },
   submissions: { visibility: true, content: true, durationSeconds: true, relatedForumPostId: true, taskId: true, updatedAt: true },
   forumPosts: { skill: true, authorName: true, topicId: true, topicKey: true, submissionId: true, reactionCount: true,
     commentCount: true, shareCount: true, createdAt: true, updatedAt: true },
@@ -32,6 +32,7 @@ const optionalFields: { [K in keyof typeof guards]: OptionalFields<Guarded<(type
 const nestedOptional: Record<string, readonly string[]> = {
   'notes.*.reference': ['token', 'question'],
   'questionBank.*.sections.*': ['instructions', 'content'],
+  'questionBank.*.sections.*.groups.*': ['instruction', 'content', 'layout', 'choiceBank'],
   'questionBank.*.sections.*.groups.*.questions.*': ['options', 'answerKey', 'acceptedAnswers', 'explanation'],
   'attempts.*.result': ['score', 'band', 'correct', 'incorrect', 'unanswered', 'skillScores'],
   'attempts.*.result.skillScores': ['Reading', 'Listening', 'Writing', 'Speaking'],

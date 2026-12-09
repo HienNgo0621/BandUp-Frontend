@@ -1,5 +1,6 @@
 import type { AccountView, ContentSummary, OwnedApplication, OwnedAttempt, OwnedForumPost, OwnedGrade, OwnedHistory, OwnedNote, OwnedStudyTask } from '../domain/contracts';
 import type { User } from '../../types/user';
+import { isAvatarDataUrl } from '../domain/avatar';
 import type { QuestionBankSet } from '../../types/question-bank';
 import type { AppNotification } from '../../types/notification';
 import { finalizedResult } from '../domain/snapshotValidation';
@@ -13,6 +14,13 @@ export const accountView = (u: User): AccountView => ({
     shortName: u.profile.shortName, label: u.profile.label, joinedAt: u.profile.joinedAt,
   },
 });
+// Avatar belongs to the authenticated own-account projection, not managed account lists.
+export const ownAccountView = (u: User): AccountView => {
+  const view = accountView(u);
+  const avatar = u.profile?.avatarDataUrl;
+  if (isAvatarDataUrl(avatar)) view.profile = { ...view.profile, avatarDataUrl: avatar };
+  return view;
+};
 // Evidence is an unresolved file/proof contract. Never forward arbitrary payloads.
 export const applicationView = (a: OwnedApplication): OwnedApplication => ({
   id: a.id, ownerId: a.ownerId, first: a.first, last: a.last, email: a.email,

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 
@@ -11,6 +11,7 @@ export interface ModalProps {
   footer?: ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   closeOnBackdrop?: boolean;
+  className?: string;
 }
 
 const SIZE_CLASS: Record<NonNullable<ModalProps['size']>, string> = {
@@ -29,11 +30,13 @@ export function Modal({
   footer,
   size = 'md',
   closeOnBackdrop = true,
+  className = '',
 }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
-  const titleId = 'bandup-modal-title';
-  const descriptionId = 'bandup-modal-description';
+  const id = useId();
+  const titleId = `${id}-title`;
+  const descriptionId = `${id}-description`;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -50,8 +53,13 @@ export function Modal({
     (focusTarget ?? dialogRef.current)?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
+      if (event.key === 'Escape') { event.preventDefault(); onClose(); return; }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const items = [...dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter(el=>el.tabIndex>=0 && !el.closest('[hidden]'));
+      if (!items.length) { event.preventDefault(); dialogRef.current.focus(); return; }
+      const first=items[0], last=items[items.length-1], active=document.activeElement;
+      if (!dialogRef.current.contains(active) || (event.shiftKey && (active===first||active===dialogRef.current)) || (!event.shiftKey && active===last)) {
+        event.preventDefault(); (event.shiftKey?last:first).focus();
       }
     };
 
@@ -77,7 +85,7 @@ export function Modal({
     >
       <div
         ref={dialogRef}
-        className={`dlg fi modal-panel ${SIZE_CLASS[size]}`}
+        className={`dlg fi modal-panel ${SIZE_CLASS[size]} ${className}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

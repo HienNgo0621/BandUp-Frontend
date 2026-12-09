@@ -43,7 +43,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('01B.1 isolated evidence for deferred live risks', () => {
   it('reproduces live corrupt canonical reseeding without accessing real browser storage', () => {
     const storage = new MemoryStorage(); storage.data.set(K.canonical, '{broken');
-    vi.stubGlobal('window', { localStorage: storage });
+    vi.stubGlobal('window', { localStorage: storage, location: { origin: 'http://localhost:5173' } });
     const loaded = appDataService.load();
     expect(loaded.users.length).toBeGreaterThan(0);
     expect(storage.data.get(K.canonical)).not.toBe('{broken');

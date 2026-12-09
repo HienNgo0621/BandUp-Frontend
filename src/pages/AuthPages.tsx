@@ -5,7 +5,7 @@ import { AuthLayout as AuthFrame } from '../components/layout/AuthLayout';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { PasswordField } from '../components/ui/PasswordField';
-import { Modal } from '../components/ui/Modal';
+import { PracticeSignInDialog } from '../components/public/PracticeSignInDialog';
 import { useAppData } from '../hooks/useAppData';
 import { addUser, saveApplication, saveRegistration, updateRegistration } from '../services/appDataService';
 import { hashPassword } from '../services/auth/passwordService';
@@ -66,4 +66,9 @@ export function VolunteerApplicationPage() {
 
 export function ApplicationStatusPage() { const { data } = useAppData(); let id = ''; try { id = window.sessionStorage.getItem('bandup_application_id') ?? ''; } catch { /* storage unavailable */ } const application = data.applications.find((item) => item.id === id); if (!application) return <AuthFrame eyebrow="Application status" title="No application found" description="Submit an application first, then return here to check its status."><Link className="btn b1 auth-submit" to="/apply">Start an application</Link></AuthFrame>; return <AuthFrame eyebrow="Application status" title="Application received" description="Your Teacher / Volunteer application is awaiting review."><div className="application-status status-pending"><b>Pending review</b><span>Submitted {new Date(application.submittedAt).toLocaleString()}</span><span>{application.first} {application.last} · {application.email}</span></div><Link className="btn b4 auth-submit" to="/">Return to home</Link></AuthFrame>; }
 
-export function GuestLockModal() { const [open, setOpen] = useState(false); const [item, setItem] = useState('this exercise'); React.useEffect(() => { const listener = (event: Event) => { setItem((event as CustomEvent<{ title?: string }>).detail?.title ?? 'this exercise'); setOpen(true); }; window.addEventListener('guest-lock', listener); return () => window.removeEventListener('guest-lock', listener); }, []); return <Modal open={open} title={`Join us to continue: “${item}”`} description="Create a learner account or log in to do exercises, save results and follow your progress." onClose={() => setOpen(false)}><div className="guest-lock-actions"><Link className="btn b1" to="/signup" onClick={() => setOpen(false)}>Create a free account</Link><Link className="btn b4" to="/login" onClick={() => setOpen(false)}>I already have an account</Link></div></Modal>; }
+export function GuestLockModal() {
+  const [item,setItem] = useState<{title:string;practice:boolean}|null>(null);
+  const close=React.useCallback(()=>setItem(null),[]);
+  React.useEffect(()=>{const listener=(event:Event)=>{const d=(event as CustomEvent<{title?:string;verb?:string}>).detail;setItem({title:d?.title??'this activity',practice:d?.verb==='start this exercise'||d?.verb==='start this test'});};window.addEventListener('guest-lock',listener);return ()=>window.removeEventListener('guest-lock',listener);},[]);
+  return <PracticeSignInDialog title={item?.title??null} practice={item?.practice??false} onClose={close}/>;
+}

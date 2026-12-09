@@ -3,7 +3,7 @@ import type { DomainSnapshot } from '../services/domain/schema';
 import type { User } from '../types/user';
 import type { AuthSession } from '../types/auth';
 import { createRepositoryFixture } from '../services/repositories/mockFixtures';
-import { accountView, contentSummary, notificationView, postView } from '../services/repositories/projections';
+import { accountView, ownAccountView, contentSummary, notificationView, postView } from '../services/repositories/projections';
 import { canReadForumPost } from '../services/domain/forumPolicy';
 import { isRegisteredStudent, linkedRegistration, isRegisteredTeacher, linkedTeacherApplication } from './developmentAccounts';
 
@@ -37,7 +37,7 @@ export function sessionUser(snapshot: DomainSnapshot, session: AuthSession | nul
   const user = findDevUser(snapshot, session.userId);
   return user && user.id === session.userId && user.role === session.role && ['active', 'muted'].includes(user.status) &&
     (!isRegisteredStudent(user.id) || linkedRegistration(snapshot, user)?.status === 'verified') &&
-    (!isRegisteredTeacher(user.id) || linkedTeacherApplication(snapshot, user)?.status === 'approved') ? accountView(user) : null;
+    (!isRegisteredTeacher(user.id) || linkedTeacherApplication(snapshot, user)?.status === 'approved') ? ownAccountView(user) : null;
 }
 // Narrow compatibility projection for existing header and public Forum. All writes
 // go through the v2 repository; this object is never used as a persistence snapshot.

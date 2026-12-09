@@ -1,7 +1,7 @@
 /* Design tokens extracted from BandUp IELTS Prototype v10. */
 :root{
-  --color-canvas:#F7F7F7;
-  --color-page-bg:#F7F7F7;
+  --color-canvas:#FAFCFA;
+  --color-page-bg:#FAFCFA;
   --color-surface:#FFFFFF;
   --color-surface-2:#E6F4EC;
   --color-surface-elevated:#FFFFFF;

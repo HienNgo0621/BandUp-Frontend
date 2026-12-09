@@ -1,0 +1,11 @@
+/* Button contract: explicit foreground/background, no opacity dimming. Exam-specific controls retain contrast tokens. */
+.bu-standard-button.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.25;white-space:normal;text-align:center;box-sizing:border-box;font-weight:600;max-width:100%;vertical-align:middle;flex-shrink:0}
+.bu-standard-button.btn.button-size-sm{min-height:34px;padding:6px 11px;font-size:.875rem}.bu-standard-button.btn.button-size-md{min-height:38px;padding:8px 14px;font-size:.875rem}.bu-standard-button.btn.button-size-lg{min-height:44px;padding:10px 18px}.bu-standard-button.btn.ico{width:36px;height:36px;min-width:36px;padding:0}.bu-standard-button.btn svg{flex-shrink:0}
+.bu-standard-button.btn:disabled,.bu-standard-button.btn[aria-disabled=true]{background:#e5e7eb!important;color:#4b5563!important;border-color:#aab3b0!important;opacity:1!important;box-shadow:none!important;cursor:not-allowed;transform:none!important}
+.bu-standard-button.btn:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.exam-frame .bu-standard-button.btn:disabled,.exam-options .bu-standard-button.btn:disabled{background:var(--exam-soft)!important;color:var(--exam-muted)!important;border-color:var(--exam-line)!important;opacity:1!important}
+@media(pointer:coarse){.bu-standard-button.btn:not(.ico){min-height:44px}.bu-standard-button.btn.ico{min-width:44px;min-height:44px}}
+/* Legacy links/buttons with the same variant classes also receive readable disabled styling. */
+.btn:disabled,.btn[aria-disabled=true]{background:#e5e7eb!important;color:#4b5563!important;border-color:#aab3b0!important;opacity:1!important;box-shadow:none!important;transform:none!important;cursor:not-allowed}
+.exam-frame .btn:disabled,.exam-options .btn:disabled{background:var(--exam-soft)!important;color:var(--exam-muted)!important;border-color:var(--exam-line)!important}
+.btn[aria-busy=true]{color:transparent!important}.btn[aria-busy=true]::after{border-color:#4b5563!important;border-top-color:transparent!important}.exam-frame .btn[aria-busy=true]::after,.exam-options .btn[aria-busy=true]::after{border-color:var(--exam-fg)!important;border-top-color:transparent!important}

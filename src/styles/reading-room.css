@@ -73,3 +73,17 @@
   .bu-reading-action-bar .workspace-actions { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
   .bu-reading-action-bar .btn { width: 100%; padding-inline: 8px; font-size: 13px; }
 }
+
+/* Reading room: lighter, denser paper hierarchy; keep text size and accessible controls. */
+.bu-reading-session{gap:10px;}.bu-reading-session .workspace-summary{padding:8px 12px;}
+.bu-reading-tools,.bu-reading-footer{padding:8px 12px;gap:8px;}
+.bu-reading-pane-heading{padding:9px 14px;font-size:11px;}
+.bu-reading-pane-content{padding:clamp(12px,1.6cqw,22px);}
+.bu-reading-pane-content h2{font-size:1.2em;margin-bottom:10px;}.bu-reading-instructions{margin-bottom:12px;}
+.bu-reading-question-group h3{margin-bottom:8px;}.bu-reading-question-group+.bu-reading-question-group{margin-top:18px;}
+.bu-reading-question{padding:10px 12px;margin-bottom:12px;}.bu-reading-answer-label{gap:5px;}
+.bu-reading-question[data-question-active=true]{box-shadow:inset 3px 0 0 var(--color-primary);}
+.bu-reading-number[data-answered=true]{font-weight:700;}.bu-reading-number[aria-current=step]{outline:2px solid var(--color-primary);outline-offset:1px;}
+.bu-reading-navigation{gap:8px 14px;}.bu-reading-action-bar .workspace-actions{gap:6px;}
+@media(pointer:fine){.bu-reading-chip,.bu-reading-number{min-height:34px;min-width:34px;}.bu-reading-action-bar .btn{min-height:38px;}}
+@container reading-room (min-width:800px){.bu-reading-body{height:clamp(320px,calc(100dvh - 295px),900px);}}

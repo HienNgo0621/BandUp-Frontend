@@ -1,5 +1,8 @@
 import { failure, type Commit, type DomainError, type DomainErrorCode, type DomainRepositories, type Principal, type Result, type WriteOptions } from '../domain/contracts';
 import type { DomainSnapshot } from '../domain/schema';
+import { isAuthorTest,validateTest,toQuestionBank,type AuthorAudit,type AuthorTest } from '../domain/questionAuthoring';
+import { validateMediaForPublish } from '../domain/questionMedia';
+import { isMockTestDraft,skillTitle,type MockTestDraft } from '../domain/mockTestDraft';
 import type { AppRole } from '../../types/common';
 import type { AppNotification } from '../../types/notification';
 import { canReadForumPost, canReadForumVisibility, canSelectDraftVisibility } from '../domain/forumPolicy';
@@ -8,12 +11,13 @@ import { inspectSnapshot, serializeSnapshot } from '../storage/snapshotCodec';
 import type { SnapshotPersistence } from '../storage/snapshotPersistence';
 import { isRecord } from '../storage/localStorageService';
 import { mergeAnswers, objectiveQuestions, resultHistoryId, scoreObjective } from './attemptWorkflow';
-import { readingCatalog, readingSections, readingSession } from './practiceSession';
-import { accountView, applicationView, attemptView, contentSummary, gradeView, historyView, noteView, notificationView, postView, taskView } from './projections';
+import { readingCatalog, readingFilterMetadata, readingSections, readingSession } from './practiceSession';
+import { isAvatarDataUrl } from '../domain/avatar';
+import { accountView, ownAccountView, applicationView, attemptView, contentSummary, gradeView, historyView, noteView, notificationView, postView, taskView } from './projections';
 
 export type MockOperation = 'users.me' | 'users.managed' | 'users.updateProfile' | 'users.setStatus' |
   'learning.notes' | 'learning.plan' | 'learning.history' | 'learning.setTaskDone' |
-  'attempts.get' | 'attempts.catalog' | 'attempts.session' | 'attempts.start' | 'attempts.saveAnswers' | 'attempts.submit' | 'content.published' |
+  'attempts.get' | 'attempts.catalog' | 'attempts.session' | 'attempts.start' | 'attempts.saveAnswers' | 'attempts.submit' | 'content.published' | 'content.managed' | 'content.getAuthoring' | 'content.saveAuthoring' | 'content.saveMockDraft' |
   'forum.list' | 'forum.get' | 'forum.setVisibility' | 'grading.mine' | 'grading.forSubmission' |
   'notifications.mine' | 'notifications.markRead' | 'notifications.markAllRead' | 'applications.pendingReview' | 'applications.decide';
 export interface MockRepositoryOptions {
@@ -121,16 +125,22 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
     users: {
       managed: () => read('users.managed', ['admin'], ({ snapshot }) => ok(snapshot.users.map(accountView))),
       me: () => read('users.me', undefined, ({ snapshot, principal: p }) => {
-        const user = snapshot.users.find((u) => u.id === p?.userId); return user ? ok(accountView(user)) : missing();
+        const user = snapshot.users.find((u) => u.id === p?.userId); return user ? ok(ownAccountView(user)) : missing();
       }),
       updateProfile: async (input, write) => {
         const context = await load('users.updateProfile'); if (!context.ok) return context;
         const encoded = serializeSnapshot(input); if (!encoded.ok) return invalid();
         const parsed: unknown = JSON.parse(encoded.value);
-        if (!isRecord(parsed) || typeof parsed.name !== 'string' || !parsed.name.trim() || Object.keys(parsed).some((key) => key !== 'name')) return invalid();
+        if (!isRecord(parsed) || typeof parsed.name !== 'string' || !parsed.name.trim() || Object.keys(parsed).some((key) => !['name', 'avatarDataUrl'].includes(key))) return invalid();
+        const avatar = parsed.avatarDataUrl;
+        if (avatar !== undefined && avatar !== null && !isAvatarDataUrl(avatar)) return invalid();
         const user = context.value.snapshot.users.find((u) => u.id === context.value.principal?.userId); if (!user) return missing();
-        const name = parsed.name.trim(); const dirty = user.name !== name; user.name = name;
-        return save(context.value, write, accountView(user), dirty);
+        const name = parsed.name.trim();
+        const dirty = user.name !== name || (avatar !== undefined && (avatar === null ? user.profile?.avatarDataUrl !== undefined : user.profile?.avatarDataUrl !== avatar));
+        user.name = name;
+        if (avatar === null) { if (user.profile) delete user.profile.avatarDataUrl; }
+        else if (avatar !== undefined) user.profile = { ...user.profile, avatarDataUrl: avatar };
+        return save(context.value, write, ownAccountView(user), dirty);
       },
       setStatus: async (userId, status, write) => {
         if (!options.enableMutationWorkflows) return unsupported('users.setStatus', ['admin']);
@@ -257,8 +267,66 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
         return save(context.value, revision.value, attemptView(finalized), true, intent);
       },
     },
-    content: { published: () => read('content.published', undefined,
-      ({ snapshot }) => ok(snapshot.questionBank.filter((q) => q.status === 'Published').map(contentSummary)), true) },
+    content: { managed: () => read('content.managed', ['admin'], ({ snapshot }) => ok(snapshot.questionBank.map(q => ({ ...contentSummary(q), ...(q.authoring ? { authoringAvailable: true } : {}), ...(q.status === 'Draft' && q.skill === 'Mock Test' && q.mockDefinition ? { mockDraft: {id:q.id,title:q.title,components:q.mockDefinition.components} } : {}), ...(q.skill === 'Reading' ? { readingReady: readingSections(q).ok } : {}) })))),
+      saveMockDraft: async (input, write) => {
+        const context = await load('content.saveMockDraft', ['admin']); if (!context.ok) return context;
+        if (!options.enableMutationWorkflows) return notSupported();
+        const actor = context.value.principal;
+        if (!actor || context.value.snapshot.users.find(u=>u.id===actor.userId)?.status!=='active') return denied();
+        const checked=writeOptions(write,context.value.snapshot);if(!checked.ok)return checked;
+        const encoded=serializeSnapshot(input);if(!encoded.ok)return invalid();
+        const draft:unknown=JSON.parse(encoded.value);if(!isMockTestDraft(draft))return invalid();
+        const snapshot=context.value.snapshot;
+        const previous=snapshot.questionBank.find(q=>q.id===draft.id);
+        if(previous&&(previous.status!=='Draft'||previous.skill!=='Mock Test'||!previous.mockDefinition||snapshot.attempts.some(a=>a.questionSetId===previous.id)))return failure('invalid-state','This set cannot be edited as a mock draft.');
+        for(const c of draft.components){const set=snapshot.questionBank.find(q=>q.id===c.setId);if(!set||set.status!=='Published'||set.skill!==skillTitle(c.skill)||!set.authoring||set.authoring.test.status!=='PUBLISHED'||validateTest(set.authoring.test,true).length)return failure('validation','Select a valid published authored test for '+skillTitle(c.skill)+'.');}
+        const audit=previous?.mockDefinition?.audit??[];if(audit.length>=2000)return failure('invalid-state','Audit limit reached.');
+        const now=Date.now();const value:MockTestDraft={...draft,title:draft.title.trim()};
+        const row={id:value.id,title:value.title,skill:'Mock Test' as const,status:'Draft' as const,createdAt:previous?.createdAt??now,updatedAt:now,mockDefinition:{components:value.components,audit:[...audit,{actorId:actor.userId,at:now}]}};
+        snapshot.questionBank=previous?snapshot.questionBank.map(q=>q.id===row.id?row:q):[...snapshot.questionBank,row];
+        return save(context.value,write,value,true,JSON.stringify(['mock-draft',value]));
+      },
+      getAuthoring: (setId) => read('content.getAuthoring', ['admin'], ({ snapshot }) => {
+        if (!id(setId)) return invalid();
+        const set = snapshot.questionBank.find(q => q.id === setId);
+        return set?.authoring ? ok(set.authoring.test) : missing();
+      }),
+      saveAuthoring: async (input, publish, write) => {
+        const context = await load('content.saveAuthoring', ['admin']); if (!context.ok) return context;
+        if (!options.enableMutationWorkflows) return notSupported();
+        const actor = context.value.principal;
+        if (!actor || context.value.snapshot.users.find(u => u.id === actor.userId)?.status !== 'active') return denied();
+        const checked = writeOptions(write, context.value.snapshot); if (!checked.ok) return checked;
+        const encoded = serializeSnapshot(input); if (!encoded.ok || typeof publish !== 'boolean') return invalid();
+        const parsed: unknown = JSON.parse(encoded.value);
+        if (!isAuthorTest(parsed) || parsed.status !== 'DRAFT') return invalid();
+        const issues = validateTest(parsed, publish);
+        if (issues.length) return failure('validation', issues[0].path + ': ' + issues[0].message);
+        const snapshot = context.value.snapshot;
+        const previous = snapshot.questionBank.find(q => q.id === parsed.id);
+        if (previous && (previous.status !== 'Draft' || !previous.authoring || snapshot.attempts.some(a => a.questionSetId === previous.id)))
+          return failure('invalid-state', 'Published, referenced and legacy sets cannot be edited. Create a new test instead.');
+        if (publish) {
+          try { const issue = await validateMediaForPublish(parsed); if (issue) return failure('validation', issue); }
+          catch { return failure('storage-unavailable', 'Media could not be verified.'); }
+        }
+        const audit = previous?.authoring?.audit ?? [];
+        if (audit.length >= 2000) return failure('invalid-state', 'Audit limit reached. Create a new test.');
+        const now = Date.now();
+        const test: AuthorTest = {...parsed,status:publish?'PUBLISHED':'DRAFT'};
+        const event: AuthorAudit = { actorId: actor.userId, at: now, action: publish?'publish':previous?'update':'create' };
+        const events: AuthorAudit[] = !previous && publish ? [{actorId: actor.userId, at: now, action: 'create'},event] : [event];
+        const row = toQuestionBank(test,[...audit,...events],previous?.createdAt??now,now);
+        snapshot.questionBank = previous ? snapshot.questionBank.map(q => q.id === row.id ? row : q) : [...snapshot.questionBank,row];
+        return save(context.value,write,test,true,JSON.stringify(['question-authoring',parsed,publish]));
+      },
+      published: () => read('content.published', undefined,
+      ({ snapshot }) => ok(snapshot.questionBank.filter((q) => q.status === 'Published').map(q => {
+        const summary = contentSummary(q);
+        if (!options.enableAttemptWorkflows || q.skill !== 'Reading') return summary;
+        const sections = readingSections(q);
+        return sections.ok ? { ...summary, readingReady: true, ...readingFilterMetadata(sections.value) } : { ...summary, readingReady: false };
+      })), true) },
     forum: {
       list: () => read('forum.list', undefined, ({ snapshot, principal: p }) => ok(snapshot.forumPosts
         .filter((post) => canReadForumPost(p?.role ?? 'guest', p?.userId ?? null, post)).map(postView)), true),

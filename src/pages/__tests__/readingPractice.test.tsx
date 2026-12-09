@@ -61,15 +61,19 @@ describe('untimed Reading practice (scoped provider, PG-011/012/013)', () => {
   });
   it('renders, saves, remounts, warns about unanswered questions and submits once', async () => {
     const h = setup(); const page = h.open();
-    fireEvent.click(await screen.findByRole('button', { name: 'Start or resume' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
     await screen.findByText('The library opens at nine and closes at six.');
     fireEvent.change(screen.getByRole('textbox', { name: 'Answer 1' }), { target: { value: 'nine' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    fireEvent.click(screen.getByRole('button', { name: /Go to submission page/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Save answers' }));
     await waitFor(() => expect(h.persisted().attempts[0]?.answers[0]?.value).toBe('nine'));
     await screen.findByText('Your changes have been saved.');
     const id = h.persisted().attempts[0].id; page.unmount();
     h.open('/workspace/student/mocks?attempt=' + encodeURIComponent(id));
     expect(await screen.findByRole('textbox', { name: 'Answer 1' })).toHaveValue('nine');
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    fireEvent.click(screen.getByRole('button', { name: /Go to submission page/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Submit practice' }));
     expect(screen.getByText('1 unanswered question. You cannot edit this attempt after submission.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm submission' }));
@@ -83,6 +87,8 @@ describe('untimed Reading practice (scoped provider, PG-011/012/013)', () => {
     expect(r.ok).toBe(true); h.open('/workspace/student/mocks?attempt=practice%3Afailed-save');
     const input = await screen.findByRole('textbox', { name: 'Answer 1' });
     fireEvent.change(input, { target: { value: 'keep my answer' } }); h.memory.failWrite = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    fireEvent.click(screen.getByRole('button', { name: /Go to submission page/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Save answers' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be saved');
     expect(screen.getByRole('textbox', { name: 'Answer 1' })).toHaveValue('keep my answer');

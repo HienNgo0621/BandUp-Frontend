@@ -1,4 +1,5 @@
-import { failure, type DomainRepositories, type Principal, type Result } from '../domain/contracts';
+import { failure, type DomainRepositories, type Principal, type Result, type ContentSummary } from '../domain/contracts';
+import type { AuthorTest } from '../domain/questionAuthoring';
 import { inspectSnapshot, serializeSnapshot } from '../storage/snapshotCodec';
 import { createMockRepositories, type MockRepositoryOptions } from './mockRepositories';
 
@@ -9,6 +10,7 @@ type RevisionedMethods<T> = {
     ? (...args: A) => Promise<Result<Revisioned<V>>> : never;
 };
 export interface WorkspaceReads {
+  content: RevisionedMethods<Pick<DomainRepositories['content'], 'published'>> & { managed?: () => Promise<Result<Revisioned<ContentSummary[]>>>; authoring?: (id: string) => Promise<Result<Revisioned<AuthorTest>>> };
   attempts: RevisionedMethods<Pick<DomainRepositories['attempts'], 'get' | 'catalog' | 'session'>>;
   users: RevisionedMethods<Pick<DomainRepositories['users'], 'me' | 'managed'>>;
   applications: RevisionedMethods<Pick<DomainRepositories['applications'], 'pendingReview'>>;
@@ -51,6 +53,7 @@ export function createMockRepositoryAccess(options: MockRepositoryOptions): Repo
     repositories: createMockRepositories(options),
     practiceEnabled: options.enableAttemptWorkflows === true,
     reads: {
+      content: { published: () => versioned(r => r.content.published()), authoring: id => versioned<AuthorTest>(r => r.content.getAuthoring ? r.content.getAuthoring(id) : Promise.resolve(failure('unsupported','Question Bank authoring is unavailable.'))), managed: () => versioned<ContentSummary[]>(r => r.content.managed ? r.content.managed() : Promise.resolve(failure('unsupported', 'Question Bank management is unavailable.'))) },
       attempts: { get: (id) => versioned((r) => r.attempts.get(id)),
         catalog: () => versioned((r) => r.attempts.catalog()), session: (id) => versioned((r) => r.attempts.session(id)) },
       users: { me: () => versioned((r) => r.users.me()), managed: () => versioned((r) => r.users.managed()) },

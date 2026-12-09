@@ -43,3 +43,27 @@
 .account-security-meta{display:flex;align-items:flex-start;gap:8px;border-top:1px solid var(--color-border);padding-top:12px;}
 .account-security-meta>svg{flex:none;margin-top:1px;}
 @media(max-width:640px){.profile-details{padding:16px;}.settings-action-row{flex-wrap:wrap;align-items:flex-start;gap:10px;}.settings-action-row>.btn{width:100%;}.settings-profile-row>div{flex:1 1 calc(100% - 56px);}}
+
+.avatar-controls{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:0 0 16px;border-bottom:1px solid var(--color-border);}
+.avatar-controls>div:first-child{display:grid;gap:4px;min-width:0;flex:1 1 16rem;}
+.avatar-controls strong{font-size:14px;font-weight:700;color:var(--color-text-primary);}
+.avatar-controls small{font-size:12px;color:var(--color-text-secondary);line-height:1.5;}
+.avatar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.profile-initials.account-avatar-image{width:72px;height:72px;}
+@media(max-width:480px){.avatar-actions{width:100%;}.avatar-actions .btn{flex:1 1 auto;}}
+
+/* Photo action shares the identity row instead of adding another section. */
+.profile-details .profile-photo-summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;padding:4px 0 18px;}
+.profile-photo-summary .profile-avatar-wrap{position:relative;display:block;width:64px;height:64px;}
+.profile-photo-summary .profile-initials.account-avatar-image{width:64px;height:64px;font-size:20px;}
+.profile-photo-summary .profile-identity{display:grid;gap:4px;min-width:0;}
+.profile-photo-summary .profile-role{justify-self:start;}
+.profile-photo-summary .profile-photo-action{display:grid;justify-items:end;gap:5px;min-width:0;}
+.profile-photo-action small{font-size:11px;color:var(--color-text-secondary);text-align:right;line-height:1.45;}
+.profile-photo-reset{position:absolute;top:-7px;right:-7px;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--color-text-primary);cursor:pointer;z-index:1;}
+.profile-photo-reset::before{content:'';position:absolute;inset:6px;border:1px solid var(--color-border-strong);border-radius:50%;background:var(--color-surface);z-index:-1;}
+.profile-photo-reset:hover{color:var(--color-danger);}
+.profile-photo-reset:focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:1px;}
+.profile-photo-reset:disabled{cursor:not-allowed;opacity:.65;}
+@media(max-width:639px){.profile-details .profile-photo-summary{grid-template-columns:auto minmax(0,1fr);gap:12px;}.profile-photo-summary .profile-photo-action{grid-column:1/-1;justify-items:start;}.profile-photo-action small{text-align:left;}}
+@media(pointer:coarse){.profile-photo-reset{width:44px;height:44px;top:-12px;right:-12px;}.profile-photo-reset::before{inset:12px;}}

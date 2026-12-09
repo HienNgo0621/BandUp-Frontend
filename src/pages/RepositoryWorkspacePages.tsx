@@ -12,6 +12,7 @@ import { Empty, GradingHistoryView, Heading, HistoryView, NotesView, StudentHome
 import { RepositoryAccounts, RepositoryApplications } from './RepositoryAdminPages';
 import { RepositoryPracticePage } from './RepositoryPracticePage';
 import { ProfilePage } from './ProfilePage';
+import { QuestionBankInventory } from './QuestionBankInventory';
 
 const notes = (r: WorkspaceReads) => r.learning.notes();
 const plan = (r: WorkspaceReads) => r.learning.plan();
@@ -21,7 +22,7 @@ const notifications = (r: WorkspaceReads) => r.notifications.mine();
 const posts = (r: WorkspaceReads) => r.forum.list();
 
 export function hasRepositoryWorkspace(role: AppRole, section: string, practiceEnabled = false, runtimeEnabled = false) {
-  if (runtimeEnabled && (section === 'settings' || section === 'account' || section === 'notifications' || (role === 'admin' && section === '') || (role === 'student' && section === 'reading' && practiceEnabled))) return true;
+  if (runtimeEnabled && (section === 'settings' || section === 'account' || section === 'notifications' || (role === 'admin' && (section === '' || section === 'question-bank')) || (role === 'student' && section === 'reading' && practiceEnabled))) return true;
   return role === 'student' ? (['', 'notes', 'study-plan', 'history', 'notifications'].includes(section) || (section === 'mocks' && practiceEnabled))
     : role === 'teacher' ? ['', 'grading-history'].includes(section) : ['users', 'teachers', 'applications'].includes(section);
 }
@@ -114,6 +115,7 @@ export function RepositoryWorkspacePage({ role, section }: { role: AppRole; sect
   if (section === 'account') return <ProfilePage/>;
   if (section === 'notifications') return <RepositoryNotifications/>;
   if (role === 'admin' && section === '') return <><Heading intro name="Administration" text="Manage accounts and review applications."/><section className="workspace-card-list"><Card><h2>User management</h2><Link className="btn b4" to="/workspace/admin/users">Manage users</Link></Card><Card><h2>Teacher management</h2><Link className="btn b4" to="/workspace/admin/teachers">Manage teachers</Link></Card><Card><h2>Applications</h2><Link className="btn b4" to="/workspace/admin/applications">Review applications</Link></Card></section></>;
+  if (role === 'admin' && section === 'question-bank') return <QuestionBankInventory/>;
   if (role === 'admin') return section === 'applications' ? <RepositoryApplications/> : <RepositoryAccounts teachers={section === 'teachers'}/>;
   if (role === 'teacher') return section === '' ? <RepositoryTeacherHome/> : <RepositoryGradingHistory/>;
   switch (section) {

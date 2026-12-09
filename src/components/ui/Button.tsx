@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import '../../styles/button-system.css';
 
 export type ButtonVariant = 'primary' | 'dark' | 'soft' | 'outline' | 'destructive';
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
@@ -38,7 +39,7 @@ export function Button({
   type = 'button',
   ...props
 }: ButtonProps) {
-  const classes = ['btn', VARIANT_CLASS[variant], SIZE_CLASS[size], className]
+  const classes = ['btn', 'bu-standard-button', VARIANT_CLASS[variant], SIZE_CLASS[size], className]
     .filter(Boolean)
     .join(' ');
 

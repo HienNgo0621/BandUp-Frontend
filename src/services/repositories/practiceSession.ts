@@ -27,12 +27,26 @@ export function readingSections(set: QuestionBankSet): Result<PracticeSection[]>
     const groups: QuestionGroup[] = [];
     for (const group of section.groups) {
       if (!group.questions.length) return unavailable();
+      const layout = group.layout;
+      const shared = layout === 'matrix' || layout === 'match' || layout === 'bank' || layout === 'flow-bank';
+      const gaps = layout === 'inline' || layout === 'bank' || layout === 'flow' || layout === 'flow-bank' || layout === 'table';
+      const bank = group.choiceBank;
+      if (layout === 'table') { const rows=(group.content??'').split(/\n/).filter(x=>x.trim()); const width=rows[0]?.split('|').length??0; if(width<2||rows.some(x=>x.split('|').length!==width)||rows[0]?.includes('{{blank}}')) return unavailable(); }
+      if (layout === 'matrix' && group.type !== 'Matching Information') return unavailable();
+      if (layout === 'match' && !['Matching Headings','Matching Features','Matching Sentence Endings'].includes(group.type)) return unavailable();
+      if (layout === 'table' && group.type !== 'Table Completion') return unavailable();
+      if ((layout === 'flow' || layout === 'flow-bank') && group.type !== 'Flow-chart Completion') return unavailable();
+      if (layout === 'bank' && group.type !== 'Summary Completion') return unavailable();
+      if (layout === 'inline' && !['Note Completion','Form Completion','Sentence Completion','Summary Completion'].includes(group.type)) return unavailable();
+      if (gaps && (group.content?.match(/\{\{blank\}\}/g)?.length ?? 0) !== group.questions.length) return unavailable();
+      if (shared && (!bank || bank.length < 2 || bank.some(x=>!x.trim()) || new Set(bank.map(normalize)).size !== bank.length)) return unavailable();
       const projected: PracticeQuestion[] = [];
       for (const question of group.questions) {
         if (!question.prompt.trim() || !Number.isSafeInteger(question.number) || question.number < 1) return unavailable();
         let choices = fixedChoices(group.type);
-        if (group.type === 'Multiple Choice') choices = question.options;
-        if (!choices && !textTypes.has(group.type)) return unavailable();
+        if (group.type === 'Multiple Choice' || (group.type === 'Matching Information' && group.instruction !== undefined && !layout)) choices = question.options;
+        if (shared) { if (!bank || !question.options || JSON.stringify(question.options)!==JSON.stringify(bank)) return unavailable(); choices = bank; }
+        if (!choices && !gaps && !textTypes.has(group.type)) return unavailable();
         if (choices) {
           const keys = [question.answerKey as string, ...(question.acceptedAnswers ?? [])].map(normalize).filter(Boolean);
           const available = choices.map(normalize);
@@ -42,7 +56,7 @@ export function readingSections(set: QuestionBankSet): Result<PracticeSection[]>
         projected.push({ id: question.id, number: question.number, prompt: question.prompt,
           ...(choices ? { options: [...choices] } : {}) });
       }
-      groups.push({ id: group.id, type: group.type, startQuestionNumber: group.startQuestionNumber, questions: projected });
+      groups.push({ id: group.id, type: group.type, startQuestionNumber: group.startQuestionNumber, questions: projected, ...(group.instruction===undefined?{}:{instruction:group.instruction}), ...(group.content===undefined?{}:{content:group.content}), ...(layout===undefined?{}:{layout}), ...(shared&&bank?{choiceBank:[...bank]}:{}) });
     }
     sections.push({ id: section.id, title: section.title, content: section.content, groups,
       ...(section.instructions === undefined ? {} : { instructions: section.instructions }) });
@@ -61,13 +75,23 @@ function hasSupportedSavedAnswers(attempt: OwnedAttempt, sections: PracticeSecti
     return question && typeof a.value === 'string' && (!question.options || !a.value || question.options.includes(a.value));
   });
 }
+/** Metadata derived only from validated question groups and explicitly labeled passages. */
+export function readingFilterMetadata(sections: PracticeSection[]) {
+  const questionTypes = [...new Set(sections.flatMap(s => s.groups.map(g => g.type)))];
+  const passages = [...new Set(sections.flatMap(s => {
+    const match = /^Passage\s+([1-3])(?=\s|:|$)/i.exec(s.title.trim());
+    return match ? [`Passage ${match[1]}`] : [];
+  }))];
+  const questionCount = sections.reduce((n,s)=>n+s.groups.reduce((m,g)=>m+g.questions.length,0),0);
+  return { questionTypes, passages, questionCount };
+}
 export function readingCatalog(snapshot: DomainSnapshot, ownerId: string): PracticeCatalogView {
   const eligible = snapshot.questionBank.flatMap(set => {
     const sections = readingSections(set);
     return sections.ok ? [{ set, sections: sections.value }] : [];
   });
   const sets = eligible.map(({ set, sections }) => ({ id: set.id, title: set.title,
-    questionCount: sections.reduce((n, s) => n + s.groups.reduce((m, g) => m + g.questions.length, 0), 0) }));
+    ...(set.source === undefined ? {} : { source: set.source }), ...readingFilterMetadata(sections) }));
   const attempts = snapshot.attempts.flatMap(a => {
     if (a.ownerId !== ownerId || a.skill !== 'Reading') return [];
     const set = snapshot.questionBank.find(q => q.id === a.questionSetId);

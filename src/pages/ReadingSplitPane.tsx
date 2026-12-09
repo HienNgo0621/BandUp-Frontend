@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, useId, type CSSProperties, type ReactNode,
 import type { PracticeSectionView } from '../services/domain/contracts';
 import { Button } from '../components/ui/Button';
 import '../styles/reading-room.css';
+import { StructuredQuestionGroup } from '../components/exam/StructuredQuestionGroup';
+import { ExamRoomFrame, ExamText } from '../components/exam/ExamRoomFrame';
 
 type Props = {
   sections: PracticeSectionView[];
@@ -9,17 +11,24 @@ type Props = {
   disabled: boolean;
   onChange: (questionId: string, value: string) => void;
   actions: ReactNode;
+  title?: string;
+  feedback?: ReactNode;
+  submissionDisabled?: boolean;
+  onSubmitRequest?: () => void;
+  startedAt?: number;
+  confirmation?: ReactNode;
+  onCancelConfirmation?: () => void;
 };
 type MobileView = 'both' | 'passage' | 'questions';
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 /** Presentation only: the parent still owns answers, revisions and commits. */
-export function ReadingSplitPane({ sections, values, disabled, onChange, actions }: Props) {
+export function ReadingSplitPane({ sections, values, disabled, onChange, actions, title, feedback, submissionDisabled, onSubmitRequest, startedAt, confirmation, onCancelConfirmation }: Props) {
   const uid = useId();
   const [selected, setSelected] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<MobileView>('both');
   const [width, setWidth] = useState(50);
-  const [fontSize, setFontSize] = useState(16);
+  const [flags,setFlags]=useState<Set<string>>(()=>new Set());
   const [activeQuestion, setActiveQuestion] = useState<string | null>(null);
   const body = useRef<HTMLDivElement>(null);
   const passagePane = useRef<HTMLElement>(null);
@@ -72,21 +81,18 @@ export function ReadingSplitPane({ sections, values, disabled, onChange, actions
     event.preventDefault();
     setWidth(old => event.key === 'Home' ? 30 : event.key === 'End' ? 70 : clamp(old + (event.key === 'ArrowLeft' ? -5 : 5), 30, 70));
   }
-  const style = { '--reading-left': `${width}fr`, '--reading-right': `${100 - width}fr`, '--reading-font': `${fontSize}px` } as CSSProperties;
+  const style = { '--reading-left': `${width}fr`, '--reading-right': `${100 - width}fr` } as CSSProperties;
   if (!section) return <p role="status">No reading passage is available.</p>;
   const localQuestions = section.groups.flatMap(group => group.questions);
-  return <div className="bu-reading-shell" style={style}>
+  const ordered=sections.flatMap(s=>s.groups.flatMap(g=>g.questions.map(q=>({part:s.id,id:q.id}))));
+  const index=ordered.findIndex(q=>q.id===activeQuestion);
+  const step=(delta:number)=>{const target=ordered[index<0?0:index+delta];if(target)goToQuestion(target.part,target.id);};
+  return <ExamRoomFrame title={title??sections[0].title} skill="Reading" feedback={feedback} submissionDisabled={submissionDisabled} onSubmitRequest={onSubmitRequest} actions={actions} startedAt={startedAt} confirmation={confirmation} onCancelConfirmation={onCancelConfirmation}><div className="bu-reading-shell" style={style}>
     <div className="bu-reading-tools">
-      <div className="bu-reading-part-list" role="group" aria-label="Passages">
-        {sections.map((item, index) => <button type="button" key={item.id} aria-pressed={item.id === section.id}
-          className="bu-reading-chip" onClick={() => selectPart(item.id)}>Part {index + 1}</button>)}
-      </div>
+      <div className="exam-part-instruction"><strong>Part {partIndex + 1}</strong>{section.instructions && <span>{section.instructions}</span>}</div>
       <div className="bu-reading-tools-right">
         <span className="bu-reading-part-label">Part {partIndex + 1} of {sections.length}</span>
-        <div className="bu-reading-font-controls" role="group" aria-label="Text size">
-          <button type="button" className="bu-reading-chip" aria-label="Smaller text" disabled={fontSize <= 14} onClick={() => setFontSize(old => clamp(old - 2, 14, 22))}>A−</button>
-          <button type="button" className="bu-reading-chip" aria-label="Larger text" disabled={fontSize >= 22} onClick={() => setFontSize(old => clamp(old + 2, 14, 22))}>A+</button>
-        </div>
+
       </div>
     </div>
     <div className="bu-reading-mobile-views" role="group" aria-label="Reading view">
@@ -99,7 +105,7 @@ export function ReadingSplitPane({ sections, values, disabled, onChange, actions
         <div className="bu-reading-pane-content">
           <h2>{section.title}</h2>
           {section.instructions && <p className="bu-reading-instructions">{section.instructions}</p>}
-          <p className="bu-reading-text">{section.content}</p>
+          <p className="bu-reading-text"><ExamText id={`passage:${section.id}`} text={section.content??''}/></p>
         </div>
       </section>
       <div className="bu-reading-divider" role="separator" aria-label="Resize reading panels" aria-orientation="vertical"
@@ -112,15 +118,16 @@ export function ReadingSplitPane({ sections, values, disabled, onChange, actions
       <section className="bu-reading-pane bu-reading-questions" ref={questionPane} id={`${uid}-questions`} aria-label="Answer questions" tabIndex={0}>
         <div className="bu-reading-pane-heading"><span>QUESTIONS</span><span>{localQuestions.length} questions</span></div>
         <div className="bu-reading-pane-content">
-          {section.groups.map(group => <section key={group.id} className="bu-reading-question-group">
-            <h3>{group.type}</h3>
+          {section.groups.map(group => group.layout ? <StructuredQuestionGroup key={group.id} group={group} values={values} disabled={disabled} onChange={onChange} activeId={activeQuestion} onActive={setActiveQuestion} register={(id,node)=>{if(node)questionNodes.current.set(id,node);else questionNodes.current.delete(id);}} flagged={flags} onFlag={id=>setFlags(old=>{const next=new Set(old);if(next.has(id))next.delete(id);else next.add(id);return next;})}/> : <section key={group.id} className="bu-reading-question-group">
+            <h3>{group.type}</h3>{group.instruction&&<p className="exam-group-instruction">{group.instruction}</p>}{group.content&&<p className="exam-group-instruction">{group.content}</p>}
             {group.questions.map(question => {
               const value = values.get(question.id) ?? '';
               return <fieldset key={question.id} tabIndex={-1} data-question-active={activeQuestion === question.id} className="bu-reading-question" disabled={disabled}
                 ref={node => { if (node) questionNodes.current.set(question.id, node); else questionNodes.current.delete(question.id); }} onFocus={() => setActiveQuestion(question.id)}>
-                <legend>{question.number}. {question.prompt}</legend>
+                <legend><span>{question.number}.</span><ExamText id={`question:${question.id}`} text={question.prompt}/></legend>
+                <button type="button" className="exam-flag" aria-label={`Flag question ${question.number}`} aria-pressed={flags.has(question.id)} onClick={()=>setFlags(old=>{const next=new Set(old);if(next.has(question.id))next.delete(question.id);else next.add(question.id);return next;})}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill={flags.has(question.id)?'currentColor':'none'} stroke="currentColor" strokeWidth={1.8}><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
                 {question.options ? <div className="bu-reading-options">
-                  {question.options.map(option => <label key={option} className="bu-reading-option"><input type="radio" name={`${uid}-${question.id}`} checked={value === option}
+                  {question.options.map(option => <label key={option} className="bu-reading-option" data-selected={value===option}><input type="radio" name={`${uid}-${question.id}`} checked={value === option}
                     onChange={() => onChange(question.id, option)}/><span>{option}</span></label>)}
                   <Button variant="outline" size="sm" disabled={!value} onClick={() => onChange(question.id, '')}>Clear answer</Button>
                 </div> : <label className="bu-reading-answer-label">Answer {question.number}<input className="inp bu-reading-answer" value={value} onChange={event => onChange(question.id, event.target.value)}/></label>}
@@ -131,16 +138,15 @@ export function ReadingSplitPane({ sections, values, disabled, onChange, actions
       </section>
     </div>
     <footer className="bu-reading-footer">
-      <div className="bu-reading-nav-title"><strong>Question navigation</strong><span>{count}/{questions.length} answered</span></div>
+      <div className="bu-reading-nav-title"><span className="exam-nav-total">{count}/{questions.length} answered</span><div className="exam-step-arrows"><button type="button" aria-label="Previous question" disabled={index<=0} onClick={()=>step(-1)}>←</button><button type="button" aria-label="Next question" disabled={index>=ordered.length-1} onClick={()=>step(1)}>→</button></div></div>
       <nav aria-label="Question navigation" className="bu-reading-navigation">
-        {sections.map((item, index) => <div key={item.id} className="bu-reading-nav-part"><span>Part {index + 1}</span><div>
+        {sections.map((item, index) => <div key={item.id} className="bu-reading-nav-part" data-active={item.id===section.id} data-complete={item.groups.flatMap(g=>g.questions).length>0&&item.groups.flatMap(g=>g.questions).every(q=>answered(q.id))}><button type="button" className="exam-part-tab" aria-label={`Part ${index+1}`} aria-pressed={item.id===section.id} onClick={()=>selectPart(item.id)}>{item.groups.flatMap(g=>g.questions).length>0&&item.groups.flatMap(g=>g.questions).every(q=>answered(q.id))&&<span className="exam-part-done" aria-label="Completed">✓ </span>}Part {index+1}</button>{item.id!==section.id?<span className="exam-part-progress">{item.groups.flatMap(g=>g.questions).filter(q=>answered(q.id)).length} of {item.groups.flatMap(g=>g.questions).length}</span>:<div className="exam-part-numbers">
           {item.groups.flatMap(group => group.questions).map(question => <button key={question.id} type="button" className="bu-reading-number"
-            data-answered={answered(question.id)} aria-current={activeQuestion === question.id ? 'step' : undefined}
+            data-answered={answered(question.id)} data-flagged={flags.has(question.id)} aria-current={activeQuestion === question.id ? 'step' : undefined}
             aria-label={`Go to question ${question.number}, Part ${index + 1}, ${answered(question.id) ? 'answered' : 'unanswered'}`}
             onClick={() => goToQuestion(item.id, question.id)}>{question.number}</button>)}
-        </div></div>)}
+        </div>}</div>)}
       </nav>
-      <div className="bu-reading-action-bar">{actions}</div>
     </footer>
-  </div>;
+  </div></ExamRoomFrame>;
 }

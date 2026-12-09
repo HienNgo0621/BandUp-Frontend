@@ -8,6 +8,8 @@ import type { GradingRecord } from '../../types/grading';
 import type { AppNotification } from '../../types/notification';
 import type { VolunteerApplication } from '../../types/application';
 import type { QuestionBankSet } from '../../types/question-bank';
+import type { AuthorTest } from './questionAuthoring';
+import type { MockTestDraft } from './mockTestDraft';
 import type { PracticeSection, PracticeQuestion, QuestionGroup } from '../../types/practice';
 import type { DomainSnapshot } from './schema';
 
@@ -38,8 +40,11 @@ export type OwnedSubmission = Submission & OwnedRecord;
 export type OwnedForumPost = ForumPost & OwnedRecord;
 export type OwnedGrade = GradingRecord & OwnedRecord;
 export type OwnedApplication = VolunteerApplication & OwnedRecord;
-export type AccountView = Omit<User, 'profile'> & { profile?: Pick<UserProfile, 'shortName' | 'label' | 'joinedAt'> };
-export type ContentSummary = Omit<QuestionBankSet, 'sections'>;
+export type AccountView = Omit<User, 'profile'> & { profile?: Pick<UserProfile, 'shortName' | 'label' | 'joinedAt' | 'avatarDataUrl'> };
+// Display metadata only: never include question prompts or answer keys.
+export interface ReadingFilterMetadata { questionTypes?: string[]; passages?: string[] }
+export interface ReadingCatalogItem extends ReadingFilterMetadata { id: string; title: string; source?: string; questionCount?: number }
+export type ContentSummary = Omit<QuestionBankSet, 'sections' | 'authoring' | 'mockDefinition'> & ReadingFilterMetadata & { readingReady?: boolean; authoringAvailable?: boolean; mockDraft?: MockTestDraft };
 
 // An adapter resolves/revalidates the session itself on EVERY call. Caller-supplied
 // ownerId/role is never authorization. Client mocks are not a security boundary.
@@ -50,7 +55,7 @@ export type WriteResult<T> = Promise<Result<Commit<T>>>;
 export interface UserRepository {
   me(): Promise<Result<AccountView>>;
   managed(): Promise<Result<AccountView[]>>;
-  updateProfile(input: Pick<User, 'name'>, options: WriteOptions): WriteResult<AccountView>;
+  updateProfile(input: Pick<User, 'name'> & { avatarDataUrl?: string | null }, options: WriteOptions): WriteResult<AccountView>;
   setStatus(userId: string, status: 'active' | 'blocked', options: WriteOptions): WriteResult<AccountView>;
 }
 export interface LearningRepository {
@@ -63,7 +68,7 @@ export interface LearningRepository {
 export type PracticeQuestionView = Pick<PracticeQuestion, 'id' | 'number' | 'prompt' | 'options'>;
 export type PracticeSectionView = Omit<PracticeSection, 'groups'> & { groups: (Omit<QuestionGroup, 'questions'> & { questions: PracticeQuestionView[] })[] };
 export interface PracticeCatalogView {
-  sets: { id: string; title: string; questionCount: number }[];
+  sets: (ReadingCatalogItem & { questionCount: number })[];
   attempts: { id: string; questionSetId: string; title: string; status: 'in_progress' | 'completed'; score?: number }[];
 }
 export interface PracticeSessionView { title: string; attempt: OwnedAttempt; sections: PracticeSectionView[] }
@@ -77,7 +82,7 @@ export interface AttemptRepository {
   // finalized result. The adapter, not the caller, calculates authoritative scores.
   submit(attemptId: string, options: WriteOptions): WriteResult<OwnedAttempt>;
 }
-export interface ContentRepository { published(): Promise<Result<ContentSummary[]>> }
+export interface ContentRepository { published(): Promise<Result<ContentSummary[]>>; managed?(): Promise<Result<ContentSummary[]>>; getAuthoring?(id: string): Promise<Result<AuthorTest>>; saveAuthoring?(test: AuthorTest, publish: boolean, options: WriteOptions): WriteResult<AuthorTest>; saveMockDraft?(draft: MockTestDraft, options: WriteOptions): WriteResult<MockTestDraft> }
 export interface ForumRepository {
   list(): Promise<Result<OwnedForumPost[]>>;
   get(postId: string): Promise<Result<OwnedForumPost>>;

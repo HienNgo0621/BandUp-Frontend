@@ -3,6 +3,8 @@ import type { JsonValue, Skill } from '../../types/common';
 import type { User, UserProfile } from '../../types/user';
 import type { PracticeQuestion, PracticeSection, QuestionGroup } from '../../types/practice';
 import type { QuestionBankSet } from '../../types/question-bank';
+import { isAuthoringRecord } from './questionAuthoring';
+import { isMockTestDefinition } from './mockTestDraft';
 import type { ExamAnswer, ExamResult, ExamSession } from '../../types/exam';
 import type { LearningHistory, LearningNote, StudyTask } from '../../types/learning';
 import type { ForumComment, ForumPost, ForumReport, ForumTopic } from '../../types/forum';
@@ -46,8 +48,8 @@ const strings = array(text);
 const question = shape<PracticeQuestion>({ id, number, prompt: text, options: optional(strings),
   answerKey: optional((v): v is string | string[] => text(v) || strings(v)), acceptedAnswers: optional(strings), explanation: optional(text) });
 const group = shape<QuestionGroup>({ id, type: oneOf('Multiple Choice', 'True / False / Not Given', 'Yes / No / Not Given',
-  'Form Completion', 'Note Completion', 'Sentence Completion', 'Matching Information', 'Matching Headings', 'Short Answer', 'Other'),
-  startQuestionNumber: number, questions: array(question) });
+  'Form Completion', 'Note Completion', 'Sentence Completion', 'Matching Information', 'Matching Headings', 'Short Answer', 'Other', 'Matching Features', 'Matching Sentence Endings', 'Summary Completion', 'Table Completion', 'Flow-chart Completion'),
+  startQuestionNumber: number, questions: array(question), instruction: optional(text), content: optional(text), layout: optional(oneOf('matrix', 'match', 'inline', 'bank', 'flow', 'flow-bank', 'table')), choiceBank: optional(strings) });
 const section = shape<PracticeSection>({ id, title: text, instructions: optional(text), content: optional(text), groups: array(group) });
 const sections = array(section);
 const reference = shape<NonNullable<LearningNote['reference']>>({ kind: text, title: text, token: optional(text), question: optional(number) });
@@ -67,7 +69,7 @@ export const guards = {
   task: shape<Omit<StudyTask, 'id'> & { id: string }>({ id, title: text, skill: oneOf('Reading', 'Listening', 'Writing', 'Speaking', 'Notes', 'Other'),
     minutes: (v): v is number => number(v) && v >= 0, done: bool }),
   questionBank: shape<QuestionBankSet>({ id, title: text, skill: practiceSkill, status: oneOf('Published', 'Draft', 'Archived', 'unknown'),
-    source: optional(text), questionCount: optional(number), durationMinutes: optional(number), sections: optional(sections), ...timestamps }),
+    source: optional(text), questionCount: optional(number), durationMinutes: optional(number), sections: optional(sections), authoring: optional(isAuthoringRecord), mockDefinition: optional(isMockTestDefinition), ...timestamps }),
   submissions: shape<Submission>({ id, studentId: id, title: text, skill, createdAt: number,
     status: oneOf('queued', 'accepted', 'in_review', 'posted', 'graded', 'draft', 'published', 'hidden', 'deleted', 'unknown'),
     visibility: optional(visibility), content: optional(text), durationSeconds: optional(number), relatedForumPostId: optional(id), taskId: optional(id), updatedAt: optional(number) }),

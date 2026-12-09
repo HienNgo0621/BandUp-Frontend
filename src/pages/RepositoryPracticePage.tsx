@@ -8,45 +8,41 @@ import { useRepositoryQuery } from '../hooks/useRepositoryQuery';
 import type { OwnedAttempt, PracticeCatalogView, PracticeSessionView } from '../services/domain/contracts';
 import type { ExamAnswer } from '../types/exam';
 import type { Revisioned, WorkspaceReads } from '../services/repositories/revisionAccess';
-import { Empty, Heading } from './WorkspaceViews';
+import { Heading } from './WorkspaceViews';
 import { ReadingSplitPane } from './ReadingSplitPane';
+import { ReadingLibraryLayout } from '../components/public/ReadingLibraryLayout';
 
 const catalog = (r: WorkspaceReads) => r.attempts.catalog();
-const practiceLink = (id: string) => '?attempt=' + encodeURIComponent(id);
 
 export function RepositoryPracticePage() {
   const [params, setParams] = useSearchParams();
   const attemptId = params.get('attempt');
   return attemptId ? <Session key={attemptId} id={attemptId} close={() => setParams({})}/> :
-    <Catalog open={id => setParams({ attempt: id })}/>;
+    <ReadingCatalog selected={params.get('set')} clearSelection={()=>setParams({})} open={id => setParams({ attempt: id })}/>;
 }
 
-function Catalog({ open }: { open: (id: string) => void }) {
+export function ReadingCatalog({ open, selected, clearSelection }: { open: (id: string) => void; selected: string | null; clearSelection: () => void }) {
   const q = useRepositoryQuery(catalog); const access = useRepositoryAccess();
-  const [search, setSearch] = useState('');
   type Intent = { setId: string; base: Revisioned<PracticeCatalogView> };
   const start = useRepositoryMutation<Intent, OwnedAttempt>((intent, operationId) =>
     access.repositories.attempts.start(intent.setId, { expectedRevision: intent.base.revision, operationId }),
     commit => open(commit.value.id));
-  return <><Heading name="Reading practice" text="Choose an untimed reading activity or return to a saved attempt."/>
-    <p>Timed mock exams and Listening audio activities are not available in this practice flow.</p>
+  const base = q.state.status === 'ready' ? q.state.value : null;
+  const isContinuing = (id: string) => !!base?.data.attempts.some(a=>a.questionSetId===id&&a.status==='in_progress');
+  return <>
     {start.pending && <p role="status">Opening your practice activity…</p>}
     {start.error && <Card><p role="alert">{start.error.message}</p>
       <Button variant="outline" onClick={() => { start.clear(); void q.refresh(); }}>Reload saved activities</Button></Card>}
     {q.state.status === 'loading' ? <p role="status">Loading practice activities…</p> : q.state.status === 'error' ?
-      <Card><p role="alert">{q.state.error.message}</p><Button variant="outline" onClick={() => { void q.refresh(); }}>Try again</Button></Card> : <>
-        <label>Find a reading activity<input className="inp" type="search" value={search} onChange={e => setSearch(e.target.value)}/></label>
-        <section className="workspace-card-list">{q.state.value.data.sets.filter(set => set.title.toLowerCase().includes(search.trim().toLowerCase())).map(set =>
-          <Card key={set.id}><span className="status-badge">Reading</span><h2>{set.title}</h2><p>{set.questionCount} questions · Untimed</p>
-            <Button disabled={start.pending || start.intent !== null} onClick={() => {
-              if (q.state.status === 'ready') void start.run({ setId: set.id, base: q.state.value });
-            }}>Start or resume</Button></Card>)}</section>
-        {!q.state.value.data.sets.some(set => set.title.toLowerCase().includes(search.trim().toLowerCase())) && <Empty>No matching reading activities. Try a different search.</Empty>}
-        <h2>Your attempts</h2>
-        {q.state.value.data.attempts.length ? <section className="workspace-card-list">{q.state.value.data.attempts.map(a =>
-          <Card key={a.id}><h3>{a.title}</h3><p>{a.status === 'completed' ? 'Completed' : 'In progress'}{a.score !== undefined ? ' · Score: ' + a.score : ''}</p>
-            <Link className="btn b4" to={practiceLink(a.id)}>{a.status === 'completed' ? 'View result' : 'Resume practice'}</Link></Card>)}</section> : <Empty>No saved attempts yet.</Empty>}
-      </>}
+      <Card><p role="alert">{q.state.error.message}</p><Button variant="outline" onClick={() => { void q.refresh(); }}>Try again</Button></Card> : base &&
+      <ReadingLibraryLayout key={selected===null?'all':`selected:${selected}`} items={base.data.sets.filter(set=>selected===null||set.id===selected)} selected={selected!==null} onShowAll={clearSelection} continuing={set=>isContinuing(set.id)} action={set=>{
+        const attempts=base.data.attempts.filter(a=>a.questionSetId===set.id);
+        const pending=attempts.filter(a=>a.status==='in_progress');
+        const completed=attempts.filter(a=>a.status==='completed');
+        return <><Button size="sm" disabled={start.pending || start.intent !== null || pending.length>1} onClick={()=>void start.run({setId:set.id,base})}>{isContinuing(set.id)?'Continue':'Start'}</Button>
+          {pending.length>1&&<details className="reading-card-history"><summary>Choose a saved attempt</summary>{pending.map((a,index)=><Button key={a.id} variant="outline" size="sm" disabled={start.pending || start.intent !== null} onClick={()=>open(a.id)}>Continue attempt {index+1}</Button>)}</details>}
+          {!!completed.length&&<details className="reading-card-history"><summary>Previous results ({completed.length})</summary>{completed.map((a,index)=><Button key={a.id} variant="outline" size="sm" disabled={start.pending || start.intent !== null} onClick={()=>open(a.id)}>View result {index+1}{a.score!==undefined?` · ${a.score}`:''}</Button>)}</details>}</>;
+      }}/>}
   </>;
 }
 
@@ -57,8 +53,7 @@ function Session({ id, close }: { id: string; close: () => void }) {
   const q = useRepositoryQuery(select); const access = useRepositoryAccess();
   const [draft, setDraft] = useState<Draft | null>(null); const [confirm, setConfirm] = useState<Revisioned<PracticeSessionView> | null>(null);
   const pendingDraft = useRef(false);
-  const confirmation = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (confirm) confirmation.current?.scrollIntoView?.({ block: 'nearest' }); }, [confirm]);
+  const cancelConfirm=useCallback(()=>setConfirm(null),[]);
   const mutation = useRepositoryMutation<Intent, OwnedAttempt>((intent, operationId) => {
     const base = intent.kind === 'save' ? intent.draft.base : intent.base;
     const write = { expectedRevision: base.revision, operationId };
@@ -130,20 +125,20 @@ function Session({ id, close }: { id: string; close: () => void }) {
   for (const a of draft?.answers.values() ?? []) if (typeof a.value === 'string') values.set(a.questionId, a.value);
   const questions = data.sections.flatMap(s => s.groups.flatMap(g => g.questions));
   const unanswered = questions.filter(qn => !values.get(qn.id)?.trim()).length;
-  return <div className="bu-reading-session"><Heading instructions name={data.title} text="Untimed Reading practice. Save your answers before leaving or submitting."/>
-    <Card className="workspace-summary"><p>{questions.length - unanswered} of {questions.length} answered · {unanswered} unanswered</p>
-      {draft && <p role="status">Unsaved changes</p>}{q.state.status === 'loading' && <p role="status">Refreshing saved answers…</p>}</Card>
-    {feedback}
-    <ReadingSplitPane sections={data.sections} values={values} disabled={busy} onChange={edit}
+  const submitDisabled=!!draft || mutation.pending || mutation.intent !== null || confirm !== null || !ready || q.state.status !== 'ready';
+  const requestSubmit=()=>{if(!submitDisabled&&ready)setConfirm(ready);};
+  return <div className="bu-reading-session">
+    <ReadingSplitPane title={data.title} sections={data.sections} values={values} disabled={busy} onChange={edit} submissionDisabled={submitDisabled} onSubmitRequest={requestSubmit} startedAt={data.attempt.startedAt} onCancelConfirmation={cancelConfirm}
+      feedback={<>{draft && <p role="status">Unsaved changes · Save answers before leaving or submitting.</p>}{q.state.status === 'loading' && <p role="status">Refreshing saved answers…</p>}{feedback}</>}
       actions={<div className="workspace-actions" style={{ flexWrap: 'wrap' }}>
       <Button disabled={busy || !draft} onClick={() => { if (draft) void mutation.run({ kind: 'save', draft }); }}>Save answers</Button>
-      <Button variant="outline" disabled={!!draft || mutation.pending || mutation.intent !== null || confirm !== null || !ready} onClick={() => { if (ready) setConfirm(ready); }}>Submit practice</Button>
+      <Button variant="outline" disabled={submitDisabled} onClick={requestSubmit}>Submit practice</Button>
       <Button variant="outline" disabled={!!draft || mutation.pending || confirm !== null} onClick={leave}>Back to practice</Button>
       {draft && !mutation.pending && <Button variant="outline" onClick={reload}>Discard unsaved changes</Button>}
-    </div>}/>
-    {confirm && ready && <div ref={confirmation} className="bu-reading-confirm"><Card><h2>Submit your practice?</h2><p>{unanswered} unanswered question{unanswered === 1 ? '' : 's'}. You cannot edit this attempt after submission.</p>
+    </div>}
+    confirmation={confirm && ready ? <><p>{unanswered} unanswered question{unanswered === 1 ? '' : 's'}. You cannot edit this attempt after submission.</p>
       {confirm.revision !== ready.revision && <p role="alert">Saved data changed. Cancel and review the latest answers before confirming.</p>}
       <div className="workspace-actions"><Button disabled={mutation.pending || mutation.intent !== null || confirm.revision !== ready.revision} onClick={() => { setConfirm(null); void mutation.run({ kind: 'submit', base: confirm }); }}>Confirm submission</Button>
-        <Button variant="outline" onClick={() => setConfirm(null)}>Keep practising</Button></div></Card></div>}
+        <Button variant="outline" onClick={cancelConfirm}>Keep practising</Button></div></> : null}/>
   </div>;
 }
