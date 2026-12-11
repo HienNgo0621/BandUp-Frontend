@@ -46,10 +46,10 @@ const practiceSkill = oneOf('Reading', 'Listening', 'Writing', 'Speaking', 'Mock
 const visibility = oneOf('PUBLIC', 'TEACHER_ONLY', 'ONLY_ME');
 const strings = array(text);
 const question = shape<PracticeQuestion>({ id, number, prompt: text, options: optional(strings),
-  answerKey: optional((v): v is string | string[] => text(v) || strings(v)), acceptedAnswers: optional(strings), explanation: optional(text) });
+  answerKey: optional((v): v is string | string[] => text(v) || strings(v)), acceptedAnswers: optional(strings), explanation: optional(text), multiChoiceGroup: optional(id) });
 const group = shape<QuestionGroup>({ id, type: oneOf('Multiple Choice', 'True / False / Not Given', 'Yes / No / Not Given',
-  'Form Completion', 'Note Completion', 'Sentence Completion', 'Matching Information', 'Matching Headings', 'Short Answer', 'Other', 'Matching Features', 'Matching Sentence Endings', 'Summary Completion', 'Table Completion', 'Flow-chart Completion'),
-  startQuestionNumber: number, questions: array(question), instruction: optional(text), content: optional(text), layout: optional(oneOf('matrix', 'match', 'inline', 'bank', 'flow', 'flow-bank', 'table')), choiceBank: optional(strings) });
+  'Form Completion', 'Note Completion', 'Sentence Completion', 'Matching Information', 'Matching Headings', 'Short Answer', 'Other', 'Matching Features', 'Matching Sentence Endings', 'Summary Completion', 'Table Completion', 'Flow-chart Completion', 'Diagram Label Completion', 'Plan Labelling', 'Map Labelling', 'Diagram Labelling', 'Image Label Matching'),
+  startQuestionNumber: number, questions: array(question), instruction: optional(text), instructionHtml: optional((v): v is string => typeof v==='string' && v.length<=10000), content: optional(text), layout: optional(oneOf('matrix', 'match', 'inline', 'bank', 'flow', 'flow-bank', 'table', 'multi')), choiceBank: optional(strings), imageRef: optional((v): v is string => typeof v==='string'&&/^bandup-media:[\w-]{1,100}$/.test(v)) });
 const section = shape<PracticeSection>({ id, title: text, instructions: optional(text), content: optional(text), groups: array(group) });
 const sections = array(section);
 const reference = shape<NonNullable<LearningNote['reference']>>({ kind: text, title: text, token: optional(text), question: optional(number) });

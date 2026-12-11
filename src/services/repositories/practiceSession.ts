@@ -28,22 +28,23 @@ export function readingSections(set: QuestionBankSet): Result<PracticeSection[]>
     for (const group of section.groups) {
       if (!group.questions.length) return unavailable();
       const layout = group.layout;
-      const shared = layout === 'matrix' || layout === 'match' || layout === 'bank' || layout === 'flow-bank';
+      const shared = layout === 'matrix' || layout === 'match' || layout === 'bank' || layout === 'flow-bank' || layout === 'multi';
       const gaps = layout === 'inline' || layout === 'bank' || layout === 'flow' || layout === 'flow-bank' || layout === 'table';
       const bank = group.choiceBank;
       if (layout === 'table') { const rows=(group.content??'').split(/\n/).filter(x=>x.trim()); const width=rows[0]?.split('|').length??0; if(width<2||rows.some(x=>x.split('|').length!==width)||rows[0]?.includes('{{blank}}')) return unavailable(); }
       if (layout === 'matrix' && group.type !== 'Matching Information') return unavailable();
-      if (layout === 'match' && !['Matching Headings','Matching Features','Matching Sentence Endings'].includes(group.type)) return unavailable();
+      if (layout === 'match' && !['Matching Headings','Matching Features','Matching Sentence Endings','Image Label Matching'].includes(group.type)) return unavailable();
       if (layout === 'table' && group.type !== 'Table Completion') return unavailable();
       if ((layout === 'flow' || layout === 'flow-bank') && group.type !== 'Flow-chart Completion') return unavailable();
       if (layout === 'bank' && group.type !== 'Summary Completion') return unavailable();
-      if (layout === 'inline' && !['Note Completion','Form Completion','Sentence Completion','Summary Completion'].includes(group.type)) return unavailable();
+      if (layout === 'inline' && !['Note Completion','Form Completion','Sentence Completion','Summary Completion','Diagram Label Completion','Plan Labelling','Map Labelling','Diagram Labelling'].includes(group.type)) return unavailable();
       if (gaps && (group.content?.match(/\{\{blank\}\}/g)?.length ?? 0) !== group.questions.length) return unavailable();
       if (shared && (!bank || bank.length < 2 || bank.some(x=>!x.trim()) || new Set(bank.map(normalize)).size !== bank.length)) return unavailable();
       const projected: PracticeQuestion[] = [];
       for (const question of group.questions) {
         if (!question.prompt.trim() || !Number.isSafeInteger(question.number) || question.number < 1) return unavailable();
         let choices = fixedChoices(group.type);
+        if(layout==='multi'&&(group.type!=='Multiple Choice'||question.multiChoiceGroup!==group.id))return unavailable();
         if (group.type === 'Multiple Choice' || (group.type === 'Matching Information' && group.instruction !== undefined && !layout)) choices = question.options;
         if (shared) { if (!bank || !question.options || JSON.stringify(question.options)!==JSON.stringify(bank)) return unavailable(); choices = bank; }
         if (!choices && !gaps && !textTypes.has(group.type)) return unavailable();
@@ -56,7 +57,7 @@ export function readingSections(set: QuestionBankSet): Result<PracticeSection[]>
         projected.push({ id: question.id, number: question.number, prompt: question.prompt,
           ...(choices ? { options: [...choices] } : {}) });
       }
-      groups.push({ id: group.id, type: group.type, startQuestionNumber: group.startQuestionNumber, questions: projected, ...(group.instruction===undefined?{}:{instruction:group.instruction}), ...(group.content===undefined?{}:{content:group.content}), ...(layout===undefined?{}:{layout}), ...(shared&&bank?{choiceBank:[...bank]}:{}) });
+      groups.push({ id: group.id, type: group.type, startQuestionNumber: group.startQuestionNumber, questions: projected, ...(group.instruction===undefined?{}:{instruction:group.instruction}), ...(group.instructionHtml===undefined?{}:{instructionHtml:group.instructionHtml}), ...(group.content===undefined?{}:{content:group.content}), ...(layout===undefined?{}:{layout}), ...(group.imageRef?{imageRef:group.imageRef}:{}), ...(shared&&bank?{choiceBank:[...bank]}:{}) });
     }
     sections.push({ id: section.id, title: section.title, content: section.content, groups,
       ...(section.instructions === undefined ? {} : { instructions: section.instructions }) });

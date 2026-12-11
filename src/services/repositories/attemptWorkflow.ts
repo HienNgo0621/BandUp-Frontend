@@ -54,6 +54,7 @@ export function scoreObjective(questions: PracticeQuestion[], answers: ExamAnswe
   const byId = new Map(answers.map((a) => [a.questionId, a.value]));
   const normalize = (s: string) => s.trim().toLowerCase();
   let correct = 0, incorrect = 0, unanswered = 0;
+  const used = new Map<string,Set<string>>();
   for (const q of questions) {
     if (typeof q.answerKey !== 'string' || !normalize(q.answerKey) || q.answerKey.includes('|')) return unsupported();
     const keys = [q.answerKey, ...(q.acceptedAnswers ?? [])].map(normalize).filter(Boolean);
@@ -64,6 +65,7 @@ export function scoreObjective(questions: PracticeQuestion[], answers: ExamAnswe
       return unsupported();
     }
     if (value === undefined || !normalize(value)) unanswered++;
+    else if (q.multiChoiceGroup) { const chosen=normalize(value); const previous=used.get(q.multiChoiceGroup)??new Set<string>(); if(keys.includes(chosen)&&!previous.has(chosen))correct++;else incorrect++; previous.add(chosen);used.set(q.multiChoiceGroup,previous); }
     else if (keys.includes(normalize(value))) correct++;
     else incorrect++;
   }

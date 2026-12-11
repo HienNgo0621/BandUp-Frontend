@@ -11,6 +11,7 @@ import type { Revisioned, WorkspaceReads } from '../services/repositories/revisi
 import { Heading } from './WorkspaceViews';
 import { ReadingSplitPane } from './ReadingSplitPane';
 import { ReadingLibraryLayout } from '../components/public/ReadingLibraryLayout';
+import '../styles/reading-result-v3.css';
 
 const catalog = (r: WorkspaceReads) => r.attempts.catalog();
 
@@ -110,16 +111,18 @@ function Session({ id, close }: { id: string; close: () => void }) {
   const data = observed.data;
   if (data.attempt.status === 'completed') {
     const result = data.attempt.result;
-    return <><Heading name="Practice result" text={data.title}/><Card><h2>{data.title}</h2>
-      {result.score !== undefined && <p>Score: <strong>{result.score}</strong></p>}
-      {result.correct !== undefined && <p>Correct: {result.correct}</p>}
-      {result.incorrect !== undefined && <p>Incorrect: {result.incorrect}</p>}
-      {result.unanswered !== undefined && <p>Unanswered: {result.unanswered}</p>}
-      {result.band !== undefined && <p>Band: {result.band}</p>}
-      <p>Completed. This is your saved result.</p>
+    return <div className="bu-reading-result"><Heading name="Practice result" text={data.title}/><Card className="bu-result-card"><h2>{data.title}</h2>
+      <p className="bu-result-status">Completed. This is your saved result.</p>
+      <div className="bu-result-metrics" aria-label="Saved result statistics">
+        {result.score !== undefined && <div className="bu-result-metric"><p>Score: <strong>{result.score}</strong></p></div>}
+        {result.correct !== undefined && <div className="bu-result-metric" data-kind="correct"><p>Correct: {result.correct}</p></div>}
+        {result.incorrect !== undefined && <div className="bu-result-metric" data-kind="incorrect"><p>Incorrect: {result.incorrect}</p></div>}
+        {result.unanswered !== undefined && <div className="bu-result-metric"><p>Unanswered: {result.unanswered}</p></div>}
+        {result.band !== undefined && <div className="bu-result-metric"><p>Band: {result.band}</p></div>}
+      </div>
       {draft && <p>Unsaved edits were not applied to this completed attempt.</p>}</Card>{feedback}
-      <Button variant="outline" onClick={() => { pendingDraft.current = false; close(); }}>Back to practice</Button>
-      <Link className="btn b4" to="/workspace/student/history">Learning History</Link></>;
+      <div className="bu-result-actions"><Button variant="outline" onClick={() => { pendingDraft.current = false; close(); }}>Back to practice</Button>
+      <Link className="btn b4" to="/workspace/student/history">Learning History</Link></div></div>;
   }
   const values = new Map(data.attempt.answers.map(a => [a.questionId, typeof a.value === 'string' ? a.value : '']));
   for (const a of draft?.answers.values() ?? []) if (typeof a.value === 'string') values.set(a.questionId, a.value);

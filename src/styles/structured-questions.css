@@ -18,3 +18,12 @@
 .exam-frame .exam-step-arrows button{border-radius:5px;min-width:34px;min-height:34px;font-size:20px;font-weight:700;padding:2px 6px;background:var(--exam-fg);color:var(--exam-paper);border:1px solid var(--exam-fg)}
 .exam-frame .exam-step-arrows button:disabled{background:var(--exam-soft);color:var(--exam-muted);border-color:var(--exam-line);opacity:1;cursor:not-allowed}
 @media(pointer:coarse){.exam-frame .exam-step-arrows button{min-width:44px;min-height:44px}}
+
+.sq-illustration{display:block;width:auto;max-width:100%;max-height:540px;object-fit:contain;margin:12px auto;background:#fff;border:1px solid #d1d5db;border-radius:6px}.sq-multi{display:grid;gap:8px}.sq-multi label{display:flex;align-items:center;gap:8px;min-height:36px}.sq-multi-marks{display:grid;gap:4px}
+
+/* BandUp UI v2 */
+
+.sq-multi>label{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:32px;margin:0;line-height:1.4}
+.sq-multi input[type=checkbox]{appearance:auto;flex:0 0 16px;width:16px!important;height:16px!important;min-width:16px!important;min-height:0!important;max-width:16px!important;margin:0!important;padding:0!important;accent-color:var(--exam-accent,#165136)}
+.sq-instructions.bu-rich-instruction{white-space:pre-wrap;overflow-wrap:anywhere}
+

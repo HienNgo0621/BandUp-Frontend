@@ -3,6 +3,7 @@ import type { PracticeSectionView } from '../services/domain/contracts';
 import { Button } from '../components/ui/Button';
 import '../styles/reading-room.css';
 import { StructuredQuestionGroup } from '../components/exam/StructuredQuestionGroup';
+import { safeHtml } from '../services/domain/questionAuthoring';
 import { ExamRoomFrame, ExamText } from '../components/exam/ExamRoomFrame';
 
 type Props = {
@@ -119,7 +120,7 @@ export function ReadingSplitPane({ sections, values, disabled, onChange, actions
         <div className="bu-reading-pane-heading"><span>QUESTIONS</span><span>{localQuestions.length} questions</span></div>
         <div className="bu-reading-pane-content">
           {section.groups.map(group => group.layout ? <StructuredQuestionGroup key={group.id} group={group} values={values} disabled={disabled} onChange={onChange} activeId={activeQuestion} onActive={setActiveQuestion} register={(id,node)=>{if(node)questionNodes.current.set(id,node);else questionNodes.current.delete(id);}} flagged={flags} onFlag={id=>setFlags(old=>{const next=new Set(old);if(next.has(id))next.delete(id);else next.add(id);return next;})}/> : <section key={group.id} className="bu-reading-question-group">
-            <h3>{group.type}</h3>{group.instruction&&<p className="exam-group-instruction">{group.instruction}</p>}{group.content&&<p className="exam-group-instruction">{group.content}</p>}
+            <h3>{group.type}</h3>{group.instructionHtml?<div className="exam-group-instruction bu-rich-instruction" dangerouslySetInnerHTML={{__html:safeHtml(group.instructionHtml)}}/>:group.instruction&&<p className="exam-group-instruction">{group.instruction}</p>}{group.content&&<p className="exam-group-instruction">{group.content}</p>}
             {group.questions.map(question => {
               const value = values.get(question.id) ?? '';
               return <fieldset key={question.id} tabIndex={-1} data-question-active={activeQuestion === question.id} className="bu-reading-question" disabled={disabled}
