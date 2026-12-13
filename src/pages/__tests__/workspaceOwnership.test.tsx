@@ -13,10 +13,12 @@ import { WorkspacePage } from '../WorkspacePages';
 
 const fixture = createRepositoryFixture();
 function renderWorkspace(path: string, user: User, harness = repositoryHarness(), factory = harness.createAccess) {
-  const tree = (current: User | null) => <AuthContext.Provider value={{ user: current, role: current?.role ?? 'guest', isAuthenticated: Boolean(current),
-    login: async () => ({ ok: false, reason: 'unavailable' }), logout: vi.fn() }}>
+  const tree = (current: User | null) => <AuthContext.Provider value={{
+    user: current, role: current?.role ?? 'guest', isAuthenticated: Boolean(current),
+    login: async () => ({ ok: false, reason: 'unavailable' }), logout: vi.fn()
+  }}>
     <RepositoryIntegrationProvider createAccess={factory}><ToastProvider><MemoryRouter initialEntries={[path]}>
-      <WorkspacePage role={current?.role ?? user.role}/>
+      <WorkspacePage role={current?.role ?? user.role} />
     </MemoryRouter></ToastProvider></RepositoryIntegrationProvider>
   </AuthContext.Provider>;
   const rendered = render(tree(user));
@@ -41,7 +43,7 @@ describe('Workspace ownership in actual selected consumers - Q03/Q04, BU-002/020
   });
   it('Teacher Home counts only its own grading records', async () => {
     renderWorkspace('/workspace/teacher', fixture.users[2]);
-    expect((await screen.findByText('grading records')).previousElementSibling).toHaveTextContent('1');
+    expect((await screen.findByText('Grading records')).nextElementSibling).toHaveTextContent(/^1$/);
   });
   it('Grading History does not render another teacher private feedback', async () => {
     renderWorkspace('/workspace/teacher/grading-history', fixture.users[2]);
@@ -67,8 +69,10 @@ describe('Scoped Student and Teacher state - rendered React, no live AppData pro
   it.each(['a', 'b'])('uses the same Teacher %s scope on Home and History', async (suffix) => {
     const user = fixture.users.find((u) => u.id === `fixture:teacher:${suffix}`)!;
     const home = renderWorkspace('/workspace/teacher', user);
-    expect((await screen.findByText('grading records')).previousElementSibling).toHaveTextContent('1');
-    expect(screen.getByText('Submission requests are unavailable.')).toBeInTheDocument();
+    expect((await screen.findByText('Grading records')).nextElementSibling).toHaveTextContent(/^1$/);
+    expect(screen.getByText('Submission requests are unavailable in the current repository. No queue or grading counts are simulated.')).toBeInTheDocument();
+    expect(screen.getByText(`Synthetic feedback from teacher ${suffix}.`)).toBeInTheDocument();
+    expect(screen.queryByText(`Synthetic feedback from teacher ${suffix === 'a' ? 'b' : 'a'}.`)).not.toBeInTheDocument();
     home.unmount(); renderWorkspace('/workspace/teacher/grading-history', user);
     expect(await screen.findByText(`Synthetic feedback from teacher ${suffix}.`)).toBeInTheDocument();
     expect(screen.queryByText(`Synthetic feedback from teacher ${suffix === 'a' ? 'b' : 'a'}.`)).not.toBeInTheDocument();
@@ -114,9 +118,15 @@ describe('Scoped Student and Teacher state - rendered React, no live AppData pro
     const h = repositoryHarness(); const release = deferred<void>(); const entered = deferred<void>(); let calls = 0;
     const factory: RepositoryAccessFactory = (resolve) => {
       const a = h.createAccess(resolve);
-      return { ...a, reads: { ...a.reads, grading: { ...a.reads.grading, mine: async () => {
-        const result = await a.reads.grading.mine(); if (++calls === 1) { entered.resolve(); await release.promise; } return result;
-      } } } };
+      return {
+        ...a, reads: {
+          ...a.reads, grading: {
+            ...a.reads.grading, mine: async () => {
+              const result = await a.reads.grading.mine(); if (++calls === 1) { entered.resolve(); await release.promise; } return result;
+            }
+          }
+        }
+      };
     };
     const view = renderWorkspace('/workspace/teacher/grading-history', fixture.users[2], h, factory); await entered.promise;
     view.switchUser(fixture.users[3]); expect(await screen.findByText('Synthetic feedback from teacher b.')).toBeInTheDocument();
@@ -131,8 +141,14 @@ describe('Request generation boundaries in actual Notes consumer - Q11/Q17', () 
     const h = repositoryHarness(); const gate = deferred<Result<Revisioned<OwnedNote[]>>>(); let calls = 0;
     const factory: RepositoryAccessFactory = (resolve) => {
       const access = h.createAccess(resolve);
-      return { ...access, reads: { ...access.reads, learning: { ...access.reads.learning,
-        notes: () => ++calls === 1 ? gate.promise : access.reads.learning.notes() } } };
+      return {
+        ...access, reads: {
+          ...access.reads, learning: {
+            ...access.reads.learning,
+            notes: () => ++calls === 1 ? gate.promise : access.reads.learning.notes()
+          }
+        }
+      };
     };
     renderWorkspace('/workspace/student/notes', fixture.users[0], h, factory);
     expect(screen.getByRole('status')).toHaveTextContent('Loading');
@@ -145,9 +161,15 @@ describe('Request generation boundaries in actual Notes consumer - Q11/Q17', () 
     const h = repositoryHarness(); const release = deferred<void>(); const entered = deferred<void>(); let calls = 0;
     const factory: RepositoryAccessFactory = (resolve) => {
       const a = h.createAccess(resolve);
-      return { ...a, reads: { ...a.reads, learning: { ...a.reads.learning, notes: async () => {
-        const response = await a.reads.learning.notes(); if (++calls === 1) { entered.resolve(); await release.promise; } return response;
-      } } } };
+      return {
+        ...a, reads: {
+          ...a.reads, learning: {
+            ...a.reads.learning, notes: async () => {
+              const response = await a.reads.learning.notes(); if (++calls === 1) { entered.resolve(); await release.promise; } return response;
+            }
+          }
+        }
+      };
     };
     renderWorkspace('/workspace/student/notes', fixture.users[0], h, factory); await entered.promise;
     const updated = h.persisted(); updated.revision++; updated.notes[0].heading = 'Newer authorized note';
@@ -159,9 +181,15 @@ describe('Request generation boundaries in actual Notes consumer - Q11/Q17', () 
     const h = repositoryHarness(); const release = deferred<void>(); const entered = deferred<void>(); let calls = 0;
     const factory: RepositoryAccessFactory = (resolve) => {
       const a = h.createAccess(resolve);
-      return { ...a, reads: { ...a.reads, learning: { ...a.reads.learning, notes: async () => {
-        const response = await a.reads.learning.notes(); if (++calls === 1) { entered.resolve(); await release.promise; } return response;
-      } } } };
+      return {
+        ...a, reads: {
+          ...a.reads, learning: {
+            ...a.reads.learning, notes: async () => {
+              const response = await a.reads.learning.notes(); if (++calls === 1) { entered.resolve(); await release.promise; } return response;
+            }
+          }
+        }
+      };
     };
     const view = renderWorkspace('/workspace/student/notes', fixture.users[0], h, factory); await entered.promise;
     view.switchUser(fixture.users[1]); expect(await screen.findByText('Learning note B')).toBeInTheDocument();
@@ -211,9 +239,15 @@ describe('Study Plan rendered mutation lifecycle - same-read revision and no fal
     const h = repositoryHarness(); const committed = deferred<void>(); const release = deferred<void>(); let writes = 0;
     const factory: RepositoryAccessFactory = (resolve) => {
       const a = h.createAccess(resolve);
-      return { ...a, repositories: { ...a.repositories, learning: { ...a.repositories.learning, setTaskDone: async (...args) => {
-        writes++; const result = await a.repositories.learning.setTaskDone(...args); committed.resolve(); await release.promise; return result;
-      } } } };
+      return {
+        ...a, repositories: {
+          ...a.repositories, learning: {
+            ...a.repositories.learning, setTaskDone: async (...args) => {
+              writes++; const result = await a.repositories.learning.setTaskDone(...args); committed.resolve(); await release.promise; return result;
+            }
+          }
+        }
+      };
     };
     const view = renderWorkspace('/workspace/student/study-plan', fixture.users[0], h, factory);
     const box = await screen.findByRole('checkbox');
@@ -229,13 +263,23 @@ describe('Study Plan rendered mutation lifecycle - same-read revision and no fal
     const readingNewer = deferred<void>(); const releaseRead = deferred<void>();
     const factory: RepositoryAccessFactory = (resolve) => {
       const a = h.createAccess(resolve);
-      return { ...a, reads: { ...a.reads, learning: { ...a.reads.learning, plan: async () => {
-        const r = await a.reads.learning.plan();
-        if (delayRefresh && r.ok && r.value.revision === 2) { readingNewer.resolve(); await releaseRead.promise; }
-        return r;
-      } } }, repositories: { ...a.repositories, learning: { ...a.repositories.learning, setTaskDone: async (...args) => {
-        const r = await a.repositories.learning.setTaskDone(...args); committed.resolve(); await releaseCommit.promise; return r;
-      } } } };
+      return {
+        ...a, reads: {
+          ...a.reads, learning: {
+            ...a.reads.learning, plan: async () => {
+              const r = await a.reads.learning.plan();
+              if (delayRefresh && r.ok && r.value.revision === 2) { readingNewer.resolve(); await releaseRead.promise; }
+              return r;
+            }
+          }
+        }, repositories: {
+          ...a.repositories, learning: {
+            ...a.repositories.learning, setTaskDone: async (...args) => {
+              const r = await a.repositories.learning.setTaskDone(...args); committed.resolve(); await releaseCommit.promise; return r;
+            }
+          }
+        }
+      };
     };
     renderWorkspace('/workspace/student/study-plan', fixture.users[0], h, factory);
     const box = await screen.findByRole('checkbox');
@@ -253,9 +297,15 @@ describe('Study Plan rendered mutation lifecycle - same-read revision and no fal
     const h = repositoryHarness(); const started = deferred<void>(); const release = deferred<void>();
     const factory: RepositoryAccessFactory = (resolve) => {
       const a = h.createAccess(resolve);
-      return { ...a, repositories: { ...a.repositories, learning: { ...a.repositories.learning, setTaskDone: async (...args) => {
-        started.resolve(); await release.promise; return a.repositories.learning.setTaskDone(...args);
-      } } } };
+      return {
+        ...a, repositories: {
+          ...a.repositories, learning: {
+            ...a.repositories.learning, setTaskDone: async (...args) => {
+              started.resolve(); await release.promise; return a.repositories.learning.setTaskDone(...args);
+            }
+          }
+        }
+      };
     };
     const { default: userEvent } = await import('@testing-library/user-event'); const keyboard = userEvent.setup();
     renderWorkspace('/workspace/student/study-plan', fixture.users[0], h, factory);

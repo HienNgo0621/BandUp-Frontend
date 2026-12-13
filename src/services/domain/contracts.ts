@@ -1,3 +1,4 @@
+import type {LearningTargets} from './learningTargets';
 import type { AppRole, Skill } from '../../types/common';
 import type { User, UserProfile } from '../../types/user';
 import type { LearningHistory, LearningNote, StudyTask } from '../../types/learning';
@@ -43,8 +44,9 @@ export type OwnedApplication = VolunteerApplication & OwnedRecord;
 export type AccountView = Omit<User, 'profile'> & { profile?: Pick<UserProfile, 'shortName' | 'label' | 'joinedAt' | 'avatarDataUrl'> };
 // Display metadata only: never include question prompts or answer keys.
 export interface ReadingFilterMetadata { questionTypes?: string[]; passages?: string[] }
-export interface ReadingCatalogItem extends ReadingFilterMetadata { id: string; title: string; source?: string; questionCount?: number }
-export type ContentSummary = Omit<QuestionBankSet, 'sections' | 'authoring' | 'mockDefinition'> & ReadingFilterMetadata & { readingReady?: boolean; authoringAvailable?: boolean; mockDraft?: MockTestDraft };
+export interface ReadingCatalogItem extends ReadingFilterMetadata { id: string; title: string; coverRef?:string; skill?:import('../../types/common').Skill|'Mock Test'; source?: string; questionCount?: number }
+import type { LifecycleRequest, LifecycleOutcome } from '../repositories/testLifecycle';
+export type ContentSummary = Omit<QuestionBankSet, 'sections' | 'authoring' | 'mockDefinition'> & ReadingFilterMetadata & { coverRef?:string; readingReady?: boolean; authoringAvailable?: boolean; mockDraft?: MockTestDraft; attemptCount?:number; mockReferences?:number };
 
 // An adapter resolves/revalidates the session itself on EVERY call. Caller-supplied
 // ownerId/role is never authorization. Client mocks are not a security boundary.
@@ -59,6 +61,8 @@ export interface UserRepository {
   setStatus(userId: string, status: 'active' | 'blocked', options: WriteOptions): WriteResult<AccountView>;
 }
 export interface LearningRepository {
+  targets?():Promise<Result<LearningTargets>>;
+  saveTargets?(input:LearningTargets,options:WriteOptions):WriteResult<LearningTargets>;
   notes(): Promise<Result<OwnedNote[]>>;
   plan(): Promise<Result<Record<string, OwnedStudyTask[]>>>;
   history(): Promise<Result<OwnedHistory[]>>;
@@ -69,9 +73,11 @@ export type PracticeQuestionView = Pick<PracticeQuestion, 'id' | 'number' | 'pro
 export type PracticeSectionView = Omit<PracticeSection, 'groups'> & { groups: (Omit<QuestionGroup, 'questions'> & { questions: PracticeQuestionView[] })[] };
 export interface PracticeCatalogView {
   sets: (ReadingCatalogItem & { questionCount: number })[];
-  attempts: { id: string; questionSetId: string; title: string; status: 'in_progress' | 'completed'; score?: number }[];
+  attempts: { id: string; questionSetId: string; title: string; skill?:'Reading'|'Listening'; status: 'in_progress' | 'completed'; score?: number; total?:number; durationSeconds?:number; startedAt?:number; partLabel?:string }[];
 }
-export interface PracticeSessionView { title: string; attempt: OwnedAttempt; sections: PracticeSectionView[] }
+export interface ReadingReviewMark { id:string; number:number; prompt:string; options:string[]; answer:string; accepted:string[]; explanation:string; status:'correct'|'incorrect'|'unanswered' }
+export interface ReadingReview { title:string; origin:'captured'|'legacy-verified'; sections:{id:string;title:string;content:string;contentHtml?:string;audioRef?:string;audioStart?:number;audioEnd?:number;transcript?:string;instructions:string;groups:{id:string;type:string;instruction:string;instructionHtml:string;content:string;imageRef?:string;layout?:import('../../types/practice').QuestionLayout;choiceBank:string[];questions:ReadingReviewMark[]}[]}[] }
+export interface PracticeSessionView { title: string; attempt: OwnedAttempt; sections: PracticeSectionView[]; review?: ReadingReview; gradeHistory?:{at:number;reason:string;score?:number}[] }
 export interface AttemptRepository {
   catalog(): Promise<Result<PracticeCatalogView>>;
   session(attemptId: string): Promise<Result<PracticeSessionView>>;
@@ -82,8 +88,13 @@ export interface AttemptRepository {
   // finalized result. The adapter, not the caller, calculates authoritative scores.
   submit(attemptId: string, options: WriteOptions): WriteResult<OwnedAttempt>;
 }
-export interface ContentRepository { published(): Promise<Result<ContentSummary[]>>; managed?(): Promise<Result<ContentSummary[]>>; getAuthoring?(id: string): Promise<Result<AuthorTest>>; saveAuthoring?(test: AuthorTest, publish: boolean, options: WriteOptions): WriteResult<AuthorTest>; saveMockDraft?(draft: MockTestDraft, options: WriteOptions): WriteResult<MockTestDraft> }
+export interface ContentRepository { lifecycle?(request:LifecycleRequest,options:WriteOptions):WriteResult<LifecycleOutcome>; published(): Promise<Result<ContentSummary[]>>; managed?(): Promise<Result<ContentSummary[]>>; getAuthoring?(id: string): Promise<Result<AuthorTest>>; saveAuthoring?(test: AuthorTest, publish: boolean, options: WriteOptions): WriteResult<AuthorTest>; saveMockDraft?(draft: MockTestDraft, options: WriteOptions): WriteResult<MockTestDraft> }
+export interface ForumCreateInput {title:string;body:string;skill:'Writing'|'Speaking';tags:string[];visibility:SubmissionVisibility}
+export interface ForumCommentView {id:string;authorName:string;body:string;parentId?:string|null;createdAt?:number}
 export interface ForumRepository {
+  comments?(postId:string):Promise<Result<ForumCommentView[]>>;
+  addComment?(postId:string,input:{body:string;parentId?:string|null},options:WriteOptions):WriteResult<ForumCommentView>;
+  create?(input:ForumCreateInput, options:WriteOptions):WriteResult<OwnedForumPost>;
   list(): Promise<Result<OwnedForumPost[]>>;
   get(postId: string): Promise<Result<OwnedForumPost>>;
   // Post and linked submission visibility must change in one commit.

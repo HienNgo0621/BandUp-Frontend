@@ -2,10 +2,10 @@ import { isRecord } from '../storage/localStorageService';
 import type { JsonValue, Skill } from '../../types/common';
 import type { User, UserProfile } from '../../types/user';
 import type { PracticeQuestion, PracticeSection, QuestionGroup } from '../../types/practice';
-import type { QuestionBankSet } from '../../types/question-bank';
+import type { QuestionBankSet, TestLifecycle } from '../../types/question-bank';
 import { isAuthoringRecord } from './questionAuthoring';
 import { isMockTestDefinition } from './mockTestDraft';
-import type { ExamAnswer, ExamResult, ExamSession } from '../../types/exam';
+import type { ExamAnswer, ExamResult, ExamSession, ReadingReviewSnapshot, GradeRevision } from '../../types/exam';
 import type { LearningHistory, LearningNote, StudyTask } from '../../types/learning';
 import type { ForumComment, ForumPost, ForumReport, ForumTopic } from '../../types/forum';
 import type { Submission } from '../../types/submission';
@@ -50,7 +50,7 @@ const question = shape<PracticeQuestion>({ id, number, prompt: text, options: op
 const group = shape<QuestionGroup>({ id, type: oneOf('Multiple Choice', 'True / False / Not Given', 'Yes / No / Not Given',
   'Form Completion', 'Note Completion', 'Sentence Completion', 'Matching Information', 'Matching Headings', 'Short Answer', 'Other', 'Matching Features', 'Matching Sentence Endings', 'Summary Completion', 'Table Completion', 'Flow-chart Completion', 'Diagram Label Completion', 'Plan Labelling', 'Map Labelling', 'Diagram Labelling', 'Image Label Matching'),
   startQuestionNumber: number, questions: array(question), instruction: optional(text), instructionHtml: optional((v): v is string => typeof v==='string' && v.length<=10000), content: optional(text), layout: optional(oneOf('matrix', 'match', 'inline', 'bank', 'flow', 'flow-bank', 'table', 'multi')), choiceBank: optional(strings), imageRef: optional((v): v is string => typeof v==='string'&&/^bandup-media:[\w-]{1,100}$/.test(v)) });
-const section = shape<PracticeSection>({ id, title: text, instructions: optional(text), content: optional(text), groups: array(group) });
+const section = shape<PracticeSection>({ id, title: text, instructions: optional(text), content: optional(text), contentHtml:optional(text),audioRef:optional(text),audioStart:optional(number),audioEnd:optional(number),transcript:optional(text), groups: array(group) });
 const sections = array(section);
 const reference = shape<NonNullable<LearningNote['reference']>>({ kind: text, title: text, token: optional(text), question: optional(number) });
 const rubricScores = array(number);
@@ -68,7 +68,7 @@ export const guards = {
     meaning: text, example: optional(text), source: optional(text), dateLabel: optional(text), reference: optional(reference) }),
   task: shape<Omit<StudyTask, 'id'> & { id: string }>({ id, title: text, skill: oneOf('Reading', 'Listening', 'Writing', 'Speaking', 'Notes', 'Other'),
     minutes: (v): v is number => number(v) && v >= 0, done: bool }),
-  questionBank: shape<QuestionBankSet>({ id, title: text, skill: practiceSkill, status: oneOf('Published', 'Draft', 'Archived', 'unknown'),
+  questionBank: shape<QuestionBankSet>({ id, title: text, skill: practiceSkill, status: oneOf('Published', 'Draft', 'Archived', 'Deleted', 'unknown'), lifecycle: optional(shape<TestLifecycle>({familyId:id,version:(v):v is number=>number(v)&&Number.isSafeInteger(v)&&v>=1,parentId:text,tags:strings,events:array(shape<TestLifecycle['events'][number]>({actorId:id,at:number,action:text,reason:text})),deletedFrom:optional(oneOf('Published','Draft','Archived','Deleted','unknown'))})),
     source: optional(text), questionCount: optional(number), durationMinutes: optional(number), sections: optional(sections), authoring: optional(isAuthoringRecord), mockDefinition: optional(isMockTestDefinition), ...timestamps }),
   submissions: shape<Submission>({ id, studentId: id, title: text, skill, createdAt: number,
     status: oneOf('queued', 'accepted', 'in_review', 'posted', 'graded', 'draft', 'published', 'hidden', 'deleted', 'unknown'),
@@ -83,10 +83,10 @@ export const guards = {
   applications: shape<VolunteerApplication>({ id, first: text, last: text, email: text, qualification: text,
     status: oneOf('pending', 'approved', 'rejected', 'unknown'), submittedAt: number, decisionReason: optional(text),
     decidedBy: optional(nullable(id)), decidedAt: optional(nullable(number)), evidence: optional(text), createdAt: optional(number), updatedAt: optional(number) }),
-  attempts: shape<ExamSession>({ id, userId: id, questionSetId: id, skill: practiceSkill,
+  attempts: shape<ExamSession>({ id, userId: id, questionSetId: id, partId:optional(id), skill: practiceSkill,
     status: oneOf('in_progress', 'submitted', 'completed', 'abandoned'), stage: oneOf('Reading', 'Listening', 'Writing', 'Speaking', 'Completed'),
     startedAt: number, submittedAt: optional(number), remainingSeconds: optional(number), flaggedQuestionIds: strings,
-    answers: array(answer), result: optional(result), ...timestamps }),
+    answers: array(answer), result: optional(result), readingReviewSnapshot: optional(shape<ReadingReviewSnapshot>({title:text,sections,origin:optional(oneOf('legacy-verified'))})), gradeHistory:optional(array(shape<GradeRevision>({actorId:id,at:number,reason:text,result,snapshot:shape<ReadingReviewSnapshot>({title:text,sections,origin:optional(oneOf('legacy-verified'))})}))), ...timestamps }),
   notifications: shape<AppNotification>({ id, recipientId: id, content: text, createdAt: number, readBy: strings,
     relatedRoute: optional(text), relatedEntityId: optional(text), updatedAt: optional(number) }),
   registrations: shape<Registration>({ id, first: text, last: text, email: text,
@@ -101,7 +101,7 @@ export const guards = {
 };
 export const nestedFields: Record<string, Record<string, Guard<unknown>>> = {
   users: { profile: optional(profile) }, questionBank: { sections: optional(sections) }, notes: { reference: optional(reference) },
-  grading: { rubricScores: optional(rubricScores) }, attempts: { answers: array(answer), result: optional(result), flaggedQuestionIds: strings },
+  grading: { rubricScores: optional(rubricScores) }, attempts: { answers: array(answer), result: optional(result), flaggedQuestionIds: strings, readingReviewSnapshot: optional(shape<ReadingReviewSnapshot>({title:text,sections,origin:optional(oneOf('legacy-verified'))})), gradeHistory:optional(array(shape<GradeRevision>({actorId:id,at:number,reason:text,result,snapshot:shape<ReadingReviewSnapshot>({title:text,sections,origin:optional(oneOf('legacy-verified'))})}))) },
 };
 // ISO calendar day keys match the existing v10 plan and seed date contract.
 export function isStudyDay(key: string): boolean {

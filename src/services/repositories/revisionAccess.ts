@@ -1,3 +1,5 @@
+import type {LearningTargets} from '../domain/learningTargets';
+import type {ForumCommentView} from '../domain/contracts';
 import { failure, type DomainRepositories, type Principal, type Result, type ContentSummary } from '../domain/contracts';
 import type { AuthorTest } from '../domain/questionAuthoring';
 import { inspectSnapshot, serializeSnapshot } from '../storage/snapshotCodec';
@@ -14,10 +16,10 @@ export interface WorkspaceReads {
   attempts: RevisionedMethods<Pick<DomainRepositories['attempts'], 'get' | 'catalog' | 'session'>>;
   users: RevisionedMethods<Pick<DomainRepositories['users'], 'me' | 'managed'>>;
   applications: RevisionedMethods<Pick<DomainRepositories['applications'], 'pendingReview'>>;
-  learning: RevisionedMethods<Pick<DomainRepositories['learning'], 'notes' | 'plan' | 'history'>>;
+  learning: RevisionedMethods<Pick<DomainRepositories['learning'], 'notes' | 'plan' | 'history'>> & {targets?:()=>Promise<Result<Revisioned<LearningTargets>>>};
   grading: RevisionedMethods<DomainRepositories['grading']>;
   notifications: RevisionedMethods<Pick<DomainRepositories['notifications'], 'mine'>>;
-  forum: RevisionedMethods<Pick<DomainRepositories['forum'], 'list'>>;
+  forum: RevisionedMethods<Pick<DomainRepositories['forum'], 'list'>> & {comments?:(id:string)=>Promise<Result<Revisioned<ForumCommentView[]>>>};
 }
 export interface RepositoryAccess { repositories: DomainRepositories; reads: WorkspaceReads; practiceEnabled?: boolean; runtimeEnabled?: boolean }
 export type RepositoryAccessFactory = (resolvePrincipal: () => Principal | null) => RepositoryAccess;
@@ -58,11 +60,11 @@ export function createMockRepositoryAccess(options: MockRepositoryOptions): Repo
         catalog: () => versioned((r) => r.attempts.catalog()), session: (id) => versioned((r) => r.attempts.session(id)) },
       users: { me: () => versioned((r) => r.users.me()), managed: () => versioned((r) => r.users.managed()) },
       applications: { pendingReview: () => versioned((r) => r.applications.pendingReview()) },
-      learning: { notes: () => versioned((r) => r.learning.notes()), plan: () => versioned((r) => r.learning.plan()),
+      learning: { targets:()=>versioned<LearningTargets>(r=>r.learning.targets?.()??Promise.resolve(failure('unsupported','Learning targets unavailable.'))), notes: () => versioned((r) => r.learning.notes()), plan: () => versioned((r) => r.learning.plan()),
         history: () => versioned((r) => r.learning.history()) },
       grading: { mine: () => versioned((r) => r.grading.mine()), forSubmission: (id) => versioned((r) => r.grading.forSubmission(id)) },
       notifications: { mine: () => versioned((r) => r.notifications.mine()) },
-      forum: { list: () => versioned((r) => r.forum.list()) },
+      forum: { list: () => versioned((r) => r.forum.list()), comments:id=>versioned<ForumCommentView[]>(r=>r.forum.comments?.(id)??Promise.resolve(failure('unsupported','Comments unavailable.'))) },
     },
   };
 }

@@ -35,7 +35,7 @@ function useStartAction(skill: PracticeSkill | 'Mock Test') {
 
 export function PracticeLibraryPage({ skill }: { skill: PracticeSkill }) {
   const access=useOptionalRepositoryAccess();
-  return access?.runtimeEnabled && skill==='Reading' ? <RepositoryReadingLibrary/> : <LegacyPracticeLibrary key={skill} skill={skill}/>;
+  return access?.runtimeEnabled && (skill==='Reading'||skill==='Listening') ? <RepositoryReadingLibrary key={skill} skill={skill}/> : <LegacyPracticeLibrary key={skill} skill={skill}/>;
 }
 function LegacyPracticeLibrary({ skill }: { skill: PracticeSkill }) {
   const [filter, setFilter] = useState<PracticeFilterState>({ search: '', group: 'All', checked: {} });

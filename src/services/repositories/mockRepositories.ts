@@ -1,3 +1,6 @@
+import {parseTargets} from '../domain/learningTargets';
+import {isObjectiveSkill,estimatedListeningBand} from '../domain/objectivePractice';
+import {getLocalMedia as getCoverMedia,mediaKind as coverMediaKind} from '../domain/questionMedia';
 import { failure, type Commit, type DomainError, type DomainErrorCode, type DomainRepositories, type Principal, type Result, type WriteOptions } from '../domain/contracts';
 import type { DomainSnapshot } from '../domain/schema';
 import { isAuthorTest,validateTest,toQuestionBank,type AuthorAudit,type AuthorTest } from '../domain/questionAuthoring';
@@ -11,14 +14,16 @@ import { inspectSnapshot, serializeSnapshot } from '../storage/snapshotCodec';
 import type { SnapshotPersistence } from '../storage/snapshotPersistence';
 import { isRecord } from '../storage/localStorageService';
 import { mergeAnswers, objectiveQuestions, resultHistoryId, scoreObjective } from './attemptWorkflow';
+import { applyLifecycle, captureContent, lifecycleOf, mockReferenceCount, publishLifecycle } from './testLifecycle';
+import {resolveActivity,partPracticeOptions,estimatedAcademicBand} from '../domain/partPractice';
 import { readingCatalog, readingFilterMetadata, readingSections, readingSession } from './practiceSession';
 import { isAvatarDataUrl } from '../domain/avatar';
 import { accountView, ownAccountView, applicationView, attemptView, contentSummary, gradeView, historyView, noteView, notificationView, postView, taskView } from './projections';
 
 export type MockOperation = 'users.me' | 'users.managed' | 'users.updateProfile' | 'users.setStatus' |
-  'learning.notes' | 'learning.plan' | 'learning.history' | 'learning.setTaskDone' |
-  'attempts.get' | 'attempts.catalog' | 'attempts.session' | 'attempts.start' | 'attempts.saveAnswers' | 'attempts.submit' | 'content.published' | 'content.managed' | 'content.getAuthoring' | 'content.saveAuthoring' | 'content.saveMockDraft' |
-  'forum.list' | 'forum.get' | 'forum.setVisibility' | 'grading.mine' | 'grading.forSubmission' |
+  'learning.notes' | 'learning.plan' | 'learning.history' | 'learning.setTaskDone' | 'learning.targets' | 'learning.saveTargets' |
+  'attempts.get' | 'attempts.catalog' | 'attempts.session' | 'attempts.start' | 'attempts.saveAnswers' | 'attempts.submit' | 'content.published' | 'content.managed' | 'content.getAuthoring' | 'content.saveAuthoring' | 'content.saveMockDraft' | 'content.lifecycle' |
+  'forum.list' | 'forum.get' | 'forum.comments' | 'forum.addComment' | 'forum.create' | 'forum.setVisibility' | 'grading.mine' | 'grading.forSubmission' |
   'notifications.mine' | 'notifications.markRead' | 'notifications.markAllRead' | 'applications.pendingReview' | 'applications.decide';
 export interface MockRepositoryOptions {
   storage: Pick<SnapshotPersistence, 'read' | 'compareAndSwap' | 'subscribe'>;
@@ -158,6 +163,8 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
       },
     },
     learning: {
+      targets:()=>read('learning.targets',['student'],({snapshot,principal:p})=>{const actor=snapshot.users.find(u=>u.id===p?.userId);return actor?ok(parseTargets(actor.profile?.details?.bandupLearningTargets)??{bands:{},examDate:''}):missing();}),
+      saveTargets:async(input,write)=>{const context=await load('learning.saveTargets',['student']);if(!context.ok)return context;const value=parseTargets(input);if(!value)return invalid();const actor=context.value.snapshot.users.find(u=>u.id===context.value.principal?.userId);if(!actor||actor.status!=='active')return denied();actor.profile={...actor.profile,details:{...actor.profile?.details,bandupLearningTargets:{bands:{...value.bands},examDate:value.examDate}}};return save(context.value,write,value,true,JSON.stringify(['learning.targets',value]));},
       notes: () => read('learning.notes', ['student'], ({ snapshot, principal: p }) => ok(snapshot.notes.filter((n) => n.ownerId === p?.userId).map(noteView))),
       plan: () => read('learning.plan', ['student'], ({ snapshot, principal: p }) => ok(Object.fromEntries(Object.entries(snapshot.studyPlan).flatMap(([day, tasks]) => {
         const owned = tasks.filter((t) => t.ownerId === p?.userId).map(taskView); return owned.length ? [[day, owned]] : [];
@@ -182,28 +189,35 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
       start: async (setId, write) => {
         if (!options.enableAttemptWorkflows) return unsupported('attempts.start', ['student']);
         const context = await load('attempts.start', ['student']); if (!context.ok) return context;
-        if (!id(setId)) return invalid();
+        const target=typeof setId==='string'?resolveActivity(setId):undefined;if(!target||!id(target.testId)||(target.partId!==undefined&&!id(target.partId)))return invalid();
         const { snapshot, principal: p } = context.value;
         const revision = writeOptions(write, snapshot); if (!revision.ok) return revision;
-        const set = snapshot.questionBank.find(q => q.id === setId); if (!set) return missing();
+        const set = snapshot.questionBank.find(q => q.id === target.testId); if (!set) return missing();
+        const part=target.partId?partPracticeOptions(set).find(x=>x.partId===target.partId):undefined;
+        if(target.partId&&!part)return failure('not-ready','This individual Part is unavailable.');
+        if(!isObjectiveSkill(set.skill))return notSupported();
+        const skill=set.skill;
         const content = readingSections(set); if (!content.ok) return content;
-        const intent = JSON.stringify(['reading-start', setId]);
+        const intent = JSON.stringify([skill.toLowerCase()+'-start', setId]);
         const attemptId = 'practice:' + revision.value.operationId;
         const existingId = snapshot.attempts.find(a => a.id === attemptId);
         if (existingId) {
-          if (existingId.ownerId !== p!.userId || existingId.questionSetId !== setId || existingId.skill !== 'Reading' ||
+          if (existingId.ownerId !== p!.userId || existingId.questionSetId !== target.testId || existingId.partId!==target.partId || existingId.skill !== skill ||
               !readingSession(snapshot, existingId).ok) return changed();
           return save(context.value, revision.value, attemptView(existingId), false, intent);
         }
-        const open = snapshot.attempts.filter(a => a.ownerId === p!.userId && a.questionSetId === setId && a.status === 'in_progress' && a.remainingSeconds === undefined);
+        const open = snapshot.attempts.filter(a => a.ownerId === p!.userId && a.questionSetId === target.testId && a.partId===target.partId && a.status === 'in_progress' && a.remainingSeconds === undefined);
         if (open.length > 1) return failure('conflict', 'More than one saved activity exists. Select the attempt you want to resume.');
         if (open.length === 1) {
           if (!readingSession(snapshot, open[0]).ok) return notSupported();
           return save(context.value, revision.value, attemptView(open[0]), false, intent);
         }
+        const captured=captureContent(set);if(!captured)return failure('not-ready','Practice content is unavailable.');
+        const selectedSections=target.partId?captured.sections.filter(s=>s.id===target.partId):captured.sections;
+        if(!selectedSections.length||(target.partId&&selectedSections.length!==1))return failure('not-ready','The selected Part is unavailable.');
         const now = Date.now();
-        const attempt = { id: attemptId, ownerId: p!.userId, userId: p!.userId, questionSetId: setId, skill: 'Reading' as const,
-          status: 'in_progress' as const, stage: 'Reading' as const, startedAt: now, createdAt: now, updatedAt: now, answers: [], flaggedQuestionIds: [] };
+        const attempt = { id: attemptId, ownerId: p!.userId, userId: p!.userId, questionSetId: target.testId, ...(target.partId?{partId:target.partId}:{}), skill,
+          status: 'in_progress' as const, stage: skill, startedAt: now, createdAt: now, updatedAt: now, answers: [], flaggedQuestionIds: [], readingReviewSnapshot:{title:part?.title??captured.title,sections:selectedSections} };
         snapshot.attempts.push(attempt);
         return save(context.value, revision.value, attemptView(attempt), true, intent);
       },
@@ -257,17 +271,35 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
         const revision = writeOptions(write, snapshot); if (!revision.ok) return revision;
         const questions = objectiveQuestions(snapshot, attempt); if (!questions.ok) return questions;
         const result = scoreObjective(questions.value, attempt.answers); if (!result.ok) return result;
+        if(attempt.skill==='Reading'&&!attempt.partId&&questions.value.length===40&&typeof result.value.correct==='number')result.value.band=estimatedAcademicBand(result.value.correct);
+        if(attempt.skill==='Listening'&&!attempt.partId&&questions.value.length===40&&typeof result.value.correct==='number')result.value.band=estimatedListeningBand(result.value.correct);
         const content = snapshot.questionBank.find((q) => q.id === attempt.questionSetId)!;
         const submittedAt = Math.max(Date.now(), attempt.startedAt, attempt.updatedAt ?? 0);
         const finalized = { ...attempt, status: 'completed' as const, stage: 'Completed' as const,
-          submittedAt, updatedAt: submittedAt, result: result.value };
+          submittedAt, updatedAt: submittedAt, result: result.value,
+          ...((attempt.skill==='Reading'||attempt.skill==='Listening') && content.sections ? {readingReviewSnapshot:attempt.readingReviewSnapshot??captureContent(content)!} : {}) };
         snapshot.attempts[index] = finalized;
         snapshot.practiceHistory.unshift({ id: historyId, ownerId: attempt.ownerId, userId: attempt.userId,
-          title: content.title, skill: attempt.skill, timestamp: submittedAt, score: result.value.score });
+          title: finalized.readingReviewSnapshot?.title??content.title, skill: attempt.skill, timestamp: submittedAt, score: result.value.score });
         return save(context.value, revision.value, attemptView(finalized), true, intent);
       },
     },
-    content: { managed: () => read('content.managed', ['admin'], ({ snapshot }) => ok(snapshot.questionBank.map(q => ({ ...contentSummary(q), ...(q.authoring ? { authoringAvailable: true } : {}), ...(q.status === 'Draft' && q.skill === 'Mock Test' && q.mockDefinition ? { mockDraft: {id:q.id,title:q.title,components:q.mockDefinition.components} } : {}), ...(q.skill === 'Reading' ? { readingReady: readingSections(q).ok } : {}) })))),
+    content: { managed: () => read('content.managed', ['admin'], ({ snapshot }) => ok(snapshot.questionBank.map(q => ({ ...contentSummary(q), lifecycle:lifecycleOf(q), attemptCount:snapshot.attempts.filter(a=>a.questionSetId===q.id).length, mockReferences:mockReferenceCount(snapshot,q.id), ...(q.authoring ? { authoringAvailable: true } : {}), ...(q.status === 'Draft' && q.skill === 'Mock Test' && q.mockDefinition ? { mockDraft: {id:q.id,title:q.title,components:q.mockDefinition.components} } : {}), ...(isObjectiveSkill(q.skill) ? { readingReady: readingSections(q).ok } : {}) })))),
+      lifecycle: async (input,write) => {
+        const context=await load('content.lifecycle',['admin']);if(!context.ok)return context;
+        if(!options.enableMutationWorkflows)return notSupported();
+        const actor=context.value.principal;
+        if(!actor||context.value.snapshot.users.find(u=>u.id===actor.userId)?.status!=='active')return denied();
+        const checked=writeOptions(write,context.value.snapshot);if(!checked.ok)return checked;
+        const encoded=serializeSnapshot(input);if(!encoded.ok)return invalid();
+        const request=JSON.parse(encoded.value);
+        if(request?.kind==='minor'&&request.test?.coverRef&&request.test.coverRef!==context.value.snapshot.questionBank.find(q=>q.id===request.id)?.authoring?.test.coverRef){
+          try{const asset=await getCoverMedia(request.test.coverRef);if(!asset||coverMediaKind(asset.mime)!=='image')return failure('validation','Cover image is missing or invalid.');}catch{return failure('validation','Cover image could not be verified.');}
+        }
+        const outcome=applyLifecycle(context.value.snapshot,request,actor.userId,Date.now(),()=>crypto.randomUUID());
+        if(!outcome.ok)return outcome;
+        return save(context.value,write,outcome.value,true,JSON.stringify(['test-lifecycle',JSON.parse(encoded.value)]));
+      },
       saveMockDraft: async (input, write) => {
         const context = await load('content.saveMockDraft', ['admin']); if (!context.ok) return context;
         if (!options.enableMutationWorkflows) return notSupported();
@@ -306,6 +338,7 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
         const previous = snapshot.questionBank.find(q => q.id === parsed.id);
         if (previous && (previous.status !== 'Draft' || !previous.authoring || snapshot.attempts.some(a => a.questionSetId === previous.id)))
           return failure('invalid-state', 'Published, referenced and legacy sets cannot be edited. Create a new test instead.');
+        if(previous?.lifecycle?.parentId&&previous.authoring?.test.skill!==parsed.skill)return failure('validation','A new version must retain the original skill.');
         if (publish) {
           try { const issue = await validateMediaForPublish(parsed); if (issue) return failure('validation', issue); }
           catch { return failure('storage-unavailable', 'Media could not be verified.'); }
@@ -317,17 +350,22 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
         const event: AuthorAudit = { actorId: actor.userId, at: now, action: publish?'publish':previous?'update':'create' };
         const events: AuthorAudit[] = !previous && publish ? [{actorId: actor.userId, at: now, action: 'create'},event] : [event];
         const row = toQuestionBank(test,[...audit,...events],previous?.createdAt??now,now);
+        const lifecycle=publishLifecycle(snapshot,previous,row,actor.userId,now);if(!lifecycle.ok)return lifecycle;
         snapshot.questionBank = previous ? snapshot.questionBank.map(q => q.id === row.id ? row : q) : [...snapshot.questionBank,row];
         return save(context.value,write,test,true,JSON.stringify(['question-authoring',parsed,publish]));
       },
       published: () => read('content.published', undefined,
-      ({ snapshot }) => ok(snapshot.questionBank.filter((q) => q.status === 'Published').map(q => {
+      ({ snapshot }) => ok(snapshot.questionBank.filter((q) => q.status === 'Published').flatMap(q => {
         const summary = contentSummary(q);
-        if (!options.enableAttemptWorkflows || q.skill !== 'Reading') return summary;
+        if (!options.enableAttemptWorkflows || !isObjectiveSkill(q.skill)) return [summary];
         const sections = readingSections(q);
-        return sections.ok ? { ...summary, readingReady: true, ...readingFilterMetadata(sections.value) } : { ...summary, readingReady: false };
+        if(!sections.ok)return [{...summary,readingReady:false}];
+        const full={...summary,readingReady:true,...readingFilterMetadata(sections.value)};
+        return [full,...partPracticeOptions(q).flatMap(p=>{const selected=sections.value.filter(s=>s.id===p.partId);return selected.length?[{...summary,id:p.id,title:p.title,readingReady:true,...readingFilterMetadata(selected)}]:[];})];
       })), true) },
     forum: {
+      comments:(postId)=>read('forum.comments',undefined,({snapshot,principal:p})=>{if(!id(postId))return invalid();const post=snapshot.forumPosts.find(x=>x.id===postId&&canReadForumPost(p?.role??'guest',p?.userId??null,x));if(!post)return missing();const rows=snapshot.forumComments.filter(c=>c.postId===postId&&!c.hidden);const roots=new Set(rows.filter(c=>!c.parentId).map(c=>c.id));return ok(rows.filter(c=>!c.parentId||roots.has(c.parentId)).sort((a,b)=>(a.createdAt??0)-(b.createdAt??0)).map(c=>({id:c.id,authorName:snapshot.users.find(u=>u.id===c.authorId)?.name??'BandUp member',body:c.body,parentId:c.parentId,createdAt:c.createdAt})));},true),
+      addComment:async(postId,input,write)=>{if(!options.enableMutationWorkflows)return notSupported();const context=await load('forum.addComment',['student','teacher']);if(!context.ok)return context;const {snapshot,principal:p}=context.value;if(!p)return denied();const actor=snapshot.users.find(u=>u.id===p.userId);if(!actor||actor.status!=='active')return denied();if(!id(postId)||!input||typeof input.body!=='string'||!input.body.trim()||input.body.trim().length>2000||(input.parentId!=null&&!id(input.parentId)))return invalid();const post=snapshot.forumPosts.find(x=>x.id===postId&&canReadForumPost(p.role,p.userId,x));if(!post)return missing();if(input.parentId&&!snapshot.forumComments.some(c=>c.id===input.parentId&&c.postId===postId&&!c.hidden&&!c.parentId))return failure('validation','The selected reply target is unavailable.');const now=Date.now();const comment={id:'comment:'+crypto.randomUUID(),postId,authorId:p.userId,body:input.body.trim(),parentId:input.parentId??null,createdAt:now,updatedAt:now};snapshot.forumComments.push(comment);post.commentCount=snapshot.forumComments.filter(c=>c.postId===postId&&!c.hidden).length;return save(context.value,write,{id:comment.id,authorName:actor.name,body:comment.body,parentId:comment.parentId,createdAt:now},true,JSON.stringify(['forum.comment',postId,comment.body,comment.parentId]));},
       list: () => read('forum.list', undefined, ({ snapshot, principal: p }) => ok(snapshot.forumPosts
         .filter((post) => canReadForumPost(p?.role ?? 'guest', p?.userId ?? null, post)).map(postView)), true),
       get: (postId) => read('forum.get', undefined, ({ snapshot, principal: p }) => {
@@ -335,6 +373,17 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
         const post = snapshot.forumPosts.find((row) => row.id === postId && canReadForumPost(p?.role ?? 'guest', p?.userId ?? null, row));
         return post ? ok(postView(post)) : missing();
       }, true),
+      create: async (input, write) => {
+        if(!options.enableMutationWorkflows)return notSupported();
+        const context=await load('forum.create',['student','teacher']);if(!context.ok)return context;
+        const {snapshot,principal:p}=context.value;if(!p)return denied();
+        const actor=snapshot.users.find(u=>u.id===p.userId);if(!actor||actor.status!=='active')return denied();
+        if(!input||typeof input.title!=='string'||typeof input.body!=='string'||!['Writing','Speaking'].includes(input.skill)||!['PUBLIC','TEACHER_ONLY','ONLY_ME'].includes(input.visibility)||!Array.isArray(input.tags)||input.tags.some(t=>typeof t!=='string'))return invalid();
+        const title=input.title.trim(),body=input.body.trim(),tags=[...new Set(input.tags.map(t=>t.trim()).filter(Boolean))];
+        if(!title||title.length>160||!body||body.length>12000||tags.length>8||tags.some(t=>t.length>40))return failure('validation','Enter a title and content, and at most eight tags of 40 characters each.');
+        const now=Date.now();const post:DomainSnapshot['forumPosts'][number]={id:'forum:'+crypto.randomUUID(),ownerId:p.userId,authorId:p.userId,authorName:actor.name,title,body,skill:input.skill,tags,visibility:input.visibility,status:'published',createdAt:now,updatedAt:now};
+        snapshot.forumPosts.push(post);return save(context.value,write,postView(post),true,JSON.stringify(['forum.create',title,body,input.skill,tags,input.visibility]));
+      },
       setVisibility: async (postId, visibility, write) => {
         if (!options.enableMutationWorkflows) return unsupported('forum.setVisibility', ['student', 'teacher', 'admin'], { collection: 'forumPosts', id: postId });
         const context = await load('forum.setVisibility', ['student']); if (!context.ok) return context;

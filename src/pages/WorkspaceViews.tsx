@@ -1,3 +1,4 @@
+import {PageHeader} from '../components/ui/DesignSystem';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
@@ -6,9 +7,7 @@ import type { GradingRecord } from '../types/grading';
 import type { Submission } from '../types/submission';
 
 export const workspaceDate = (value: number) => new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(value);
-export function Heading({ name, text, action, intro = false, instructions = false }: { name: string; text: string; action?: ReactNode; intro?: boolean; instructions?: boolean }) {
-  return <div className={`workspace-heading${intro ? '' : ' workspace-heading-compact'}`}><div><h1>{name}</h1><p className={intro || instructions ? undefined : 'sr-only'}>{text}</p></div>{action}</div>;
-}
+export function Heading({ name, text, action, intro = false, instructions = false }: { name: string; text: string; action?: ReactNode; intro?: boolean; instructions?: boolean }) {return <PageHeader title={name} description={text} action={action} compact={!intro} showDescription={intro||instructions}/>;}
 export function Empty({ children }: { children: ReactNode }) {
   return <Card className="workspace-empty"><p>{children}</p></Card>;
 }
@@ -41,7 +40,7 @@ export function NotesView({ notes }: { notes: LearningNote[] }) {
 export function HistoryView({ history }: { history: LearningHistory[] }) {
   return <><Heading name="Learning History" text="Review completed and in-progress activities."/>
     {history.length ? <section className="workspace-card-list">{history.map((item) => <Card key={item.id}><h2>{item.title}</h2>
-      <p>{item.skill} · {workspaceDate(item.timestamp)}{item.score !== undefined ? ` · ${item.score} correct` : ''}</p>
+      <p>{item.skill} · {workspaceDate(item.timestamp)}{item.score !== undefined ? ` · ${item.score} correct` : ''}</p>{item.id.startsWith('attempt-result:')&&(item.skill==='Reading'||item.skill==='Listening')&&<div className="bu-history-links"><Link className="btn b4" to={`/workspace/student/practice/${item.skill.toLowerCase()}?attempt=${encodeURIComponent(item.id.slice(15))}`}>View result</Link></div>}
     </Card>)}</section> : <Empty>Your practice activities will appear here.</Empty>}</>;
 }
 export function StudyPlanView({ plan, onToggle, pending = false, checked, errorId, feedback }: {

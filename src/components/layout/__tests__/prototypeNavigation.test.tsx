@@ -44,18 +44,20 @@ describe('v10 authenticated shell', () => {
     expect(screen.queryByRole('complementary', {name:'Workspace sidebar'})).not.toBeInTheDocument();
     const trigger=screen.getByRole('button',{name:'Account menu'}); fireEvent.click(trigger);
     const nav=screen.getByRole('navigation',{name:'Account navigation'});
-    for (const [label,path] of [['Study Plan','study-plan'],['Band Goals','goals'],['Learning Progress','progress'],['History','history'],['My Feedback','feedback'],['Notes','notes'],['My Account','account'],['Help Center','help']]) {
+    for (const [label,path] of [['History','history'],['Notes','notes'],['My Account','account'],['Help Center','help']]) {
       expect(within(nav).getByRole('link',{name:label})).toHaveAttribute('href','/workspace/student/'+path);
     }
+    for(const name of ['Study Plan','Band Goals','Learning Progress','My Feedback']) expect(within(nav).queryByRole('link',{name})).not.toBeInTheDocument();
     expect(within(nav).queryByRole('link',{name:'Settings'})).not.toBeInTheDocument();
     fireEvent.keyDown(within(nav).getByRole('link',{name:'Notes'}),{key:'Escape'});
     expect(trigger).toHaveFocus(); expect(screen.queryByRole('navigation',{name:'Account navigation'})).not.toBeInTheDocument();
   });
-  it('keeps staff sidebar and direct Forum top navigation', () => {
+  it('keeps Forum in staff sidebar without desktop top navigation', () => {
     renderShell('teacher', true);
     expect(screen.getByRole('complementary',{name:'Workspace sidebar'})).toBeInTheDocument();
-    const top=screen.getByRole('banner');
-    expect(within(top).getByRole('link',{name:'Forum'})).toHaveAttribute('href','/workspace/teacher/forum');
+    const sidebar=screen.getByRole('complementary',{name:'Workspace sidebar'});
+    expect(within(sidebar).getByRole('link',{name:'Forum'})).toHaveAttribute('href','/workspace/teacher/forum');
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument();
   });
   it('keeps Mock Tests inside the Student Practice dropdown', () => {
     renderShell('student'); const top=screen.getByRole('banner');

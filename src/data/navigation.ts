@@ -35,11 +35,7 @@ export const ROLE_NAVIGATION: Record<AppRole, NavigationItem[]> = {
   student: [
     { label: 'Home', to: ROLE_BASE_PATH.student, icon: 'home', end: true },
     { label: 'Forum', to: `${ROLE_BASE_PATH.student}/forum`, icon: 'message-circle' },
-    { label: 'Study Plan', to: `${ROLE_BASE_PATH.student}/study-plan`, icon: 'calendar' },
-    { label: 'Band Goals', to: `${ROLE_BASE_PATH.student}/goals`, icon: 'chart' },
-    { label: 'Learning Progress', to: `${ROLE_BASE_PATH.student}/progress`, icon: 'chart' },
     { label: 'History', to: `${ROLE_BASE_PATH.student}/history`, icon: 'clock' },
-    { label: 'My Feedback', to: `${ROLE_BASE_PATH.student}/feedback`, icon: 'file-check' },
     { label: 'Notes', to: `${ROLE_BASE_PATH.student}/notes`, icon: 'book-marked' },
     { label: 'Notifications', to: `${ROLE_BASE_PATH.student}/notifications`, icon: 'bell' },
   ],

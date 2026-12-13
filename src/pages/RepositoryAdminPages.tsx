@@ -1,3 +1,4 @@
+import {StatusBadge} from '../components/ui/DesignSystem';
 import { useState } from 'react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -26,23 +27,25 @@ function Feedback({ pending, saved, error, retry, reload }: {
   </>;
 }
 export function RepositoryAccounts({ teachers }: { teachers: boolean }) {
+  const [search,setSearch]=useState('');const [statusFilter,setStatusFilter]=useState('all');
   const access = useRepositoryAccess(); const q = useRepositoryQuery(accounts);
   type Intent = { id: string; status: 'active' | 'blocked'; base: Revisioned<AccountView[]> };
   const mutation = useRepositoryMutation<Intent, AccountView>((intent, operationId) => access.repositories.users.setStatus(intent.id, intent.status,
     { expectedRevision: intent.base.revision, operationId }), (commit, intent) => q.acceptCommit({
       revision: commit.revision, data: intent.base.data.map((a) => a.id === commit.value.id ? commit.value : a),
     }));
-  const rows = q.state.status === 'ready' ? q.state.value.data.filter((a) => a.role === (teachers ? 'teacher' : 'student')) : [];
+  const allRows=q.state.status==='ready'?q.state.value.data.filter(a=>a.role===(teachers?'teacher':'student')):[];
+  const rows=allRows.filter(a=>(statusFilter==='all'||a.status===statusFilter)&&`${a.name} ${a.email??''}`.toLowerCase().includes(search.trim().toLowerCase()));
   return <><Heading name={teachers ? 'Teacher Management' : 'User Management'} text="Review account status and manage access."/>
     <Feedback {...mutation} retry={() => { if (mutation.intent) void mutation.run(mutation.intent); }} reload={() => { mutation.clear(); void q.refresh(); }}/>
+    {q.state.status==='ready'&&<div className="bu-history-filter"><label>Search accounts<input className="inp" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Name or email"/></label><label>Status<select className="inp" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="all">All statuses</option>{[...new Set(allRows.map(a=>a.status))].sort().map(s=><option value={s} key={s}>{s}</option>)}</select></label><span>{rows.length} of {allRows.length} accounts</span></div>}
     {q.state.status === 'loading' ? <p role="status">Loading accounts…</p> : q.state.status === 'error' ? <Card><p role="alert">{q.state.error.message}</p>
-      <Button variant="outline" onClick={() => { void q.refresh(); }}>Try again</Button></Card> : rows.length ? <section className="workspace-card-list">{rows.map((account) =>
-      <Card key={account.id} className="account-row"><div><h2>{account.name}</h2><p>{account.email ?? account.id} · {account.status}</p>
+      <Button variant="outline" onClick={() => { void q.refresh(); }}>Try again</Button></Card> : rows.length ? <div className="card bu-account-table"><div className="bu-workspace-table-scroll"><table className="bu-workspace-table"><thead><tr><th scope="col">Account</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>{rows.map((account)=><tr key={account.id}><td><h2>{account.name}</h2><p>{account.email??account.id}</p>
         {account.status === 'pending' && <small>Pending accounts require application review.</small>}
-        {!['active', 'blocked', 'pending'].includes(account.status) && <small>This status change is unavailable.</small>}</div>
-        <Button variant="outline" disabled={mutation.pending || mutation.intent !== null || !['active', 'blocked'].includes(account.status)} onClick={() => {
+        {!['active', 'blocked', 'pending'].includes(account.status) && <small>This status change is unavailable.</small>}</td><td><span className="bu-account-status" data-status={account.status}>{account.status}</span></td><td>
+        <Button variant="outline" size="sm" disabled={mutation.pending || mutation.intent !== null || !['active', 'blocked'].includes(account.status)} onClick={() => {
           if (q.state.status === 'ready') void mutation.run({ id: account.id, status: account.status === 'blocked' ? 'active' : 'blocked', base: q.state.value });
-        }}>{account.status === 'blocked' ? 'Restore access' : 'Block account'}</Button></Card>)}</section> : <Empty>There are no accounts to show.</Empty>}
+        }}>{account.status === 'blocked' ? 'Restore access' : 'Block account'}</Button></td></tr>)}</tbody></table></div></div> : <Empty>{allRows.length?'No matching accounts.':'There are no accounts to show.'}</Empty>}
   </>;
 }
 export function RepositoryApplications() {
@@ -68,7 +71,7 @@ export function RepositoryApplications() {
     {service && <div className="workspace-filter"><label>Search pending applications<input className="inp" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Name, email or qualification"/></label><span>{rows.length} pending</span></div>}
     {q.state.status === 'loading' ? <p role="status">Loading applications…</p> : q.state.status === 'error' ? <Card><p role="alert">{q.state.error.message}</p>
       <Button variant="outline" onClick={() => { void q.refresh(); }}>Try again</Button></Card> : rows.length ? <section className="workspace-card-list">{rows.map((item) =>
-      <Card key={item.id}><span className="status-badge">{item.status}</span><h2>{item.first} {item.last}</h2><p>{item.email} · {item.qualification}</p>
+      <Card key={item.id}><StatusBadge status={item.status}/><h2>{item.first} {item.last}</h2><p>{item.email} · {item.qualification}</p>
         {service && isDevelopmentApplication(item.id) && <ApplicationEvidence id={item.id} applications={service}/>}
         <label>Decision reason<textarea className="inp" aria-label={`Decision reason for ${item.first} ${item.last}`} value={drafts.get(item.id)?.reason ?? ''} disabled={mutation.pending}
           onChange={(e) => { if (q.state.status === 'ready') { const base = q.state.value; const reason = e.target.value;

@@ -15,11 +15,14 @@ export const resultHistoryId = (attemptId: string) => 'attempt-result:' + attemp
 export function objectiveQuestions(snapshot: DomainSnapshot, attempt: OwnedAttempt): Result<PracticeQuestion[]> {
   if (attempt.skill !== 'Reading' && attempt.skill !== 'Listening') return unsupported();
   const set = snapshot.questionBank.find((q) => q.id === attempt.questionSetId);
-  if (!set || set.skill !== attempt.skill || set.status !== 'Published' || !set.sections)
+  const pinned=attempt.readingReviewSnapshot;
+  if (!set || set.skill !== attempt.skill || (set.status !== 'Published' && !(set.status==='Archived'&&pinned)) || !(pinned?.sections??set.sections))
     return failure('not-ready', 'The practice questions are unavailable.');
-  const questions = set.sections.flatMap((s) => s.groups.flatMap((g) => g.questions));
+  const selected=(pinned?.sections??set.sections!).filter(s=>!attempt.partId||s.id===attempt.partId);
+  if(attempt.partId&&selected.length!==1)return failure('not-ready','Part content is unavailable.');
+  const questions = selected.flatMap((s) => s.groups.flatMap((g) => g.questions));
   if (!questions.length || new Set(questions.map((q) => q.id)).size !== questions.length ||
-      (set.questionCount !== undefined && set.questionCount !== questions.length))
+      (!attempt.partId && set.questionCount !== undefined && set.questionCount !== questions.length))
     return failure('not-ready', 'The practice questions need review before you continue.');
   return ok(questions);
 }

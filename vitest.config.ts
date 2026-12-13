@@ -15,6 +15,7 @@ export default defineConfig({
     css: false,
     clearMocks: true,
     globals: true,
+    include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
 
     // Limit concurrent workers
     maxWorkers: 2,

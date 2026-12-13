@@ -3,7 +3,7 @@
 /* =====================================================================
    BandUp IELTS design system — aligned to Design System & UI Specification v1.1
    Official light/dark palette tokens and typography are mapped below.
-   Heading: Plus Jakarta Sans · Body/UI: 'Be Vietnam Pro'.
+   Heading: Plus Jakarta Sans · Body/UI: 'Inter'.
    ===================================================================== */
  
 
@@ -108,13 +108,13 @@ aside.sb.sbc .nav{justify-content:center;padding:.6rem 0}
 .cgrid>.hidden{display:none}
 .pc{container-type:inline-size;display:flex;flex-direction:column;gap:0;min-width:0;min-height:330px;padding:0;overflow:hidden;background:var(--color-surface);border:var(--bw) solid var(--color-border);border-radius:var(--r-lg);box-shadow:var(--sh-1);transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
 .pc:hover,.pc:focus-within{border-color:var(--color-brand);box-shadow:var(--sh-2)}
-.pc-visual{height:104px;min-height:104px;background-position:center;background-size:cover;display:flex;align-items:flex-end;padding:12px 16px;color:#fff;font:600 13px 'Be Vietnam Pro',system-ui,sans-serif;letter-spacing:.02em}
+.pc-visual{height:104px;min-height:104px;background-position:center;background-size:cover;display:flex;align-items:flex-end;padding:12px 16px;color:#fff;font:600 13px 'Inter',system-ui,sans-serif;letter-spacing:.02em}
 .pc-visual span{background:rgba(17,42,30,.72);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:4px 10px}
 .pc-body{padding:16px 18px 18px;display:flex;flex-direction:column;flex:1;min-height:226px}
 .pc-body-top{display:flex;align-items:center;gap:8px;min-height:20px;margin-bottom:8px}
 .pc-tag{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--color-text-secondary)}
-.pc-body h3{font-family:'Be Vietnam Pro',sans-serif;font-size:16px;line-height:1.35;font-weight:700;color:var(--color-text-primary);margin:0 0 6px}
-.pc-body .pc-d{font:400 14px/1.5 'Be Vietnam Pro',system-ui,sans-serif;color:var(--color-text-secondary);min-height:42px}
+.pc-body h3{font-family:'Inter',sans-serif;font-size:16px;line-height:1.35;font-weight:700;color:var(--color-text-primary);margin:0 0 6px}
+.pc-body .pc-d{font:400 14px/1.5 'Inter',system-ui,sans-serif;color:var(--color-text-secondary);min-height:42px}
 .pc-body .pc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem;margin-top:10px;min-height:22px;font-size:var(--fs-xs);font-weight:var(--fw-medium);color:var(--color-text-secondary)}
 .pc-foot{display:flex;align-items:center;justify-content:flex-end;gap:.5rem;margin-top:auto;padding-top:14px}
 .pc-foot .btn{min-width:94px;min-height:40px;white-space:nowrap;padding-left:.8rem;padding-right:.8rem}
@@ -175,38 +175,38 @@ main .grid>*{min-width:0}
 .cert::after{content:'DEMO';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:6.5rem;font-weight:800;letter-spacing:.08em;color:var(--color-text-primary);opacity:.05;transform:rotate(-22deg);pointer-events:none}
 
 /* BandUp v1.1 implementation alignment */
-body{font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--color-canvas);color:var(--color-text-secondary)}
-h1,h2,h3,h4,h5,h6,.serif,main h1,main h2,main h3,main h4{font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--color-text-primary)}
+body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--color-canvas);color:var(--color-text-secondary)}
+h1,h2,h3,h4,h5,h6,.serif,main h1,main h2,main h3,main h4{font-family:'Inter',system-ui,sans-serif;color:var(--color-text-primary)}
 .serif{font-weight:700}
-.inp{min-height:44px;background:#FFFFFF;border-color:#8E9290;color:#112A1E}
+.inp{min-height:44px;background:#FFFFFF;border-color:#94A3B8;color:#0F172A}
 .btn{min-height:44px}
 .btn.ico{min-height:44px}
 aside.sb{width:256px}
 aside.sb.sbc{width:68px}
-.card{border-color:#E2E8E5}
-.logo-mark{background:#165136;color:#FFFFFF}
-.nav.on,.tn.on,.chip.on,.chip[aria-pressed=true]{background:#E6F4EC;color:#165136}
-.b1{background:#165136;color:#FFFFFF}
-.b1:hover,.b1:active{background:#165136}
-.b3{background:#E6F4EC;color:#165136;border-color:#E2E8E5}
-.b4:hover{background:#E6F4EC;border-color:#165136;color:#165136}
+.card{border-color:#E2E8F0}
+.logo-mark{background:#0F766E;color:#FFFFFF}
+.nav.on,.tn.on,.chip.on,.chip[aria-pressed=true]{background:#ECFDF5;color:#0F766E}
+.b1{background:#0F766E;color:#FFFFFF}
+.b1:hover,.b1:active{background:#0F766E}
+.b3{background:#ECFDF5;color:#0F766E;border-color:#E2E8F0}
+.b4:hover{background:#ECFDF5;border-color:#0F766E;color:#0F766E}
 /* Make every focusable target practical on touch while retaining compact controls in dense tables. */
 button,a,[role=button]{scroll-margin:8px}
 @media(max-width:639px){.btn{min-height:44px}main .card.p-6{padding:1rem}}
 @media(prefers-color-scheme:dark){
- :root{color-scheme:dark;--color-canvas:#091710;--color-page-bg:#091710;--color-surface:#112A1E;--color-surface-2:#163828;--color-surface-elevated:#163828;--color-sidebar:#112A1E;--color-brand:#5BB583;--color-primary:#5BB583;--color-primary-hover:#5BB583;--color-primary-active:#5BB583;--color-brand-soft:#163828;--color-brand-softer:#163828;--color-brand-line:#165136;--color-secondary:#288253;--color-secondary-strong:#288253;--color-secondary-soft:rgba(56,189,248,.15);--color-border:#165136;--color-border-strong:#288253;--color-control-border:#288253;--color-icon-muted:#E6F4EC;--color-text-primary:#FFFFFF;--color-text-strong:#FFFFFF;--color-text-body:#E6F4EC;--color-text-secondary:#E6F4EC;--color-text-muted:#E6F4EC;--color-ink:#FFFFFF;--color-focus-ring:#5BB583;--color-focus-ring-soft:rgba(91,181,131,.2);--color-success:#5BB583;--color-success-bg:rgba(91,181,131,.16);--color-success-line:rgba(91,181,131,.35);--color-warning:#FBBF24;--color-warning-bg:rgba(251,191,36,.15);--color-warning-line:rgba(251,191,36,.35);--color-danger:#FCA5A5;--color-danger-bg:rgba(248,113,113,.16);--color-danger-line:rgba(248,113,113,.35);--color-info:#38BDF8;--color-info-bg:rgba(56,189,248,.15);--color-info-line:rgba(56,189,248,.32);--color-disabled-bg:rgba(230,244,236,.08);--color-disabled-text:#94A89E;--chart-grid:#165136;--chart-axis:#E6F4EC;--blue-50:22 56 40;--blue-100:22 56 40;--blue-200:22 81 54;--blue-300:91 181 131;--blue-400:91 181 131;--blue-500:91 181 131;--blue-600:91 181 131;--blue-700:91 181 131;--blue-800:230 244 236;--blue-900:255 255 255;--blue-950:9 23 16;--slate-50:9 23 16;--slate-100:22 56 40;--slate-200:22 81 54;--slate-300:40 130 83;--slate-400:230 244 236;--slate-500:230 244 236;--slate-600:230 244 236;--slate-700:230 244 236;--slate-800:255 255 255;--slate-900:255 255 255}
- body{background:#091710;color:#E6F4EC}
- .bg-white{background-color:#112A1E!important}
+ :root{color-scheme:dark;--color-canvas:#091710;--color-page-bg:#091710;--color-surface:#0F172A;--color-surface-2:#163828;--color-surface-elevated:#163828;--color-sidebar:#0F172A;--color-brand:#0F766E;--color-primary:#0F766E;--color-primary-hover:#0F766E;--color-primary-active:#0F766E;--color-brand-soft:#163828;--color-brand-softer:#163828;--color-brand-line:#0F766E;--color-secondary:#047857;--color-secondary-strong:#047857;--color-secondary-soft:rgba(56,189,248,.15);--color-border:#0F766E;--color-border-strong:#047857;--color-control-border:#047857;--color-icon-muted:#ECFDF5;--color-text-primary:#FFFFFF;--color-text-strong:#FFFFFF;--color-text-body:#ECFDF5;--color-text-secondary:#ECFDF5;--color-text-muted:#ECFDF5;--color-ink:#FFFFFF;--color-focus-ring:#0F766E;--color-focus-ring-soft:rgba(91,181,131,.2);--color-success:#0F766E;--color-success-bg:rgba(91,181,131,.16);--color-success-line:rgba(91,181,131,.35);--color-warning:#FBBF24;--color-warning-bg:rgba(251,191,36,.15);--color-warning-line:rgba(251,191,36,.35);--color-danger:#FCA5A5;--color-danger-bg:rgba(248,113,113,.16);--color-danger-line:rgba(248,113,113,.35);--color-info:#38BDF8;--color-info-bg:rgba(56,189,248,.15);--color-info-line:rgba(56,189,248,.32);--color-disabled-bg:rgba(230,244,236,.08);--color-disabled-text:#94A89E;--chart-grid:#0F766E;--chart-axis:#ECFDF5;--blue-50:22 56 40;--blue-100:22 56 40;--blue-200:22 81 54;--blue-300:91 181 131;--blue-400:91 181 131;--blue-500:91 181 131;--blue-600:91 181 131;--blue-700:91 181 131;--blue-800:230 244 236;--blue-900:255 255 255;--blue-950:9 23 16;--slate-50:9 23 16;--slate-100:22 56 40;--slate-200:22 81 54;--slate-300:40 130 83;--slate-400:230 244 236;--slate-500:230 244 236;--slate-600:230 244 236;--slate-700:230 244 236;--slate-800:255 255 255;--slate-900:255 255 255}
+ body{background:#091710;color:#ECFDF5}
+ .bg-white{background-color:#0F172A!important}
  .bg-slate-50,.bg-slate-100,.bg-gray-50,.bg-gray-100{background-color:#163828!important}
- .text-slate-900,.text-slate-800,.text-slate-700,.text-slate-600,.text-slate-500{color:#E6F4EC!important}
- .border-slate-100,.border-slate-200,.border-slate-300{border-color:#165136!important}
- .card,.dlg,.drw{background:#112A1E;border-color:#165136;color:#E6F4EC}
- .inp{background:#112A1E;color:#FFFFFF;border-color:#288253}
- .b1{background:#5BB583;color:#112A1E}.b1:hover,.b1:active{background:#5BB583}
- .b3{background:#163828;color:#E6F4EC;border-color:#165136}
- .b4{background:#112A1E;color:#E6F4EC;border-color:#288253}
+ .text-slate-900,.text-slate-800,.text-slate-700,.text-slate-600,.text-slate-500{color:#ECFDF5!important}
+ .border-slate-100,.border-slate-200,.border-slate-300{border-color:#0F766E!important}
+ .card,.dlg,.drw{background:#0F172A;border-color:#0F766E;color:#ECFDF5}
+ .inp{background:#0F172A;color:#FFFFFF;border-color:#047857}
+ .b1{background:#0F766E;color:#0F172A}.b1:hover,.b1:active{background:#0F766E}
+ .b3{background:#163828;color:#ECFDF5;border-color:#0F766E}
+ .b4{background:#0F172A;color:#ECFDF5;border-color:#047857}
  .btn:disabled{background:rgba(230,244,236,.08);color:#94A89E;border-color:rgba(230,244,236,.15)}
- .nav,.tn{color:#E6F4EC}.nav.on,.tn.on,.chip.on{background:#163828;color:#5BB583}
+ .nav,.tn{color:#ECFDF5}.nav.on,.tn.on,.chip.on{background:#163828;color:#0F766E}
  .scrim{background:rgba(9,23,16,.72)}
 }
 
@@ -216,23 +216,23 @@ button,a,[role=button]{scroll-margin:8px}
 .welcome-head:not(.home-page-heading){display:none!important}
 .home-page-heading{display:block!important}
 .mcard{background:var(--mc-bg)!important;border-color:var(--mc-line)!important}
-.tn{position:relative;text-decoration:none!important;color:#4A5D54;transition:color .16s ease}
-.tn::after{content:'';position:absolute;left:.8rem;right:.8rem;bottom:3px;height:2px;background:#165136;transform:scaleX(0);transform-origin:left;transition:transform .16s ease}
-.tn:hover,.tn.on{color:#165136!important;font-weight:700;text-decoration:none!important}
+.tn{position:relative;text-decoration:none!important;color:#64748B;transition:color .16s ease}
+.tn::after{content:'';position:absolute;left:.8rem;right:.8rem;bottom:3px;height:2px;background:#0F766E;transform:scaleX(0);transform-origin:left;transition:transform .16s ease}
+.tn:hover,.tn.on{color:#0F766E!important;font-weight:700;text-decoration:none!important}
 .tn:hover::after,.tn.on::after{transform:scaleX(1)}
 .dash-stat{display:flex;align-items:center;gap:14px;padding:18px 20px;border:1px solid var(--color-border);border-radius:12px;background:var(--color-surface);box-shadow:0 1px 2px rgba(17,42,30,.04);min-height:108px}
 .dash-stat-icon{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--color-brand-soft);color:var(--color-primary);flex:none}
-.dash-stat p{font:500 13px/1.35 'Be Vietnam Pro',sans-serif;color:var(--color-text-secondary)}
-.dash-stat strong{display:block;font:700 25px/1.25 'Be Vietnam Pro',sans-serif;color:var(--color-text-primary);margin:2px 0}
-.dash-stat small{display:block;font:400 12px/1.4 'Be Vietnam Pro',sans-serif;color:var(--color-text-secondary)}
+.dash-stat p{font:500 13px/1.35 'Inter',sans-serif;color:var(--color-text-secondary)}
+.dash-stat strong{display:block;font:700 25px/1.25 'Inter',sans-serif;color:var(--color-text-primary);margin:2px 0}
+.dash-stat small{display:block;font:400 12px/1.4 'Inter',sans-serif;color:var(--color-text-secondary)}
 @media(max-width:767px){.pc{min-height:316px}.pc-visual{height:96px;min-height:96px}.pc-body{min-height:220px;padding:14px}}
 
 
 @media(prefers-color-scheme:dark){
   .mcard{border-color:var(--mc-line)!important}
   :root{
-    --mc-students-bg:#163828;--mc-students-line:#165136;--mc-students-icon-bg:#5BB583;--mc-students-icon-fg:#112A1E;--mc-students-num:#FFFFFF;--mc-students-label:#E6F4EC;--mc-students-sub:#E6F4EC;
-    --mc-teachers-bg:#163828;--mc-teachers-line:#165136;--mc-teachers-icon-bg:#288253;--mc-teachers-icon-fg:#FFFFFF;--mc-teachers-num:#FFFFFF;--mc-teachers-label:#38BDF8;--mc-teachers-sub:#E6F4EC;
-    --mc-queue-bg:#112A1E;--mc-queue-line:#165136;--mc-queue-icon-bg:#5BB583;--mc-queue-icon-fg:#112A1E;--mc-queue-num:#FFFFFF;--mc-queue-label:#E6F4EC;--mc-queue-sub:#E6F4EC;
+    --mc-students-bg:#163828;--mc-students-line:#0F766E;--mc-students-icon-bg:#0F766E;--mc-students-icon-fg:#0F172A;--mc-students-num:#FFFFFF;--mc-students-label:#ECFDF5;--mc-students-sub:#ECFDF5;
+    --mc-teachers-bg:#163828;--mc-teachers-line:#0F766E;--mc-teachers-icon-bg:#047857;--mc-teachers-icon-fg:#FFFFFF;--mc-teachers-num:#FFFFFF;--mc-teachers-label:#38BDF8;--mc-teachers-sub:#ECFDF5;
+    --mc-queue-bg:#0F172A;--mc-queue-line:#0F766E;--mc-queue-icon-bg:#0F766E;--mc-queue-icon-fg:#0F172A;--mc-queue-num:#FFFFFF;--mc-queue-label:#ECFDF5;--mc-queue-sub:#ECFDF5;
   }
 }

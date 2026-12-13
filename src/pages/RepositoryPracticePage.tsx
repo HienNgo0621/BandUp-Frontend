@@ -1,3 +1,7 @@
+import {resolveActivity} from '../services/domain/partPractice';
+import {failure} from '../services/domain/contracts';
+import {ResultLayout} from '../components/exam/ResultLayout';
+import {estimatedListeningBand,type ObjectiveSkill} from '../services/domain/objectivePractice';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
@@ -11,24 +15,32 @@ import type { Revisioned, WorkspaceReads } from '../services/repositories/revisi
 import { Heading } from './WorkspaceViews';
 import { ReadingSplitPane } from './ReadingSplitPane';
 import { ReadingLibraryLayout } from '../components/public/ReadingLibraryLayout';
-import '../styles/reading-result-v3.css';
+import {ReadingReviewPanel} from './ReadingReviewPanel';
+import {Modal} from '../components/ui/Modal';
+import {formatElapsed} from '../components/exam/ExamRoomFrame';
+import { activityId, estimatedAcademicBand } from '../services/domain/partPractice';
 
 const catalog = (r: WorkspaceReads) => r.attempts.catalog();
 
-export function RepositoryPracticePage() {
+export function RepositoryPracticePage({skill='Reading'}:{skill?:ObjectiveSkill}={}) {
   const [params, setParams] = useSearchParams();
   const attemptId = params.get('attempt');
-  return attemptId ? <Session key={attemptId} id={attemptId} close={() => setParams({})}/> :
-    <ReadingCatalog selected={params.get('set')} clearSelection={()=>setParams({})} open={id => setParams({ attempt: id })}/>;
+  return attemptId ? <Session key={attemptId} id={attemptId} close={() => setParams({})} open={next=>setParams({attempt:next})}/> :
+    <ReadingCatalog skill={skill} selected={params.get('set')} clearSelection={()=>setParams({})} open={id => setParams({ attempt: id })}/>;
 }
 
-export function ReadingCatalog({ open, selected, clearSelection }: { open: (id: string) => void; selected: string | null; clearSelection: () => void }) {
+export function ReadingCatalog({ open, selected, clearSelection, skill='Reading' }: { skill?:ObjectiveSkill; open: (id: string) => void; selected: string | null; clearSelection: () => void }) {
   const q = useRepositoryQuery(catalog); const access = useRepositoryAccess();
   type Intent = { setId: string; base: Revisioned<PracticeCatalogView> };
   const start = useRepositoryMutation<Intent, OwnedAttempt>((intent, operationId) =>
-    access.repositories.attempts.start(intent.setId, { expectedRevision: intent.base.revision, operationId }),
+    access.repositories.attempts.start(intent.setId, { expectedRevision: intent.base.revision, operationId }).then(result=>{
+      const target=resolveActivity(intent.setId);if(!result.ok)return result;
+      if(!target||result.value.value.questionSetId!==target.testId||result.value.value.partId!==target.partId)return failure('invalid-state','The selected activity did not match the saved attempt. No full test was opened. Reload saved activities.');return result;
+    }),
     commit => open(commit.value.id));
-  const base = q.state.status === 'ready' ? q.state.value : null;
+  const raw=q.state.status==='ready'?q.state.value:null;
+  const base=raw?{...raw,data:{sets:raw.data.sets.filter(s=>(s.skill??'Reading')===skill),attempts:raw.data.attempts.filter(a=>(a.skill??'Reading')===skill)}}:null;
+  const [historySet,setHistorySet]=useState<string|null>(null);
   const isContinuing = (id: string) => !!base?.data.attempts.some(a=>a.questionSetId===id&&a.status==='in_progress');
   return <>
     {start.pending && <p role="status">Opening your practice activity…</p>}
@@ -36,24 +48,27 @@ export function ReadingCatalog({ open, selected, clearSelection }: { open: (id: 
       <Button variant="outline" onClick={() => { start.clear(); void q.refresh(); }}>Reload saved activities</Button></Card>}
     {q.state.status === 'loading' ? <p role="status">Loading practice activities…</p> : q.state.status === 'error' ?
       <Card><p role="alert">{q.state.error.message}</p><Button variant="outline" onClick={() => { void q.refresh(); }}>Try again</Button></Card> : base &&
-      <ReadingLibraryLayout key={selected===null?'all':`selected:${selected}`} items={base.data.sets.filter(set=>selected===null||set.id===selected)} selected={selected!==null} onShowAll={clearSelection} continuing={set=>isContinuing(set.id)} action={set=>{
+      <ReadingLibraryLayout skill={skill} key={selected===null?'all':`selected:${selected}`} items={base.data.sets.filter(set=>selected===null||set.id===selected)} selected={selected!==null} onShowAll={clearSelection} continuing={set=>isContinuing(set.id)} action={set=>{
         const attempts=base.data.attempts.filter(a=>a.questionSetId===set.id);
         const pending=attempts.filter(a=>a.status==='in_progress');
         const completed=attempts.filter(a=>a.status==='completed');
-        return <><Button size="sm" disabled={start.pending || start.intent !== null || pending.length>1} onClick={()=>void start.run({setId:set.id,base})}>{isContinuing(set.id)?'Continue':'Start'}</Button>
-          {pending.length>1&&<details className="reading-card-history"><summary>Choose a saved attempt</summary>{pending.map((a,index)=><Button key={a.id} variant="outline" size="sm" disabled={start.pending || start.intent !== null} onClick={()=>open(a.id)}>Continue attempt {index+1}</Button>)}</details>}
-          {!!completed.length&&<details className="reading-card-history"><summary>Previous results ({completed.length})</summary>{completed.map((a,index)=><Button key={a.id} variant="outline" size="sm" disabled={start.pending || start.intent !== null} onClick={()=>open(a.id)}>View result {index+1}{a.score!==undefined?` · ${a.score}`:''}</Button>)}</details>}</>;
+        return <><Button size="sm" disabled={start.pending || start.intent !== null || pending.length>1} title={resolveActivity(set.id)?.partId?set.title:undefined} onClick={()=>void start.run({setId:set.id,base})}>{isContinuing(set.id)?'Continue':'Start'}</Button>
+          {(completed.length>0||pending.length>1)&&<Button size="sm" variant="outline" onClick={()=>setHistorySet(set.id)}>History ({completed.length+pending.length})</Button>}</>;
       }}/>}
+    
+    <Modal open={historySet!==null} title="Saved attempts and results" onClose={()=>setHistorySet(null)} size="sm"><div className="bu-card-history-modal">{base?.data.attempts.filter(a=>a.questionSetId===historySet).map((a,i)=><Button key={a.id} variant="outline" onClick={()=>{setHistorySet(null);open(a.id);}}>{a.status==='completed'?`View result ${i+1}${a.score===undefined?'':` · ${a.score}`}`:`Continue attempt ${i+1}`}</Button>)}</div></Modal>
   </>;
 }
 
 type Draft = { base: Revisioned<PracticeSessionView>; answers: Map<string, ExamAnswer> };
 type Intent = { kind: 'save'; draft: Draft } | { kind: 'submit'; base: Revisioned<PracticeSessionView> };
-function Session({ id, close }: { id: string; close: () => void }) {
+function Session({ id, close, open }: { id: string; close: () => void; open:(id:string)=>void }) {
   const select = useCallback((r: WorkspaceReads) => r.attempts.session(id), [id]);
   const q = useRepositoryQuery(select); const access = useRepositoryAccess();
   const [draft, setDraft] = useState<Draft | null>(null); const [confirm, setConfirm] = useState<Revisioned<PracticeSessionView> | null>(null);
   const pendingDraft = useRef(false);
+  const [detailMode,setDetailMode]=useState(false);
+  const retake = useRepositoryMutation<{setId:string;revision:number},OwnedAttempt>((intent,operationId)=>access.repositories.attempts.start(intent.setId,{expectedRevision:intent.revision,operationId}).then(result=>{const target=resolveActivity(intent.setId);if(!result.ok)return result;if(!target||result.value.value.questionSetId!==target.testId||result.value.value.partId!==target.partId)return failure('invalid-state','The saved attempt does not match the selected activity.');return result;}),commit=>open(commit.value.id));
   const cancelConfirm=useCallback(()=>setConfirm(null),[]);
   const mutation = useRepositoryMutation<Intent, OwnedAttempt>((intent, operationId) => {
     const base = intent.kind === 'save' ? intent.draft.base : intent.base;
@@ -66,6 +81,7 @@ function Session({ id, close }: { id: string; close: () => void }) {
       sections: commit.value.status === 'completed' ? [] : base.data.sections } });
     if (intent.kind === 'save') { pendingDraft.current = false; setDraft(null); }
     setConfirm(null);
+    if (commit.value.status === 'completed') void q.refresh();
   });
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => { if (pendingDraft.current) { e.preventDefault(); e.returnValue = ''; } };
@@ -110,20 +126,20 @@ function Session({ id, close }: { id: string; close: () => void }) {
     <Button variant="outline" disabled={mutation.pending} onClick={reload}>Discard unsaved changes and reload</Button></>;
   const data = observed.data;
   if (data.attempt.status === 'completed') {
-    const result = data.attempt.result;
-    return <div className="bu-reading-result"><Heading name="Practice result" text={data.title}/><Card className="bu-result-card"><h2>{data.title}</h2>
-      <p className="bu-result-status">Completed. This is your saved result.</p>
-      <div className="bu-result-metrics" aria-label="Saved result statistics">
-        {result.score !== undefined && <div className="bu-result-metric"><p>Score: <strong>{result.score}</strong></p></div>}
-        {result.correct !== undefined && <div className="bu-result-metric" data-kind="correct"><p>Correct: {result.correct}</p></div>}
-        {result.incorrect !== undefined && <div className="bu-result-metric" data-kind="incorrect"><p>Incorrect: {result.incorrect}</p></div>}
-        {result.unanswered !== undefined && <div className="bu-result-metric"><p>Unanswered: {result.unanswered}</p></div>}
-        {result.band !== undefined && <div className="bu-result-metric"><p>Band: {result.band}</p></div>}
-      </div>
-      {draft && <p>Unsaved edits were not applied to this completed attempt.</p>}</Card>{feedback}
-      <div className="bu-result-actions"><Button variant="outline" onClick={() => { pendingDraft.current = false; close(); }}>Back to practice</Button>
-      <Link className="btn b4" to="/workspace/student/history">Learning History</Link></div></div>;
+    const result=data.attempt.result;
+    if(detailMode&&data.review)return <ReadingReviewPanel skill={data.attempt.skill==='Listening'?'Listening':'Reading'} review={data.review} detailMode onDetailed={()=>setDetailMode(true)} onSummary={()=>setDetailMode(false)}/>;
+    const total=result.correct!==undefined&&result.incorrect!==undefined&&result.unanswered!==undefined?result.correct+result.incorrect+result.unanswered:undefined;
+    const seconds=data.attempt.submittedAt===undefined?undefined:Math.max(0,Math.floor((data.attempt.submittedAt-data.attempt.startedAt)/1000));
+    return <ResultLayout><div className="bu-reading-result"><h1 className="bu-r-title">Practice result: {data.title} <span className="bu-r-skill">{data.attempt.skill}</span></h1>
+      <div className="bu-r-summary" aria-label="Saved result statistics"><div className="bu-r-overview"><div><span>Score</span><strong>{result.score??'—'}{total!==undefined?`/${total}`:''}</strong></div><div><span>Accuracy</span><strong>{total&&result.correct!==undefined?`${(result.correct/total*100).toFixed(1)}%`:'—'}</strong></div><div><span>Elapsed time</span><strong>{seconds===undefined?'—':formatElapsed(seconds)}</strong></div>{!data.attempt.partId&&total===40&&typeof result.correct==='number'&&<div><span>Estimated band</span><strong>{(result.band??(data.attempt.skill==='Listening'?estimatedListeningBand(result.correct):estimatedAcademicBand(result.correct))).toFixed(1)}</strong></div>}</div>
+      {([{status:'correct',label:'Correct',value:result.correct,symbol:'✓'},{status:'incorrect',label:'Incorrect',value:result.incorrect,symbol:'×'},{status:'unanswered',label:'Unanswered',value:result.unanswered,symbol:'–'}] as const).map(m=><section className="bu-r-stat-card" key={m.status} data-status={m.status} aria-label={`${m.label}: ${m.value??'—'}`}><span className="bu-r-sign" aria-hidden="true">{m.symbol}</span><span>{m.label}</span><strong>{m.value??'—'}</strong><small>questions</small></section>)}</div>
+      {draft&&<p>Unsaved edits were not applied to this completed attempt.</p>}{feedback}
+      {retake.pending&&<p role="status">Opening practice…</p>}{retake.error&&<div role="alert"><p>{retake.error.message}</p><Button variant="outline" onClick={()=>{retake.clear();void q.refresh();}}>Refresh and try again</Button></div>}
+      {data.gradeHistory?.length?<details className="bu-grade-history"><summary>Grade history ({data.gradeHistory.length} previous grades)</summary>{data.gradeHistory.map((g,i)=><p key={i}>{new Date(g.at).toLocaleString()} · Previous score: {g.score??'—'} · {g.reason}</p>)}</details>:null}
+      {data.review?<ReadingReviewPanel skill={data.attempt.skill==='Listening'?'Listening':'Reading'} review={data.review} detailMode={false} onDetailed={()=>setDetailMode(true)} onSummary={()=>setDetailMode(false)}/>:<p className="bu-review-note" role="status">Detailed review is unavailable for this saved result. Your original score is preserved.</p>}      <div className="bu-r-actions">{data.review&&<Button onClick={()=>setDetailMode(true)}>View detailed answers</Button>}<Button variant="outline" onClick={()=>{pendingDraft.current=false;close();}}>Back to practice</Button><Link className="btn b4" to="/workspace/student/history">Learning History</Link><Button variant="outline" disabled={!ready||retake.pending||retake.intent!==null} onClick={()=>{if(ready)void retake.run({setId:activityId(data.attempt.questionSetId,data.attempt.partId),revision:ready.revision});}}>Try again</Button></div>
+</div></ResultLayout>;
   }
+  if(data.attempt.partId&&(data.sections.length!==1||data.sections[0].id!==data.attempt.partId))return <div role="alert"><p>This saved Part does not match its original section. It cannot be submitted as a full test.</p><Button variant="outline" onClick={leave}>Back to practice</Button></div>;
   const values = new Map(data.attempt.answers.map(a => [a.questionId, typeof a.value === 'string' ? a.value : '']));
   for (const a of draft?.answers.values() ?? []) if (typeof a.value === 'string') values.set(a.questionId, a.value);
   const questions = data.sections.flatMap(s => s.groups.flatMap(g => g.questions));
@@ -131,7 +147,7 @@ function Session({ id, close }: { id: string; close: () => void }) {
   const submitDisabled=!!draft || mutation.pending || mutation.intent !== null || confirm !== null || !ready || q.state.status !== 'ready';
   const requestSubmit=()=>{if(!submitDisabled&&ready)setConfirm(ready);};
   return <div className="bu-reading-session">
-    <ReadingSplitPane title={data.title} sections={data.sections} values={values} disabled={busy} onChange={edit} submissionDisabled={submitDisabled} onSubmitRequest={requestSubmit} startedAt={data.attempt.startedAt} onCancelConfirmation={cancelConfirm}
+    <ReadingSplitPane skill={data.attempt.skill==='Listening'?'Listening':'Reading'} title={data.title} sections={data.sections} values={values} disabled={busy} onChange={edit} submissionDisabled={submitDisabled} onSubmitRequest={requestSubmit} startedAt={data.attempt.startedAt} onCancelConfirmation={cancelConfirm}
       feedback={<>{draft && <p role="status">Unsaved changes · Save answers before leaving or submitting.</p>}{q.state.status === 'loading' && <p role="status">Refreshing saved answers…</p>}{feedback}</>}
       actions={<div className="workspace-actions" style={{ flexWrap: 'wrap' }}>
       <Button disabled={busy || !draft} onClick={() => { if (draft) void mutation.run({ kind: 'save', draft }); }}>Save answers</Button>

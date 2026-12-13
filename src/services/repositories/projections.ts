@@ -29,7 +29,7 @@ export const applicationView = (a: OwnedApplication): OwnedApplication => ({
   createdAt: a.createdAt, updatedAt: a.updatedAt,
 });
 export const contentSummary = (q: QuestionBankSet): ContentSummary => ({
-  id: q.id, title: q.title, skill: q.skill, status: q.status, source: q.source,
+  id: q.id, title: q.title, skill: q.skill, status: q.status, source: q.source,...(q.authoring?.test.coverRef?{coverRef:q.authoring.test.coverRef}:{}),
   questionCount: q.questionCount, durationMinutes: q.durationMinutes, createdAt: q.createdAt, updatedAt: q.updatedAt,
 });
 export const noteView = (n: OwnedNote): OwnedNote => ({
@@ -72,7 +72,7 @@ export function attemptView(a: OwnedAttempt): OwnedAttempt {
       })),
   };
   const common = {
-    id: a.id, ownerId: a.ownerId, userId: a.userId, questionSetId: a.questionSetId, skill: a.skill,
+    id: a.id, ownerId: a.ownerId, userId: a.userId, questionSetId: a.questionSetId, ...(a.partId?{partId:a.partId}:{}), skill: a.skill,
     startedAt: a.startedAt, submittedAt: a.submittedAt, remainingSeconds: a.remainingSeconds,
     flaggedQuestionIds: [...a.flaggedQuestionIds],
     answers: a.answers.map((answer) => ({ questionId: answer.questionId,

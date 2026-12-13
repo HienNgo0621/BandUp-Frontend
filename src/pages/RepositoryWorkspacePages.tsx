@@ -1,5 +1,8 @@
+import {LearningOverview} from './LearningOverview';
+import {TeacherDashboard} from './TeacherDashboard';
+import {AdminOverview} from './AdminOverview';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../hooks/useAuth';
@@ -8,7 +11,7 @@ import { useRepositoryQuery, type RepositoryQueryState } from '../hooks/useRepos
 import { failure, type OwnedStudyTask, type Result, type Commit, type DomainError } from '../services/domain/contracts';
 import type { Revisioned, WorkspaceReads } from '../services/repositories/revisionAccess';
 import type { AppRole } from '../types/common';
-import { Empty, GradingHistoryView, Heading, HistoryView, NotesView, StudentHomeView, StudyPlanView, TeacherHomeView, workspaceDate } from './WorkspaceViews';
+import { Empty, GradingHistoryView, Heading, HistoryView, NotesView, StudentHomeView, StudyPlanView, workspaceDate } from './WorkspaceViews';
 import { RepositoryAccounts, RepositoryApplications } from './RepositoryAdminPages';
 import { RepositoryPracticePage } from './RepositoryPracticePage';
 import { ProfilePage } from './ProfilePage';
@@ -22,8 +25,8 @@ const notifications = (r: WorkspaceReads) => r.notifications.mine();
 const posts = (r: WorkspaceReads) => r.forum.list();
 
 export function hasRepositoryWorkspace(role: AppRole, section: string, practiceEnabled = false, runtimeEnabled = false) {
-  if (runtimeEnabled && (section === 'settings' || section === 'account' || section === 'notifications' || (role === 'admin' && (section === '' || section === 'question-bank')) || (role === 'student' && section === 'reading' && practiceEnabled))) return true;
-  return role === 'student' ? (['', 'notes', 'study-plan', 'history', 'notifications'].includes(section) || (section === 'mocks' && practiceEnabled))
+  if (runtimeEnabled && (section === 'settings' || section === 'account' || section === 'notifications' || (role === 'admin' && (section === '' || section === 'question-bank')) || (role === 'student' && (section === 'reading'||section === 'listening') && practiceEnabled))) return true;
+  return role === 'student' ? (['', 'notes', 'study-plan', 'history', 'notifications'].includes(section) || ((section === 'mocks'||section==='progress') && practiceEnabled))
     : role === 'teacher' ? ['', 'grading-history'].includes(section) : ['users', 'teachers', 'applications'].includes(section);
 }
 function ReadState({ name, states, retry }: { name: string; states: RepositoryQueryState<unknown>[]; retry: () => void }) {
@@ -37,6 +40,7 @@ function RepositoryStudentHome() {
   const h = useRepositoryQuery(history); const updates = useRepositoryQuery(notifications);
   if (n.state.status !== 'ready' || p.state.status !== 'ready' || h.state.status !== 'ready' || updates.state.status !== 'ready')
     return <ReadState name="Your learning" states={[n.state, p.state, h.state, updates.state]} retry={() => { void n.refresh(); void p.refresh(); void h.refresh(); void updates.refresh(); }}/>
+  if(access.practiceEnabled)return <LearningOverview progress name={user?.name} notesCount={n.state.value.data.length} planTasks={Object.values(p.state.value.data).flat()} unreadCount={updates.state.value.data.filter(item=>!item.readBy.includes(user?.id??'')).length}/>;
   return <StudentHomeView practiceLink={access.runtimeEnabled ? { to: "/workspace/student/practice/reading", label: "Practise Reading" } : undefined} name={user?.name} notesCount={n.state.value.data.length} plan={p.state.value.data} history={h.state.value.data}
     unreadCount={updates.state.value.data.filter((item) => !item.readBy.includes(user?.id ?? '')).length}/>;
 }
@@ -45,7 +49,8 @@ function RepositoryNotes() {
   return q.state.status === 'ready' ? <NotesView notes={q.state.value.data}/>
     : <ReadState name="Notes" states={[q.state]} retry={() => { void q.refresh(); }}/>;
 }
-function RepositoryHistory() {
+function RepositoryHistory(){const access=useRepositoryAccess();return access.practiceEnabled?<LearningOverview/>:<LegacyHistory/>;}
+function LegacyHistory() {
   const q = useRepositoryQuery(history);
   return q.state.status === 'ready' ? <HistoryView history={q.state.value.data}/>
     : <ReadState name="Learning History" states={[q.state]} retry={() => { void q.refresh(); }}/>;
@@ -96,7 +101,7 @@ function RepositoryTeacherHome() {
     retry={() => { void g.refresh(); void forum.refresh(); }}/>
   // There is no approved submission-list repository in the accepted contract.
   // Do not mix legacy snapshots into this isolated authoritative composition.
-  return <TeacherHomeView grades={g.state.value.data} discussionCount={forum.state.value.data.length} queue={null}/>;
+  return <TeacherDashboard grades={g.state.value.data} posts={forum.state.value.data}/>;
 }
 function RepositoryGradingHistory() {
   const q = useRepositoryQuery(grades);
@@ -114,16 +119,18 @@ export function RepositoryWorkspacePage({ role, section }: { role: AppRole; sect
   if (section === 'settings') return <Navigate to={`/workspace/${role}/account`} replace/>;
   if (section === 'account') return <ProfilePage/>;
   if (section === 'notifications') return <RepositoryNotifications/>;
-  if (role === 'admin' && section === '') return <><Heading intro name="Administration" text="Manage accounts and review applications."/><section className="workspace-card-list"><Card><h2>User management</h2><Link className="btn b4" to="/workspace/admin/users">Manage users</Link></Card><Card><h2>Teacher management</h2><Link className="btn b4" to="/workspace/admin/teachers">Manage teachers</Link></Card><Card><h2>Applications</h2><Link className="btn b4" to="/workspace/admin/applications">Review applications</Link></Card></section></>;
+  if (role === 'admin' && section === '') return <AdminOverview/>;
   if (role === 'admin' && section === 'question-bank') return <QuestionBankInventory/>;
   if (role === 'admin') return section === 'applications' ? <RepositoryApplications/> : <RepositoryAccounts teachers={section === 'teachers'}/>;
   if (role === 'teacher') return section === '' ? <RepositoryTeacherHome/> : <RepositoryGradingHistory/>;
   switch (section) {
+    case 'listening': return <RepositoryPracticePage key="Listening" skill="Listening"/>;
     case 'reading':
-    case 'mocks': return <RepositoryPracticePage/>;
+    case 'mocks': return <RepositoryPracticePage key="Reading"/>;
     case 'notes': return <RepositoryNotes/>;
     case 'study-plan': return <RepositoryStudyPlan/>;
     case 'history': return <RepositoryHistory/>;
+    case 'progress': return <Navigate to="/workspace/student" replace/>;
     case 'notifications': return <RepositoryNotifications/>;
     default: return <RepositoryStudentHome/>;
   }

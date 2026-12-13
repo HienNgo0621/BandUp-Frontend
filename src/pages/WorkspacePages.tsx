@@ -1,3 +1,4 @@
+import {RepositoryForum} from './RepositoryForum';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import type { AppRole } from '../types/common';
@@ -17,8 +18,9 @@ const date = (value: number) => new Intl.DateTimeFormat(undefined, { dateStyle: 
 export function WorkspacePage({ role }: { role: AppRole }) {
   const { pathname } = useLocation(); const part = pathname.split('/').at(-1) ?? ''; const base = `/workspace/${role}`;
   const access = useOptionalRepositoryAccess(); const section = pathname === base ? '' : part;
+  if (access && section === 'forum') return <RepositoryForum/>;
   if (access) {
-    if (access.runtimeEnabled && section === 'forum') return <><Heading name="Forum" text="Read discussions according to your access rights."/><Link className="btn b1" to="/forum">Open Forum</Link></>;
+
     if (access.runtimeEnabled && role === 'student' && section === 'mocks') return <><Heading instructions name="Mock Tests" text="Timed mock exams are not available yet."/><Link className="btn b1" to="/workspace/student/practice/reading">Practise Reading</Link></>;
     if (hasRepositoryWorkspace(role, section, access.practiceEnabled === true, access.runtimeEnabled === true)) return <RepositoryWorkspacePage role={role} section={section}/>;
     return <><Heading instructions name="Page unavailable" text="This page is not available here yet."/>

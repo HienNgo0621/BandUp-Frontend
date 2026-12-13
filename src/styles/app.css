@@ -27,7 +27,7 @@ button {
   align-items: center;
   gap: 0.625rem;
   color: var(--color-primary);
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 1.05rem;
   font-weight: 800;
   white-space: nowrap;
@@ -229,8 +229,8 @@ button {
 
 .public-footer {
   margin-top: 4rem;
-  background: #112a1e;
-  color: #e6f4ec;
+  background: #0F172A;
+  color: #ECFDF5;
 }
 
 .public-footer-grid {
@@ -255,7 +255,7 @@ button {
   gap: 0.65rem;
   margin: 0;
   color: #fff;
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 1.2rem;
   font-weight: 800;
 }
@@ -454,7 +454,7 @@ button {
   gap: 0.65rem;
   min-height: 2.4rem;
   color: var(--color-primary);
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 0.95rem;
   font-weight: 800;
   white-space: nowrap;
@@ -598,7 +598,7 @@ button {
 
 .placeholder-route {
   color: var(--color-text-muted);
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 0.72rem;
 }
 
@@ -895,7 +895,7 @@ button {
   padding: 0.85rem 0.95rem;
   border: 1px solid rgb(255 255 255 / 12%);
   border-radius: var(--r-lg);
-  background: #112a1e;
+  background: #0F172A;
   color: #fff;
   box-shadow: var(--sh-3);
   pointer-events: auto;

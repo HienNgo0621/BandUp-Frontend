@@ -8,6 +8,7 @@ import { createRepositoryFixture } from '../../services/repositories/mockFixture
 import { repositoryHarness } from '../../test/repositoryHarness';
 import type { Principal } from '../../services/domain/contracts';
 import { WorkspacePage } from '../WorkspacePages';
+vi.mock('../../components/layout/NotificationMenu',()=>({NotificationMenu:()=>null}));
 
 function fixture() {
   const f = createRepositoryFixture(); f.attempts = [];
@@ -77,8 +78,8 @@ describe('untimed Reading practice (scoped provider, PG-011/012/013)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Submit practice' }));
     expect(screen.getByText('1 unanswered question. You cannot edit this attempt after submission.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm submission' }));
-    expect(await screen.findByRole('heading', { name: 'Practice result' })).toBeInTheDocument();
-    expect(screen.getByText('Correct: 1')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Practice result:/ })).toBeInTheDocument();
+    expect(screen.getByLabelText('Correct: 1')).toBeInTheDocument();
     expect(h.persisted().practiceHistory.filter(x => x.id === 'attempt-result:' + id)).toHaveLength(1);
     expect(h.persisted().attempts[0].status).toBe('completed');
   });

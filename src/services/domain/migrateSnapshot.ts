@@ -199,8 +199,9 @@ export function migrateSnapshot(input: unknown): Result<DomainSnapshot> {
     if (!content) return reject(row, 'broken-reference', 'The referenced question set is unavailable; no historical content snapshot was supplied.');
     if (!unique(row.answers.map((answer) => answer.questionId)))
       return reject(row, 'duplicate-answer', 'Conflicting answers cannot be resolved by array order.');
+    if(row.partId&&(!row.readingReviewSnapshot||row.readingReviewSnapshot.sections.length!==1||row.readingReviewSnapshot.sections[0].id!==row.partId||!content.sections?.some(s=>s.id===row.partId)))return reject(row,'broken-reference','Part attempt must reference its original section.');
     if (content.sections) {
-      const questions = new Set(content.sections.flatMap((section) => section.groups.flatMap((group) => group.questions.map((question) => question.id))));
+      const questions = new Set(content.sections.filter(s=>!row.partId||s.id===row.partId).flatMap((section) => section.groups.flatMap((group) => group.questions.map((question) => question.id))));
       if (row.answers.some((answer) => !questions.has(answer.questionId)) || row.flaggedQuestionIds.some((key) => !questions.has(key)))
         return reject(row, 'broken-reference', 'An answer or flag references a question absent from the supplied content.');
     }

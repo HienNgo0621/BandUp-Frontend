@@ -18,7 +18,7 @@
 @media(prefers-reduced-motion:reduce){.btn[aria-busy=true]::after{animation:none;}}
 
 /* Shared polish — preserve the existing BandUp palette and semantic control states. */
-:root{--feedback-success-bg:#E6F4EC;--feedback-success-fg:#165136;--feedback-success-border:#B8D8C5;--feedback-info-bg:#EAF3FC;--feedback-info-fg:#214F78;--feedback-info-border:#B8D5EE;--feedback-warning-bg:#FFF4DB;--feedback-warning-fg:#78470B;--feedback-warning-border:#E9CC8C;--feedback-error-bg:#FDECEB;--feedback-error-fg:#9F2525;--feedback-error-border:#F0B8B4;}
+:root{--feedback-success-bg:#ECFDF5;--feedback-success-fg:#0F766E;--feedback-success-border:#B8D8C5;--feedback-info-bg:#EAF3FC;--feedback-info-fg:#214F78;--feedback-info-border:#B8D5EE;--feedback-warning-bg:#FFF4DB;--feedback-warning-fg:#78470B;--feedback-warning-border:#E9CC8C;--feedback-error-bg:#FDECEB;--feedback-error-fg:#9F2525;--feedback-error-border:#F0B8B4;}
 .feedback{display:flex;align-items:flex-start;gap:10px;min-width:0;padding:12px 14px;border:1px solid var(--feedback-border);border-radius:var(--r-md,8px);background:var(--feedback-bg);color:var(--feedback-fg);font-size:14px;line-height:1.55;font-weight:500;overflow-wrap:anywhere;}
 .feedback>svg{flex:none;margin-top:2px;}
 .feedback-content{min-width:0;flex:1;}

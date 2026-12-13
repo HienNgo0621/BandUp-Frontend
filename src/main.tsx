@@ -10,6 +10,9 @@ import './styles/public.css';
 import './styles/layout.css';
 import './styles/auth.css';
 import './styles/controls.css';
+import './styles/listening-integration.css';
+import './styles/workspace-refresh.css';
+import './styles/design-system.css';
 
 const rootElement = document.getElementById('root');
 
