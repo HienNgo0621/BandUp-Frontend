@@ -18,8 +18,19 @@ export type DomainErrorCode = 'unauthenticated' | 'forbidden' | 'not-found' | 'v
   'invalid-state' | 'conflict' | 'storage-unavailable' | 'corrupt-data' | 'unsupported-schema' |
   'invalid-json' | 'invalid-snapshot' | 'storage-read-failed' | 'storage-write-failed' |
   'serialization-failed' | 'migration-pending' | 'recovery-required' |
-  'unsupported' | 'not-ready' | 'network-failed' | 'request-cancelled' | 'invalid-response' | 'http-failed' | 'server-error' | 'committed-obsolete';
-export interface DomainError { code: DomainErrorCode; message: string; retryable: boolean }
+  'unsupported' | 'not-ready' | 'network-failed' | 'request-cancelled' | 'request-timeout' | 'invalid-response' | 'http-failed' | 'server-error' | 'committed-obsolete';
+export interface BackendError {
+  code: string;
+  message: string;
+  details: { path: string; message: string; code?: string }[];
+}
+export interface DomainError {
+  code: DomainErrorCode;
+  message: string;
+  retryable: boolean;
+  status?: number;
+  backend?: BackendError;
+}
 export type Result<T> = { ok: true; value: T } | { ok: false; error: DomainError };
 export const failure = (code: DomainErrorCode, message: string, retryable = false): Result<never> =>
   ({ ok: false, error: { code, message, retryable } });

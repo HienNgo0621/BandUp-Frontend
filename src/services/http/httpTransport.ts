@@ -1,26 +1,47 @@
-import { failure, type DomainErrorCode, type Result } from '../domain/contracts';
+import { failure, type BackendError, type DomainErrorCode, type Result } from '../domain/contracts';
 import type { JsonValue } from '../../types/common';
 import { serializeSnapshot } from '../storage/snapshotCodec';
+import { createHttpUrlResolver } from './httpUrl';
+import { cancelled, waitForRequest } from './requestAbort';
 
 export interface HttpRequest<T> {
   path: string;
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: JsonValue;
   signal?: AbortSignal;
-  // The future endpoint adapter must validate AND project a DTO. Undefined
-  // denotes an empty body; the decoder decides whether that is permitted.
+  refreshSession?: boolean;
+  // Endpoint adapters validate and project their DTO. Undefined denotes an empty body.
   decode: (payload: unknown) => Result<T>;
 }
 export interface HttpTransport { request<T>(request: HttpRequest<T>): Promise<Result<T>> }
 export interface HttpTransportOptions {
   baseUrl: string;
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
+  credentials?: RequestCredentials;
+  timeoutMs?: number;
+  readBackendErrors?: boolean;
   authentication?: (signal?: AbortSignal) => Pick<RequestInit, 'headers' | 'credentials'> |
     Promise<Pick<RequestInit, 'headers' | 'credentials'>>;
 }
-const cancelled = () => failure('request-cancelled', 'This request was cancelled.');
 const invalidResponse = () => failure('invalid-response', 'The response could not be verified. Please try again.');
-function httpError(status: number): Result<never> {
+const timedOut = () => failure('request-timeout', 'The service took too long to respond. Please try again.', true);
+
+function parseBackendError(raw: string): BackendError | undefined {
+  let payload: unknown;
+  try { payload = JSON.parse(raw); } catch { return; }
+  if (!payload || typeof payload !== 'object' || !('error' in payload)) return;
+  const error = payload.error;
+  if (!error || typeof error !== 'object' || !('code' in error) || typeof error.code !== 'string' || !error.code ||
+      !('message' in error) || typeof error.message !== 'string' || !('details' in error) || !Array.isArray(error.details)) return;
+  const details: BackendError['details'] = [];
+  for (const detail of error.details) {
+    if (!detail || typeof detail.path !== 'string' || typeof detail.message !== 'string') return;
+    details.push({ path: detail.path, message: detail.message, ...(typeof detail.code === 'string' ? { code: detail.code } : {}) });
+  }
+  return { code: error.code, message: error.message, details };
+}
+
+function httpError(status: number, raw?: string): Result<never> {
   let code: DomainErrorCode = 'http-failed';
   if (status === 400 || status === 422) code = 'validation';
   if (status === 401) code = 'unauthenticated';
@@ -33,26 +54,24 @@ function httpError(status: number): Result<never> {
     forbidden: 'You do not have permission to perform this action.', 'not-found': 'This item is unavailable.',
     conflict: 'This information has changed. Refresh before trying again.',
   };
-  return failure(code, messages[code] ?? 'The request could not be completed. Please try again.', status >= 500 || status === 429);
+  const message = messages[code] ?? 'The request could not be completed. Please try again.';
+  const retryable = status >= 500 || status === 429;
+  if (raw === undefined) return failure(code, message, retryable);
+  const backend = parseBackendError(raw);
+  return { ok: false, error: { code, message: backend?.message ?? message, retryable, status, ...(backend && { backend }) } };
 }
 
-/** No endpoints, tokens, cookie scheme, retries or runtime activation. */
 export function createHttpTransport(options: HttpTransportOptions): Result<HttpTransport> {
-  let base: URL;
-  try {
-    base = new URL(options.baseUrl);
-    if (!['https:', 'http:'].includes(base.protocol) || base.username || base.password || base.search || base.hash) throw new Error();
-    if (!base.pathname.endsWith('/')) base.pathname += '/';
-  } catch { return failure('validation', 'A valid service address is required.'); }
+  const resolveUrl = createHttpUrlResolver(options.baseUrl);
+  if (!resolveUrl.ok) return resolveUrl;
+  if (options.timeoutMs !== undefined && (!Number.isFinite(options.timeoutMs) || options.timeoutMs <= 0)) {
+    return failure('validation', 'A positive service timeout is required.');
+  }
   return { ok: true, value: {
     async request<T>(request: HttpRequest<T>): Promise<Result<T>> {
       if (request.signal?.aborted) return cancelled();
-      let url: URL;
-      try {
-        if (!request.path || request.path.startsWith('//') || request.path.includes('\\') || /^[a-z][a-z0-9+.-]*:/i.test(request.path)) throw new Error();
-        url = new URL(request.path.replace(/^\//, ''), base);
-        if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname) || url.hash || url.username || url.password) throw new Error();
-      } catch { return failure('validation', 'A valid service resource is required.'); }
+      const address = resolveUrl.value(request.path);
+      if (!address.ok) return address;
       const method = request.method ?? 'GET';
       if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(method) || (method === 'GET' && request.body !== undefined))
         return failure('validation', 'This request could not be prepared.');
@@ -63,32 +82,50 @@ export function createHttpTransport(options: HttpTransportOptions): Result<HttpT
         const serialized = serializeSnapshot(request.body); if (!serialized.ok) return serialized;
         body = serialized.value;
       }
-      let auth: Pick<RequestInit, 'headers' | 'credentials'>;
-      try { auth = await options.authentication?.(request.signal) ?? {}; }
-      catch { return request.signal?.aborted ? cancelled() : failure('unauthenticated', 'Please sign in to continue.'); }
-      if (request.signal?.aborted) return cancelled();
+      const controller = options.timeoutMs === undefined ? undefined : new AbortController();
+      const signal = controller?.signal ?? request.signal;
+      let timeout = false;
+      const abortResult = () => timeout ? timedOut() : cancelled();
+      const forwardAbort = () => controller?.abort();
+      if (controller) request.signal?.addEventListener('abort', forwardAbort, { once: true });
+      const timer = controller && setTimeout(() => {
+        timeout = true;
+        controller.abort();
+      }, options.timeoutMs);
       try {
-        const headers = new Headers(auth.headers); headers.set('Accept', 'application/json');
-        if (body !== undefined) headers.set('Content-Type', 'application/json');
-        const response = await (options.fetch ?? globalThis.fetch)(url.href, {
-          method, headers, body, credentials: auth.credentials ?? 'omit', signal: request.signal, redirect: 'error',
-        });
-        if (request.signal?.aborted) return cancelled();
-        if (!response.ok) return httpError(response.status);
-        const raw = await response.text();
-        if (request.signal?.aborted) return cancelled();
-        let payload: unknown;
-        try { payload = raw.trim() === '' ? undefined : JSON.parse(raw); }
-        catch { return invalidResponse(); }
-        let decoded: Result<T>;
-        try { decoded = request.decode(payload); } catch { return invalidResponse(); }
-        if (request.signal?.aborted) return cancelled();
-        // Endpoint schema diagnostics are private to the adapter; never forward
-        // an arbitrary decoder message or server payload as user-facing copy.
-        return decoded.ok ? decoded : invalidResponse();
-      } catch (error) {
-        if (request.signal?.aborted || (error instanceof Error && error.name === 'AbortError')) return cancelled();
-        return failure('network-failed', 'The service could not be reached. Please try again.', true);
+        return await waitForRequest(signal, async () => {
+          let auth: Pick<RequestInit, 'headers' | 'credentials'>;
+          try { auth = await options.authentication?.(signal) ?? {}; }
+          catch { return signal?.aborted ? abortResult() : failure('unauthenticated', 'Please sign in to continue.'); }
+          if (signal?.aborted) return abortResult();
+
+          try {
+            const headers = new Headers(auth.headers);
+            headers.set('Accept', 'application/json');
+            if (body !== undefined) headers.set('Content-Type', 'application/json');
+            const response = await (options.fetch ?? globalThis.fetch)(address.value.url, {
+              method, headers, body, credentials: options.credentials ?? auth.credentials ?? 'omit', signal, redirect: 'error',
+            });
+            if (signal?.aborted) return abortResult();
+            if (!response.ok && !options.readBackendErrors) return httpError(response.status);
+            const raw = response.status === 204 ? '' : await response.text();
+            if (signal?.aborted) return abortResult();
+            if (!response.ok) return httpError(response.status, raw);
+
+            let decoded: Result<T>;
+            try { decoded = request.decode(raw.trim() === '' ? undefined : JSON.parse(raw)); }
+            catch { return invalidResponse(); }
+            if (signal?.aborted) return abortResult();
+            return decoded.ok ? decoded : invalidResponse();
+          } catch (error) {
+            if (signal?.aborted) return abortResult();
+            if (error instanceof Error && error.name === 'AbortError') return cancelled();
+            return failure('network-failed', 'The service could not be reached. Please try again.', true);
+          }
+        }, abortResult);
+      } finally {
+        if (timer !== undefined) clearTimeout(timer);
+        if (controller) request.signal?.removeEventListener('abort', forwardAbort);
       }
     },
   } };

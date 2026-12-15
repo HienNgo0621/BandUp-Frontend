@@ -7,6 +7,8 @@
     "dev": "vite --mode bandup --host localhost --port 5190 --strictPort",
     "dev:3000": "vite --mode bandup --host localhost --port 3000 --strictPort",
     "dev:legacy": "vite --host localhost --port 5173 --strictPort",
+    "dev:api": "vite --mode api --host localhost --port 5190 --strictPort",
+    "build:api": "tsc -b && vite build --mode api",
     "build": "tsc -b && vite build --mode bandup",
     "preview": "vite preview --host localhost --port 5190 --strictPort",
     "typecheck": "tsc -b --pretty",

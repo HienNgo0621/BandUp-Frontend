@@ -4,6 +4,7 @@ import { failure, type DomainRepositories, type Principal, type Result, type Con
 import type { AuthorTest } from '../domain/questionAuthoring';
 import { inspectSnapshot, serializeSnapshot } from '../storage/snapshotCodec';
 import { createMockRepositories, type MockRepositoryOptions } from './mockRepositories';
+import type { HttpTransport } from '../http/httpTransport';
 
 /** Data and mock revision describe one validated read, not latest-at-return data. */
 export interface Revisioned<T> { data: T; revision: number }
@@ -21,7 +22,13 @@ export interface WorkspaceReads {
   notifications: RevisionedMethods<Pick<DomainRepositories['notifications'], 'mine'>>;
   forum: RevisionedMethods<Pick<DomainRepositories['forum'], 'list'>> & {reports?:()=>Promise<Result<Revisioned<import('../domain/contracts').ModerationItem[]>>>;comments?:(id:string)=>Promise<Result<Revisioned<ForumCommentView[]>>>};
 }
-export interface RepositoryAccess { repositories: DomainRepositories; reads: WorkspaceReads; practiceEnabled?: boolean; runtimeEnabled?: boolean }
+export interface RepositoryAccess {
+  repositories: DomainRepositories;
+  reads: WorkspaceReads;
+  practiceEnabled?: boolean;
+  runtimeEnabled?: boolean;
+  apiTransport?: HttpTransport;
+}
 export type RepositoryAccessFactory = (resolvePrincipal: () => Principal | null) => RepositoryAccess;
 
 /** Opt-in decorator: existing method signatures and authorization stay intact.

@@ -13,6 +13,7 @@ import { MockTestsPage, PracticeLibraryPage, SamplePreviewPage } from '../pages/
 import { ApplicationStatusPage, ForgotPasswordPage, SignUpPage, StudentRegistrationPage, VerifyPage, VolunteerApplicationPage } from '../pages/AuthPages';
 import { WorkspacePage } from '../pages/WorkspacePages';
 import { AccountFlowGate } from '../runtime/AccountFlowGate';
+import { ApiIntegrationGate } from '../runtime/ApiIntegrationGate';
 
 interface WorkspaceRouteDefinition { path: string; }
 const STUDENT_ROUTES: WorkspaceRouteDefinition[] = ['practice/listening', 'practice/reading', 'practice/writing', 'practice/speaking', 'mocks', 'forum', 'study-plan', 'goals', 'progress', 'history', 'feedback', 'notes', 'notifications', 'account', 'settings', 'help'].map((path) => ({ path }));
@@ -25,8 +26,28 @@ function buildWorkspaceRoute(role: AppRole, routeDefinitions: WorkspaceRouteDefi
 
 const publicRoutes: RouteObject = { path: '/', element: <PublicLayout />, children: [
   { index: true, element: <LandingPage /> }, { path: 'about', element: <AboutPage /> }, { path: 'volunteers', element: <Navigate to="/about" replace /> }, { path: 'contact', element: <ContactPage /> }, { path: 'help', element: <HelpCenterPage /> },
-  { path: 'login', element: <LoginPage /> }, { path: 'signup', element: <SignUpPage /> }, { path: 'forgot-password', element: <AccountFlowGate><ForgotPasswordPage /></AccountFlowGate> }, { path: 'register/student', element: <AccountFlowGate><StudentRegistrationPage /></AccountFlowGate> }, { path: 'verify', element: <AccountFlowGate><VerifyPage /></AccountFlowGate> }, { path: 'apply', element: <AccountFlowGate><VolunteerApplicationPage /></AccountFlowGate> }, { path: 'application-status', element: <AccountFlowGate><ApplicationStatusPage /></AccountFlowGate> },
-  { path: 'practice/listening', element: <PracticeLibraryPage skill="Listening" /> }, { path: 'practice/reading', element: <PracticeLibraryPage skill="Reading" /> }, { path: 'practice/writing', element: <PracticeLibraryPage skill="Writing" /> }, { path: 'practice/speaking', element: <PracticeLibraryPage skill="Speaking" /> }, { path: 'sample/:skill/:sampleId', element: <SamplePreviewPage /> }, { path: 'mocks', element: <MockTestsPage /> }, { path: 'forum', element: <ForumPage /> }, { path: 'forum/topic/:topicKey', element: <ForumTopicPage /> }, { path: 'forum/post/:postId', element: <ForumPostPage /> }, { path: 'faq', element: <Navigate to="/help" replace /> },
+  { element: <ApiIntegrationGate feature="Authentication" />, children: [
+    { path: 'login', element: <LoginPage /> }, { path: 'signup', element: <SignUpPage /> },
+    { path: 'forgot-password', element: <AccountFlowGate><ForgotPasswordPage /></AccountFlowGate> },
+    { path: 'register/student', element: <AccountFlowGate><StudentRegistrationPage /></AccountFlowGate> },
+    { path: 'verify', element: <AccountFlowGate><VerifyPage /></AccountFlowGate> },
+  ] },
+  { element: <ApiIntegrationGate feature="Volunteer applications" />, children: [
+    { path: 'apply', element: <AccountFlowGate><VolunteerApplicationPage /></AccountFlowGate> },
+    { path: 'application-status', element: <AccountFlowGate><ApplicationStatusPage /></AccountFlowGate> },
+  ] },
+  { element: <ApiIntegrationGate feature="Practice" />, children: [
+    { path: 'practice/listening', element: <PracticeLibraryPage skill="Listening" /> },
+    { path: 'practice/reading', element: <PracticeLibraryPage skill="Reading" /> },
+    { path: 'practice/writing', element: <PracticeLibraryPage skill="Writing" /> },
+    { path: 'practice/speaking', element: <PracticeLibraryPage skill="Speaking" /> },
+    { path: 'sample/:skill/:sampleId', element: <SamplePreviewPage /> }, { path: 'mocks', element: <MockTestsPage /> },
+  ] },
+  { element: <ApiIntegrationGate feature="Forum" />, children: [
+    { path: 'forum', element: <ForumPage /> }, { path: 'forum/topic/:topicKey', element: <ForumTopicPage /> },
+    { path: 'forum/post/:postId', element: <ForumPostPage /> },
+  ] },
+  { path: 'faq', element: <Navigate to="/help" replace /> },
 ] };
 
 export const router = createBrowserRouter([publicRoutes, buildWorkspaceRoute('student', STUDENT_ROUTES), buildWorkspaceRoute('teacher', TEACHER_ROUTES), buildWorkspaceRoute('admin', ADMIN_ROUTES), { path: '*', element: <NotFoundPage /> }]);
