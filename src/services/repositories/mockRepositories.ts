@@ -17,13 +17,14 @@ import { mergeAnswers, objectiveQuestions, resultHistoryId, scoreObjective } fro
 import { applyLifecycle, captureContent, lifecycleOf, mockReferenceCount, publishLifecycle } from './testLifecycle';
 import {resolveActivity,partPracticeOptions,estimatedAcademicBand} from '../domain/partPractice';
 import { readingCatalog, readingFilterMetadata, readingSections, readingSession } from './practiceSession';
+import {summarizeReviews} from '../domain/historyAnalytics';
 import { isAvatarDataUrl } from '../domain/avatar';
 import { accountView, ownAccountView, applicationView, attemptView, contentSummary, gradeView, historyView, noteView, notificationView, postView, taskView } from './projections';
 
 export type MockOperation = 'users.me' | 'users.managed' | 'users.updateProfile' | 'users.setStatus' |
   'learning.notes' | 'learning.plan' | 'learning.history' | 'learning.setTaskDone' | 'learning.targets' | 'learning.saveTargets' |
   'attempts.get' | 'attempts.catalog' | 'attempts.session' | 'attempts.start' | 'attempts.saveAnswers' | 'attempts.submit' | 'content.published' | 'content.managed' | 'content.getAuthoring' | 'content.saveAuthoring' | 'content.saveMockDraft' | 'content.lifecycle' |
-  'forum.list' | 'forum.get' | 'forum.comments' | 'forum.addComment' | 'forum.create' | 'forum.setVisibility' | 'grading.mine' | 'grading.forSubmission' |
+  'attempts.analysis' | 'forum.reports' | 'forum.reviewReport' | 'forum.likeComment' | 'forum.manageOwn' | 'forum.interact' | 'forum.list' | 'forum.get' | 'forum.comments' | 'forum.addComment' | 'forum.create' | 'forum.setVisibility' | 'grading.mine' | 'grading.forSubmission' |
   'notifications.mine' | 'notifications.markRead' | 'notifications.markAllRead' | 'applications.pendingReview' | 'applications.decide';
 export interface MockRepositoryOptions {
   storage: Pick<SnapshotPersistence, 'read' | 'compareAndSwap' | 'subscribe'>;
@@ -126,6 +127,9 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
     }
     return notSupported();
   }
+  function moderationView(snapshot:DomainSnapshot){return snapshot.forumReports.map(r=>{const post=snapshot.forumPosts.find(p=>p.id===r.postId&&p.visibility==='PUBLIC');return {id:r.id,reason:post?r.reason:'Content unavailable',status:r.status,createdAt:r.createdAt,...(post?{title:post.title,body:post.body}:{}),canHide:post?.status==='published'};});}
+  function commentView(snapshot:DomainSnapshot,c:DomainSnapshot['forumComments'][number],p:Principal|null){const reactions=new Set(c.reactionUserIds??[]);return {id:c.id,authorName:snapshot.users.find(u=>u.id===c.authorId)?.name??'Unknown author',body:c.body,parentId:c.parentId,createdAt:c.createdAt,reactionCount:reactions.size,viewerLiked:!!p&&reactions.has(p.userId)};}
+  function feedView(snapshot:DomainSnapshot,post:DomainSnapshot['forumPosts'][number],p:Principal|null){const view=postView(post);const submission=post.submissionId?snapshot.submissions.find(s=>s.id===post.submissionId&&s.studentId===post.authorId&&canReadForumVisibility(p?.role??'guest',p?.userId??null,s.studentId,s.visibility)):undefined;return {...view,authorName:view.authorName??snapshot.users.find(u=>u.id===post.authorId)?.name,viewerLiked:!!p&&!!post.reactionUserIds?.includes(p.userId),graded:!!submission&&submission.status==='graded'&&snapshot.grading.some(g=>g.submissionId===submission.id)};}
   return {
     users: {
       managed: () => read('users.managed', ['admin'], ({ snapshot }) => ok(snapshot.users.map(accountView))),
@@ -179,6 +183,7 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
       },
     },
     attempts: {
+      analysis:(skill)=>read('attempts.analysis',['student'],({snapshot,principal:p})=>{if(!p||!['Reading','Listening'].includes(skill))return invalid();const reviews=snapshot.attempts.filter(a=>a.ownerId===p.userId&&a.userId===p.userId&&a.skill===skill&&a.status==='completed').map(a=>{const result=readingSession(snapshot,a);return result.ok?result.value.review:undefined;});return ok(summarizeReviews(reviews,skill));}),
       catalog: () => options.enableAttemptWorkflows ? read('attempts.catalog', ['student'], ({ snapshot, principal: p }) =>
         ok(readingCatalog(snapshot, p!.userId))) : unsupported('attempts.catalog', ['student']),
       session: (attemptId) => options.enableAttemptWorkflows ? read('attempts.session', ['student'], ({ snapshot, principal: p }) => {
@@ -242,7 +247,7 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
         if (dirty) attempt.updatedAt = Math.max(Date.now(), attempt.startedAt, attempt.updatedAt ?? 0);
         return save(context.value, revision.value, attemptView(attempt), dirty, JSON.stringify(['attempt-answers', attemptId, merged.value]));
       },
-      submit: async (attemptId, write) => {
+      submit: async (attemptId, write, answers) => {
         if (!options.enableAttemptWorkflows) return unsupported('attempts.submit', ['student'], { collection: 'attempts', id: attemptId });
         const context = await load('attempts.submit', ['student']); if (!context.ok) return context;
         if (!id(attemptId)) return invalid();
@@ -252,7 +257,8 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
         const attempt = snapshot.attempts[index];
         const historyId = resultHistoryId(attemptId);
         const history = snapshot.practiceHistory.find((h) => h.id === historyId);
-        const intent = JSON.stringify(['attempt-submit', attemptId]);
+        if(answers!==undefined){const checkedAnswers=serializeSnapshot(answers);if(!checkedAnswers.ok)return invalid();}
+        const intent = JSON.stringify(answers===undefined?['attempt-submit',attemptId]:['attempt-submit',attemptId,answers]);
         if (attempt.status === 'completed') {
           // Read-only replay of a finalized result produced by this workflow.
           // It may return the current revision, never writes or rescores.
@@ -270,6 +276,7 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
           return failure('invalid-state', 'This attempt cannot be submitted.');
         const revision = writeOptions(write, snapshot); if (!revision.ok) return revision;
         const questions = objectiveQuestions(snapshot, attempt); if (!questions.ok) return questions;
+        if(answers!==undefined){const merged=mergeAnswers(attempt,questions.value,answers);if(!merged.ok)return merged;attempt.answers=merged.value;}
         const result = scoreObjective(questions.value, attempt.answers); if (!result.ok) return result;
         if(attempt.skill==='Reading'&&!attempt.partId&&questions.value.length===40&&typeof result.value.correct==='number')result.value.band=estimatedAcademicBand(result.value.correct);
         if(attempt.skill==='Listening'&&!attempt.partId&&questions.value.length===40&&typeof result.value.correct==='number')result.value.band=estimatedListeningBand(result.value.correct);
@@ -363,11 +370,16 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
         const full={...summary,readingReady:true,...readingFilterMetadata(sections.value)};
         return [full,...partPracticeOptions(q).flatMap(p=>{const selected=sections.value.filter(s=>s.id===p.partId);return selected.length?[{...summary,id:p.id,title:p.title,readingReady:true,...readingFilterMetadata(selected)}]:[];})];
       })), true) },
-    forum: {
-      comments:(postId)=>read('forum.comments',undefined,({snapshot,principal:p})=>{if(!id(postId))return invalid();const post=snapshot.forumPosts.find(x=>x.id===postId&&canReadForumPost(p?.role??'guest',p?.userId??null,x));if(!post)return missing();const rows=snapshot.forumComments.filter(c=>c.postId===postId&&!c.hidden);const roots=new Set(rows.filter(c=>!c.parentId).map(c=>c.id));return ok(rows.filter(c=>!c.parentId||roots.has(c.parentId)).sort((a,b)=>(a.createdAt??0)-(b.createdAt??0)).map(c=>({id:c.id,authorName:snapshot.users.find(u=>u.id===c.authorId)?.name??'BandUp member',body:c.body,parentId:c.parentId,createdAt:c.createdAt})));},true),
+      forum: {
+      likeComment:async(postId,commentId,liked,write)=>{if(!options.enableMutationWorkflows)return notSupported();const context=await load('forum.likeComment',['student','teacher']);if(!context.ok)return context;const {snapshot,principal:p}=context.value;if(!p||snapshot.users.find(u=>u.id===p.userId)?.status!=='active')return denied();if(!id(postId)||!id(commentId)||typeof liked!=='boolean')return invalid();const post=snapshot.forumPosts.find(x=>x.id===postId&&canReadForumPost(p.role,p.userId,x));if(!post)return missing();const c=snapshot.forumComments.find(x=>x.id===commentId&&x.postId===postId&&!x.hidden);if(!c||c.parentId&&!snapshot.forumComments.some(x=>x.id===c.parentId&&x.postId===postId&&!x.hidden&&!x.parentId))return missing();const ids=new Set(c.reactionUserIds??[]),dirty=ids.has(p.userId)!==liked;if(dirty){if(liked)ids.add(p.userId);else ids.delete(p.userId);c.reactionUserIds=[...ids];}return save(context.value,write,commentView(snapshot,c,p),dirty,JSON.stringify(['forum.likeComment',postId,commentId,liked]));},
+      manageOwn:async(postId,input,write)=>{if(!options.enableMutationWorkflows)return notSupported();const context=await load('forum.manageOwn',['student','teacher']);if(!context.ok)return context;const {snapshot,principal:p}=context.value;if(!p||snapshot.users.find(u=>u.id===p.userId)?.status!=='active')return denied();if(!id(postId)||!input||!['edit','delete'].includes(input.kind))return invalid();const post=snapshot.forumPosts.find(x=>x.id===postId&&x.authorId===p.userId&&x.ownerId===p.userId&&x.status==='published');if(!post)return missing();if(post.submissionId||snapshot.submissions.some(s=>s.relatedForumPostId===postId))return failure('unsupported','Linked assessment posts cannot be edited or deleted here.');let dirty=false;if(input.kind==='delete'){post.status='deleted';dirty=true;}else{if(snapshot.forumReports.some(r=>r.postId===postId&&r.status==='open'))return failure('unsupported','A reported post cannot be edited until review is complete.');if(typeof input.title!=='string'||typeof input.body!=='string'||!Array.isArray(input.tags)||input.tags.some(t=>typeof t!=='string'))return invalid();const title=input.title.trim(),body=input.body.trim(),tags=[...new Set(input.tags.map(t=>t.trim()).filter(Boolean))];if(!title||title.length>160||!body||body.length>12000||tags.length>8||tags.some(t=>t.length>40))return invalid();dirty=title!==post.title||body!==post.body||JSON.stringify(tags)!==JSON.stringify(post.tags);if(dirty){post.title=title;post.body=body;post.tags=tags;}}if(dirty)post.updatedAt=Date.now();return save(context.value,write,feedView(snapshot,post,p),dirty,JSON.stringify(['forum.manageOwn',postId,input]));},
+      reports:()=>read('forum.reports',['admin'],({snapshot})=>ok(moderationView(snapshot))),
+      reviewReport:async(reportId,decision,write)=>{if(!options.enableMutationWorkflows)return notSupported();const context=await load('forum.reviewReport',['admin']);if(!context.ok)return context;const {snapshot,principal:p}=context.value;if(!p||snapshot.users.find(u=>u.id===p.userId)?.status!=='active')return denied();if(!id(reportId)||!['dismiss','hide'].includes(decision))return invalid();const report=snapshot.forumReports.find(r=>r.id===reportId);if(!report)return missing();if(report.status!=='open')return failure('conflict','This report has already been reviewed.');const now=Date.now();if(decision==='dismiss'){report.status='dismissed';report.updatedAt=now;}else{const post=snapshot.forumPosts.find(x=>x.id===report.postId&&x.visibility==='PUBLIC'&&x.status==='published');if(!post)return missing();post.status='hidden';post.updatedAt=now;for(const r of snapshot.forumReports){if(r.postId===post.id&&r.status==='open'){r.status='resolved';r.updatedAt=now;}}}return save(context.value,write,moderationView(snapshot),true,JSON.stringify(['forum.reviewReport',reportId,decision]));},
+      interact:async(postId,input,write)=>{if(!options.enableMutationWorkflows)return notSupported();const context=await load('forum.interact',['student','teacher']);if(!context.ok)return context;const {snapshot,principal:p}=context.value;if(!p||snapshot.users.find(u=>u.id===p.userId)?.status!=='active')return denied();if(!id(postId)||!input||!['like','share','report'].includes(input.kind)||(input.kind==='like'&&typeof input.liked!=='boolean'))return invalid();const post=snapshot.forumPosts.find(x=>x.id===postId&&canReadForumPost(p.role,p.userId,x));if(!post)return missing();let dirty=false;if(input.kind==='like'){const ids=new Set(post.reactionUserIds??[]);const old=ids.has(p.userId);if(old!==input.liked){const base=Math.max(0,(post.reactionCount??0)-ids.size);if(input.liked)ids.add(p.userId);else ids.delete(p.userId);post.reactionUserIds=[...ids];post.reactionCount=base+ids.size;dirty=true;}}else if(input.kind==='share'){if(post.visibility!=='PUBLIC')return denied();post.shareCount=(post.shareCount??0)+1;dirty=true;}else {if(post.visibility!=='PUBLIC'||post.authorId===p.userId)return denied();if(!snapshot.forumReports.some(r=>r.postId===postId&&r.reporterId===p.userId&&r.status==='open')){const now=Date.now();snapshot.forumReports.push({id:'report:'+crypto.randomUUID(),postId,reporterId:p.userId,reason:'Community review requested',detail:'',status:'open',createdAt:now,updatedAt:now});dirty=true;}}return save(context.value,write,feedView(snapshot,post,p),dirty,JSON.stringify(['forum.interact',postId,input.kind,input.liked]));},
+      comments:(postId)=>read('forum.comments',undefined,({snapshot,principal:p})=>{if(!id(postId))return invalid();const post=snapshot.forumPosts.find(x=>x.id===postId&&canReadForumPost(p?.role??'guest',p?.userId??null,x));if(!post)return missing();const rows=snapshot.forumComments.filter(c=>c.postId===postId&&!c.hidden);const roots=new Set(rows.filter(c=>!c.parentId).map(c=>c.id));return ok(rows.filter(c=>!c.parentId||roots.has(c.parentId)).sort((a,b)=>(a.createdAt??0)-(b.createdAt??0)).map(c=>commentView(snapshot,c,p)));},true),
       addComment:async(postId,input,write)=>{if(!options.enableMutationWorkflows)return notSupported();const context=await load('forum.addComment',['student','teacher']);if(!context.ok)return context;const {snapshot,principal:p}=context.value;if(!p)return denied();const actor=snapshot.users.find(u=>u.id===p.userId);if(!actor||actor.status!=='active')return denied();if(!id(postId)||!input||typeof input.body!=='string'||!input.body.trim()||input.body.trim().length>2000||(input.parentId!=null&&!id(input.parentId)))return invalid();const post=snapshot.forumPosts.find(x=>x.id===postId&&canReadForumPost(p.role,p.userId,x));if(!post)return missing();if(input.parentId&&!snapshot.forumComments.some(c=>c.id===input.parentId&&c.postId===postId&&!c.hidden&&!c.parentId))return failure('validation','The selected reply target is unavailable.');const now=Date.now();const comment={id:'comment:'+crypto.randomUUID(),postId,authorId:p.userId,body:input.body.trim(),parentId:input.parentId??null,createdAt:now,updatedAt:now};snapshot.forumComments.push(comment);post.commentCount=snapshot.forumComments.filter(c=>c.postId===postId&&!c.hidden).length;return save(context.value,write,{id:comment.id,authorName:actor.name,body:comment.body,parentId:comment.parentId,createdAt:now},true,JSON.stringify(['forum.comment',postId,comment.body,comment.parentId]));},
       list: () => read('forum.list', undefined, ({ snapshot, principal: p }) => ok(snapshot.forumPosts
-        .filter((post) => canReadForumPost(p?.role ?? 'guest', p?.userId ?? null, post)).map(postView)), true),
+        .filter((post) => canReadForumPost(p?.role ?? 'guest', p?.userId ?? null, post)).map(post=>feedView(snapshot,post,p))), true),
       get: (postId) => read('forum.get', undefined, ({ snapshot, principal: p }) => {
         if (!id(postId)) return invalid();
         const post = snapshot.forumPosts.find((row) => row.id === postId && canReadForumPost(p?.role ?? 'guest', p?.userId ?? null, row));
@@ -378,10 +390,10 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
         const context=await load('forum.create',['student','teacher']);if(!context.ok)return context;
         const {snapshot,principal:p}=context.value;if(!p)return denied();
         const actor=snapshot.users.find(u=>u.id===p.userId);if(!actor||actor.status!=='active')return denied();
-        if(!input||typeof input.title!=='string'||typeof input.body!=='string'||!['Writing','Speaking'].includes(input.skill)||!['PUBLIC','TEACHER_ONLY','ONLY_ME'].includes(input.visibility)||!Array.isArray(input.tags)||input.tags.some(t=>typeof t!=='string'))return invalid();
+        if(!input||typeof input.title!=='string'||typeof input.body!=='string'||!['Writing','Speaking','Other'].includes(input.skill)||!['PUBLIC','TEACHER_ONLY','ONLY_ME'].includes(input.visibility)||!Array.isArray(input.tags)||input.tags.some(t=>typeof t!=='string'))return invalid();
         const title=input.title.trim(),body=input.body.trim(),tags=[...new Set(input.tags.map(t=>t.trim()).filter(Boolean))];
         if(!title||title.length>160||!body||body.length>12000||tags.length>8||tags.some(t=>t.length>40))return failure('validation','Enter a title and content, and at most eight tags of 40 characters each.');
-        const now=Date.now();const post:DomainSnapshot['forumPosts'][number]={id:'forum:'+crypto.randomUUID(),ownerId:p.userId,authorId:p.userId,authorName:actor.name,title,body,skill:input.skill,tags,visibility:input.visibility,status:'published',createdAt:now,updatedAt:now};
+        const now=Date.now();const post:DomainSnapshot['forumPosts'][number]={id:'forum:'+crypto.randomUUID(),ownerId:p.userId,authorId:p.userId,authorName:actor.name,title,body,...(input.skill==='Other'?{}:{skill:input.skill}),tags,visibility:input.visibility,status:'published',createdAt:now,updatedAt:now};
         snapshot.forumPosts.push(post);return save(context.value,write,postView(post),true,JSON.stringify(['forum.create',title,body,input.skill,tags,input.visibility]));
       },
       setVisibility: async (postId, visibility, write) => {

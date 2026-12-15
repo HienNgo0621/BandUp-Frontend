@@ -35,12 +35,12 @@ function ReadState({ name, states, retry }: { name: string; states: RepositoryQu
     {failed?.status === 'error' ? <Card className="workspace-empty"><p role="alert">{failed.error.message}</p>
       <Button variant="outline" onClick={retry}>Try again</Button></Card> : <Card className="workspace-empty"><p role="status">Loading your information…</p></Card>}</>;
 }
-function RepositoryStudentHome() {
+function RepositoryStudentHome(){const {user}=useAuth();const access=useRepositoryAccess();return access.practiceEnabled?<LearningOverview progress name={user?.name}/>:<LegacyStudentHome/>;}
+function LegacyStudentHome() {
   const { user } = useAuth(); const access = useRepositoryAccess(); const n = useRepositoryQuery(notes); const p = useRepositoryQuery(plan);
   const h = useRepositoryQuery(history); const updates = useRepositoryQuery(notifications);
   if (n.state.status !== 'ready' || p.state.status !== 'ready' || h.state.status !== 'ready' || updates.state.status !== 'ready')
     return <ReadState name="Your learning" states={[n.state, p.state, h.state, updates.state]} retry={() => { void n.refresh(); void p.refresh(); void h.refresh(); void updates.refresh(); }}/>
-  if(access.practiceEnabled)return <LearningOverview progress name={user?.name} notesCount={n.state.value.data.length} planTasks={Object.values(p.state.value.data).flat()} unreadCount={updates.state.value.data.filter(item=>!item.readBy.includes(user?.id??'')).length}/>;
   return <StudentHomeView practiceLink={access.runtimeEnabled ? { to: "/workspace/student/practice/reading", label: "Practise Reading" } : undefined} name={user?.name} notesCount={n.state.value.data.length} plan={p.state.value.data} history={h.state.value.data}
     unreadCount={updates.state.value.data.filter((item) => !item.readBy.includes(user?.id ?? '')).length}/>;
 }

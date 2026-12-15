@@ -26,10 +26,10 @@ export function RepositoryPracticePage({skill='Reading'}:{skill?:ObjectiveSkill}
   const [params, setParams] = useSearchParams();
   const attemptId = params.get('attempt');
   return attemptId ? <Session key={attemptId} id={attemptId} close={() => setParams({})} open={next=>setParams({attempt:next})}/> :
-    <ReadingCatalog skill={skill} selected={params.get('set')} clearSelection={()=>setParams({})} open={id => setParams({ attempt: id })}/>;
+    <ReadingCatalog key={`${skill}:${params.get('set')??''}:${params.get('questionType')??''}:${params.get('part')??''}`} skill={skill} initialQuestionType={params.get('questionType')??''} initialPart={params.get('part')??''} selected={params.get('set')} clearSelection={()=>setParams({})} open={id => setParams({ attempt: id })}/>;
 }
 
-export function ReadingCatalog({ open, selected, clearSelection, skill='Reading' }: { skill?:ObjectiveSkill; open: (id: string) => void; selected: string | null; clearSelection: () => void }) {
+export function ReadingCatalog({ open, selected, clearSelection, skill='Reading',initialQuestionType='',initialPart='' }: { initialQuestionType?:string;initialPart?:string;skill?:ObjectiveSkill; open: (id: string) => void; selected: string | null; clearSelection: () => void }) {
   const q = useRepositoryQuery(catalog); const access = useRepositoryAccess();
   type Intent = { setId: string; base: Revisioned<PracticeCatalogView> };
   const start = useRepositoryMutation<Intent, OwnedAttempt>((intent, operationId) =>
@@ -48,7 +48,7 @@ export function ReadingCatalog({ open, selected, clearSelection, skill='Reading'
       <Button variant="outline" onClick={() => { start.clear(); void q.refresh(); }}>Reload saved activities</Button></Card>}
     {q.state.status === 'loading' ? <p role="status">Loading practice activities…</p> : q.state.status === 'error' ?
       <Card><p role="alert">{q.state.error.message}</p><Button variant="outline" onClick={() => { void q.refresh(); }}>Try again</Button></Card> : base &&
-      <ReadingLibraryLayout skill={skill} key={selected===null?'all':`selected:${selected}`} items={base.data.sets.filter(set=>selected===null||set.id===selected)} selected={selected!==null} onShowAll={clearSelection} continuing={set=>isContinuing(set.id)} action={set=>{
+      <ReadingLibraryLayout skill={skill} initialQuestionType={initialQuestionType} initialPart={initialPart} key={selected===null?'all':`selected:${selected}`} items={base.data.sets.filter(set=>selected===null||set.id===selected)} selected={selected!==null} onShowAll={clearSelection} continuing={set=>isContinuing(set.id)} action={set=>{
         const attempts=base.data.attempts.filter(a=>a.questionSetId===set.id);
         const pending=attempts.filter(a=>a.status==='in_progress');
         const completed=attempts.filter(a=>a.status==='completed');
@@ -61,26 +61,27 @@ export function ReadingCatalog({ open, selected, clearSelection, skill='Reading'
 }
 
 type Draft = { base: Revisioned<PracticeSessionView>; answers: Map<string, ExamAnswer> };
-type Intent = { kind: 'save'; draft: Draft } | { kind: 'submit'; base: Revisioned<PracticeSessionView> };
+type Intent = { kind: 'save'; draft: Draft } | { kind: 'submit'; base: Revisioned<PracticeSessionView>; answers?:ExamAnswer[] };
 function Session({ id, close, open }: { id: string; close: () => void; open:(id:string)=>void }) {
   const select = useCallback((r: WorkspaceReads) => r.attempts.session(id), [id]);
   const q = useRepositoryQuery(select); const access = useRepositoryAccess();
   const [draft, setDraft] = useState<Draft | null>(null); const [confirm, setConfirm] = useState<Revisioned<PracticeSessionView> | null>(null);
   const pendingDraft = useRef(false);
+  const [exitConfirm,setExitConfirm]=useState(false);
   const [detailMode,setDetailMode]=useState(false);
   const retake = useRepositoryMutation<{setId:string;revision:number},OwnedAttempt>((intent,operationId)=>access.repositories.attempts.start(intent.setId,{expectedRevision:intent.revision,operationId}).then(result=>{const target=resolveActivity(intent.setId);if(!result.ok)return result;if(!target||result.value.value.questionSetId!==target.testId||result.value.value.partId!==target.partId)return failure('invalid-state','The saved attempt does not match the selected activity.');return result;}),commit=>open(commit.value.id));
-  const cancelConfirm=useCallback(()=>setConfirm(null),[]);
+  const cancelConfirm=useCallback(()=>{setConfirm(null);setExitConfirm(false);},[]);
   const mutation = useRepositoryMutation<Intent, OwnedAttempt>((intent, operationId) => {
     const base = intent.kind === 'save' ? intent.draft.base : intent.base;
     const write = { expectedRevision: base.revision, operationId };
     return intent.kind === 'save' ? access.repositories.attempts.saveAnswers(id, [...intent.draft.answers.values()], write)
-      : access.repositories.attempts.submit(id, write);
+      : access.repositories.attempts.submit(id, write, intent.answers);
   }, (commit, intent) => {
     const base = intent.kind === 'save' ? intent.draft.base : intent.base;
     q.acceptCommit({ revision: commit.revision, data: { ...base.data, attempt: commit.value,
       sections: commit.value.status === 'completed' ? [] : base.data.sections } });
-    if (intent.kind === 'save') { pendingDraft.current = false; setDraft(null); }
-    setConfirm(null);
+    pendingDraft.current=false;setDraft(null);setExitConfirm(false);
+    setConfirm(null);if(intent.kind==='save'){close();return;}
     if (commit.value.status === 'completed') void q.refresh();
   });
   useEffect(() => {
@@ -90,7 +91,7 @@ function Session({ id, close, open }: { id: string; close: () => void; open:(id:
   const leave = () => { if (!pendingDraft.current && !mutation.pending) close(); };
   const reload = () => {
     if (mutation.pending) return;
-    pendingDraft.current = false; setDraft(null); setConfirm(null); mutation.clear(); void q.refresh();
+    pendingDraft.current = false; setDraft(null); setConfirm(null); setExitConfirm(false); mutation.clear(); void q.refresh();
   };
   const ready = q.state.status === 'ready' ? q.state.value : null;
   // Retain the original read while a write/refresh is in flight. A later read
@@ -144,20 +145,18 @@ function Session({ id, close, open }: { id: string; close: () => void; open:(id:
   for (const a of draft?.answers.values() ?? []) if (typeof a.value === 'string') values.set(a.questionId, a.value);
   const questions = data.sections.flatMap(s => s.groups.flatMap(g => g.questions));
   const unanswered = questions.filter(qn => !values.get(qn.id)?.trim()).length;
-  const submitDisabled=!!draft || mutation.pending || mutation.intent !== null || confirm !== null || !ready || q.state.status !== 'ready';
-  const requestSubmit=()=>{if(!submitDisabled&&ready)setConfirm(ready);};
+  const submitDisabled=mutation.pending || mutation.intent !== null || confirm !== null || conflict || !ready || q.state.status !== 'ready';
+  const requestSubmit=()=>{if(!submitDisabled&&ready){setExitConfirm(false);setConfirm(ready);}};
   return <div className="bu-reading-session">
-    <ReadingSplitPane skill={data.attempt.skill==='Listening'?'Listening':'Reading'} title={data.title} sections={data.sections} values={values} disabled={busy} onChange={edit} submissionDisabled={submitDisabled} onSubmitRequest={requestSubmit} startedAt={data.attempt.startedAt} onCancelConfirmation={cancelConfirm}
-      feedback={<>{draft && <p role="status">Unsaved changes · Save answers before leaving or submitting.</p>}{q.state.status === 'loading' && <p role="status">Refreshing saved answers…</p>}{feedback}</>}
+    <ReadingSplitPane skill={data.attempt.skill==='Listening'?'Listening':'Reading'} title={data.title} sections={data.sections} values={values} disabled={busy} onChange={edit} submissionDisabled={submitDisabled} onSubmitRequest={requestSubmit} startedAt={data.attempt.startedAt} onCancelConfirmation={cancelConfirm} confirmationTitle={exitConfirm?'Leave practice?':'Submit your practice?'}
+      feedback={<>{draft && <p role="status">Unsaved changes · Answers will be saved when you confirm submission or leave.</p>}{q.state.status === 'loading' && <p role="status">Refreshing saved answers…</p>}{feedback}</>}
       actions={<div className="workspace-actions" style={{ flexWrap: 'wrap' }}>
-      <Button disabled={busy || !draft} onClick={() => { if (draft) void mutation.run({ kind: 'save', draft }); }}>Save answers</Button>
-      <Button variant="outline" disabled={submitDisabled} onClick={requestSubmit}>Submit practice</Button>
-      <Button variant="outline" disabled={!!draft || mutation.pending || confirm !== null} onClick={leave}>Back to practice</Button>
-      {draft && !mutation.pending && <Button variant="outline" onClick={reload}>Discard unsaved changes</Button>}
+      <Button disabled={submitDisabled} onClick={requestSubmit}>Submit practice</Button>
+      <Button variant="outline" disabled={submitDisabled} onClick={()=>{if(ready){setExitConfirm(true);setConfirm(ready);}}}>Back to practice</Button>
     </div>}
-    confirmation={confirm && ready ? <><p>{unanswered} unanswered question{unanswered === 1 ? '' : 's'}. You cannot edit this attempt after submission.</p>
+    confirmation={confirm && ready ? exitConfirm?<><p>Your attempt will stay in progress. Any new answers will be saved before leaving.</p>{confirm.revision!==ready.revision&&<p role="alert">Saved data changed. Reload before leaving.</p>}<div className="workspace-actions"><Button disabled={mutation.pending||mutation.intent!==null||confirm.revision!==ready.revision} onClick={()=>{setConfirm(null);setExitConfirm(false);if(draft)void mutation.run({kind:'save',draft});else leave();}}>Confirm and leave</Button><Button variant="outline" onClick={cancelConfirm}>Keep practising</Button></div></>:<><p>{unanswered} unanswered question{unanswered === 1 ? '' : 's'}. You cannot edit this attempt after submission.</p>
       {confirm.revision !== ready.revision && <p role="alert">Saved data changed. Cancel and review the latest answers before confirming.</p>}
-      <div className="workspace-actions"><Button disabled={mutation.pending || mutation.intent !== null || confirm.revision !== ready.revision} onClick={() => { setConfirm(null); void mutation.run({ kind: 'submit', base: confirm }); }}>Confirm submission</Button>
+      <div className="workspace-actions"><Button disabled={mutation.pending || mutation.intent !== null || confirm.revision !== ready.revision} onClick={() => { setConfirm(null); void mutation.run({ kind: 'submit', base: confirm, ...(draft?{answers:[...draft.answers.values()]}:{}) }); }}>Confirm submission</Button>
         <Button variant="outline" onClick={cancelConfirm}>Keep practising</Button></div></> : null}/>
   </div>;
 }

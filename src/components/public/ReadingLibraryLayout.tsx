@@ -17,11 +17,12 @@ export function matchesReading(item: ReadingCatalogItem, filter: Filters) {
     && (!filter.types.length || filter.types.some(type=>types.includes(type)))
     && (!filter.sources.length || (item.source !== undefined && filter.sources.includes(item.source)));
 }
-export function ReadingLibraryLayout({ items, action, selected = false, onShowAll, continuing, skill='Reading' }: {
+export function ReadingLibraryLayout({ items, action, selected = false, onShowAll, continuing, skill='Reading',initialQuestionType='',initialPart='' }: {
+  initialQuestionType?:string;initialPart?:string;
   skill?:ObjectiveSkill; items: ReadingCatalogItem[]; action: (item: ReadingCatalogItem) => ReactNode;
   selected?: boolean; onShowAll?: () => void; continuing?: (item: ReadingCatalogItem) => boolean;
 }) {
-  const [filter,setFilter] = useState<Filters>(initial);
+  const [filter,setFilter] = useState<Filters>(()=>({...initial,passage:initialPart,types:initialQuestionType?[initialQuestionType]:[]}));
   const [expanded,setExpanded] = useState(true);
   const filterId = useId();
   const types = unique(items.flatMap(i=>i.questionTypes ?? []));

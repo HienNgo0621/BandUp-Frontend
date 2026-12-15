@@ -38,7 +38,7 @@ export type OwnedAttempt = Omit<ExamSession, 'status' | 'stage' | 'result'> & Ow
   { status: Exclude<ExamSession['status'], 'completed'>; stage: ExamSession['stage']; result?: ExamResult }
 );
 export type OwnedSubmission = Submission & OwnedRecord;
-export type OwnedForumPost = ForumPost & OwnedRecord;
+export type OwnedForumPost = ForumPost & OwnedRecord & {viewerLiked?:boolean;graded?:boolean};
 export type OwnedGrade = GradingRecord & OwnedRecord;
 export type OwnedApplication = VolunteerApplication & OwnedRecord;
 export type AccountView = Omit<User, 'profile'> & { profile?: Pick<UserProfile, 'shortName' | 'label' | 'joinedAt' | 'avatarDataUrl'> };
@@ -73,12 +73,13 @@ export type PracticeQuestionView = Pick<PracticeQuestion, 'id' | 'number' | 'pro
 export type PracticeSectionView = Omit<PracticeSection, 'groups'> & { groups: (Omit<QuestionGroup, 'questions'> & { questions: PracticeQuestionView[] })[] };
 export interface PracticeCatalogView {
   sets: (ReadingCatalogItem & { questionCount: number })[];
-  attempts: { id: string; questionSetId: string; title: string; skill?:'Reading'|'Listening'; status: 'in_progress' | 'completed'; score?: number; total?:number; durationSeconds?:number; startedAt?:number; partLabel?:string }[];
+  attempts: { id: string; questionSetId: string; title: string; skill?:'Reading'|'Listening'; status: 'in_progress' | 'completed'; score?: number; total?:number; durationSeconds?:number; startedAt?:number; partLabel?:string; counts?:import('./historyAnalytics').AnalyticsCount }[];
 }
 export interface ReadingReviewMark { id:string; number:number; prompt:string; options:string[]; answer:string; accepted:string[]; explanation:string; status:'correct'|'incorrect'|'unanswered' }
 export interface ReadingReview { title:string; origin:'captured'|'legacy-verified'; sections:{id:string;title:string;content:string;contentHtml?:string;audioRef?:string;audioStart?:number;audioEnd?:number;transcript?:string;instructions:string;groups:{id:string;type:string;instruction:string;instructionHtml:string;content:string;imageRef?:string;layout?:import('../../types/practice').QuestionLayout;choiceBank:string[];questions:ReadingReviewMark[]}[]}[] }
 export interface PracticeSessionView { title: string; attempt: OwnedAttempt; sections: PracticeSectionView[]; review?: ReadingReview; gradeHistory?:{at:number;reason:string;score?:number}[] }
 export interface AttemptRepository {
+  analysis?(skill:'Reading'|'Listening'):Promise<Result<import('./historyAnalytics').HistoryAnalysis>>;
   catalog(): Promise<Result<PracticeCatalogView>>;
   session(attemptId: string): Promise<Result<PracticeSessionView>>;
   start(setId: string, options: WriteOptions): WriteResult<OwnedAttempt>;
@@ -86,12 +87,18 @@ export interface AttemptRepository {
   saveAnswers(attemptId: string, answers: ExamAnswer[], options: WriteOptions): WriteResult<OwnedAttempt>;
   // Coupled attempt/result/history commit; repeated operationId returns the same
   // finalized result. The adapter, not the caller, calculates authoritative scores.
-  submit(attemptId: string, options: WriteOptions): WriteResult<OwnedAttempt>;
+  submit(attemptId: string, options: WriteOptions, answers?:ExamAnswer[]): WriteResult<OwnedAttempt>;
 }
 export interface ContentRepository { lifecycle?(request:LifecycleRequest,options:WriteOptions):WriteResult<LifecycleOutcome>; published(): Promise<Result<ContentSummary[]>>; managed?(): Promise<Result<ContentSummary[]>>; getAuthoring?(id: string): Promise<Result<AuthorTest>>; saveAuthoring?(test: AuthorTest, publish: boolean, options: WriteOptions): WriteResult<AuthorTest>; saveMockDraft?(draft: MockTestDraft, options: WriteOptions): WriteResult<MockTestDraft> }
-export interface ForumCreateInput {title:string;body:string;skill:'Writing'|'Speaking';tags:string[];visibility:SubmissionVisibility}
-export interface ForumCommentView {id:string;authorName:string;body:string;parentId?:string|null;createdAt?:number}
+export interface ForumCreateInput {title:string;body:string;skill:'Writing'|'Speaking'|'Other';tags:string[];visibility:SubmissionVisibility}
+export interface ForumCommentView {id:string;authorName:string;body:string;parentId?:string|null;createdAt?:number;reactionCount?:number;viewerLiked?:boolean}
+export interface ModerationItem {id:string; title?:string; body?:string; reason:string; status:'open'|'resolved'|'dismissed'; createdAt?:number; canHide:boolean}
 export interface ForumRepository {
+  likeComment?(postId:string,commentId:string,liked:boolean,options:WriteOptions):WriteResult<ForumCommentView>;
+  manageOwn?(postId:string,input:{kind:'edit';title:string;body:string;tags:string[]}|{kind:'delete'},options:WriteOptions):WriteResult<OwnedForumPost>;
+  reports?():Promise<Result<ModerationItem[]>>;
+  reviewReport?(id:string,decision:'dismiss'|'hide',options:WriteOptions):WriteResult<ModerationItem[]>;
+  interact?(postId:string,input:{kind:'like'|'share'|'report';liked?:boolean},options:WriteOptions):WriteResult<OwnedForumPost>;
   comments?(postId:string):Promise<Result<ForumCommentView[]>>;
   addComment?(postId:string,input:{body:string;parentId?:string|null},options:WriteOptions):WriteResult<ForumCommentView>;
   create?(input:ForumCreateInput, options:WriteOptions):WriteResult<OwnedForumPost>;

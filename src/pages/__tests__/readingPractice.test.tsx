@@ -67,9 +67,11 @@ describe('untimed Reading practice (scoped provider, PG-011/012/013)', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Answer 1' }), { target: { value: 'nine' } });
     fireEvent.click(screen.getByRole('button', { name: 'Options' }));
     fireEvent.click(screen.getByRole('button', { name: /Go to submission page/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save answers' }));
+    expect(screen.queryByRole('button',{name:'Save answers'})).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to practice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm and leave' }));
     await waitFor(() => expect(h.persisted().attempts[0]?.answers[0]?.value).toBe('nine'));
-    await screen.findByText('Your changes have been saved.');
+    await screen.findByRole('button',{name:'Continue'});
     const id = h.persisted().attempts[0].id; page.unmount();
     h.open('/workspace/student/mocks?attempt=' + encodeURIComponent(id));
     expect(await screen.findByRole('textbox', { name: 'Answer 1' })).toHaveValue('nine');
@@ -90,7 +92,9 @@ describe('untimed Reading practice (scoped provider, PG-011/012/013)', () => {
     fireEvent.change(input, { target: { value: 'keep my answer' } }); h.memory.failWrite = true;
     fireEvent.click(screen.getByRole('button', { name: 'Options' }));
     fireEvent.click(screen.getByRole('button', { name: /Go to submission page/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save answers' }));
+    expect(screen.queryByRole('button',{name:'Save answers'})).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to practice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm and leave' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be saved');
     expect(screen.getByRole('textbox', { name: 'Answer 1' })).toHaveValue('keep my answer');
     expect(screen.queryByText('Your changes have been saved.')).not.toBeInTheDocument();

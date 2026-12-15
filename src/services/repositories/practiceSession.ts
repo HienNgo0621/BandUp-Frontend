@@ -108,7 +108,7 @@ export function readingCatalog(snapshot: DomainSnapshot, ownerId: string): Pract
       status: a.status === 'completed' ? 'completed' as const : 'in_progress' as const,
       startedAt:a.startedAt,...(a.partId?{partLabel:a.readingReviewSnapshot?.sections[0]?.title??'Individual Part'}:{}),
       ...(a.submittedAt===undefined?{}:{durationSeconds:Math.max(0,Math.floor((a.submittedAt-a.startedAt)/1000))}),
-      ...(a.status==='completed'&&a.result.correct!==undefined&&a.result.incorrect!==undefined&&a.result.unanswered!==undefined?{total:a.result.correct+a.result.incorrect+a.result.unanswered}:{}),
+      ...(a.status==='completed'&&a.result.correct!==undefined&&a.result.incorrect!==undefined&&a.result.unanswered!==undefined?{total:a.result.correct+a.result.incorrect+a.result.unanswered,counts:{total:a.result.correct+a.result.incorrect+a.result.unanswered,correct:a.result.correct,incorrect:a.result.incorrect,unanswered:a.result.unanswered}}:{}),
       ...(a.status === 'completed' && a.result.score !== undefined ? { score: a.result.score } : {}) }];
   });
   return { sets, attempts };

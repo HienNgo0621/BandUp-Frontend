@@ -19,14 +19,14 @@ const optionalFields: { [K in keyof typeof guards]: OptionalFields<Guarded<(type
   notes: { example: true, source: true, dateLabel: true, reference: true }, task: {},
   questionBank: { lifecycle:true, source: true, questionCount: true, durationMinutes: true, sections: true, authoring: true, mockDefinition: true, createdAt: true, updatedAt: true },
   submissions: { visibility: true, content: true, durationSeconds: true, relatedForumPostId: true, taskId: true, updatedAt: true },
-  forumPosts: { skill: true, authorName: true, topicId: true, topicKey: true, submissionId: true, reactionCount: true,
+  forumPosts: { skill: true, authorName: true, topicId: true, topicKey: true, submissionId: true, reactionUserIds: true, reactionCount: true,
     commentCount: true, shareCount: true, createdAt: true, updatedAt: true },
   practiceHistory: { durationSeconds: true, score: true, createdAt: true, updatedAt: true }, grading: { rubricScores: true },
   applications: { decisionReason: true, decidedBy: true, decidedAt: true, evidence: true, createdAt: true, updatedAt: true },
   attempts: { partId:true, submittedAt: true, remainingSeconds: true, result: true, readingReviewSnapshot: true, gradeHistory:true, createdAt: true, updatedAt: true },
   notifications: { relatedRoute: true, relatedEntityId: true, updatedAt: true }, registrations: { updatedAt: true },
   forumTopics: { description: true, createdAt: true, updatedAt: true },
-  forumComments: { parentId: true, hidden: true, createdAt: true, updatedAt: true }, forumReports: { createdAt: true, updatedAt: true },
+  forumComments: { parentId: true, hidden: true, reactionUserIds:true, createdAt: true, updatedAt: true }, forumReports: { createdAt: true, updatedAt: true },
   review: { detail: true },
 };
 const nestedOptional: Record<string, readonly string[]> = {

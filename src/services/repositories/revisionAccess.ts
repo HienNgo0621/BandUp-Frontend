@@ -13,13 +13,13 @@ type RevisionedMethods<T> = {
 };
 export interface WorkspaceReads {
   content: RevisionedMethods<Pick<DomainRepositories['content'], 'published'>> & { managed?: () => Promise<Result<Revisioned<ContentSummary[]>>>; authoring?: (id: string) => Promise<Result<Revisioned<AuthorTest>>> };
-  attempts: RevisionedMethods<Pick<DomainRepositories['attempts'], 'get' | 'catalog' | 'session'>>;
+  attempts: RevisionedMethods<Pick<DomainRepositories['attempts'], 'get' | 'catalog' | 'session'>> & {analysis?:(skill:'Reading'|'Listening')=>Promise<Result<Revisioned<import('../domain/historyAnalytics').HistoryAnalysis>>>};
   users: RevisionedMethods<Pick<DomainRepositories['users'], 'me' | 'managed'>>;
   applications: RevisionedMethods<Pick<DomainRepositories['applications'], 'pendingReview'>>;
   learning: RevisionedMethods<Pick<DomainRepositories['learning'], 'notes' | 'plan' | 'history'>> & {targets?:()=>Promise<Result<Revisioned<LearningTargets>>>};
   grading: RevisionedMethods<DomainRepositories['grading']>;
   notifications: RevisionedMethods<Pick<DomainRepositories['notifications'], 'mine'>>;
-  forum: RevisionedMethods<Pick<DomainRepositories['forum'], 'list'>> & {comments?:(id:string)=>Promise<Result<Revisioned<ForumCommentView[]>>>};
+  forum: RevisionedMethods<Pick<DomainRepositories['forum'], 'list'>> & {reports?:()=>Promise<Result<Revisioned<import('../domain/contracts').ModerationItem[]>>>;comments?:(id:string)=>Promise<Result<Revisioned<ForumCommentView[]>>>};
 }
 export interface RepositoryAccess { repositories: DomainRepositories; reads: WorkspaceReads; practiceEnabled?: boolean; runtimeEnabled?: boolean }
 export type RepositoryAccessFactory = (resolvePrincipal: () => Principal | null) => RepositoryAccess;
@@ -56,7 +56,7 @@ export function createMockRepositoryAccess(options: MockRepositoryOptions): Repo
     practiceEnabled: options.enableAttemptWorkflows === true,
     reads: {
       content: { published: () => versioned(r => r.content.published()), authoring: id => versioned<AuthorTest>(r => r.content.getAuthoring ? r.content.getAuthoring(id) : Promise.resolve(failure('unsupported','Question Bank authoring is unavailable.'))), managed: () => versioned<ContentSummary[]>(r => r.content.managed ? r.content.managed() : Promise.resolve(failure('unsupported', 'Question Bank management is unavailable.'))) },
-      attempts: { get: (id) => versioned((r) => r.attempts.get(id)),
+      attempts: { analysis:skill=>versioned(r=>r.attempts.analysis?.(skill)??Promise.resolve(failure('unsupported','Analytics unavailable.'))), get: (id) => versioned((r) => r.attempts.get(id)),
         catalog: () => versioned((r) => r.attempts.catalog()), session: (id) => versioned((r) => r.attempts.session(id)) },
       users: { me: () => versioned((r) => r.users.me()), managed: () => versioned((r) => r.users.managed()) },
       applications: { pendingReview: () => versioned((r) => r.applications.pendingReview()) },
@@ -64,7 +64,7 @@ export function createMockRepositoryAccess(options: MockRepositoryOptions): Repo
         history: () => versioned((r) => r.learning.history()) },
       grading: { mine: () => versioned((r) => r.grading.mine()), forSubmission: (id) => versioned((r) => r.grading.forSubmission(id)) },
       notifications: { mine: () => versioned((r) => r.notifications.mine()) },
-      forum: { list: () => versioned((r) => r.forum.list()), comments:id=>versioned<ForumCommentView[]>(r=>r.forum.comments?.(id)??Promise.resolve(failure('unsupported','Comments unavailable.'))) },
+      forum: { reports:()=>versioned(r=>r.forum.reports?.()??Promise.resolve(failure('unsupported','Report review unavailable.'))), list: () => versioned((r) => r.forum.list()), comments:id=>versioned<ForumCommentView[]>(r=>r.forum.comments?.(id)??Promise.resolve(failure('unsupported','Comments unavailable.'))) },
     },
   };
 }
