@@ -34,9 +34,9 @@ const publicRoutes: RouteObject = { path: '/', element: <PublicLayout />, childr
     { path: 'apply', element: <AccountFlowGate><VolunteerApplicationPage /></AccountFlowGate> },
     { path: 'application-status', element: <AccountFlowGate><ApplicationStatusPage /></AccountFlowGate> },
   ] },
+  { path: 'practice/listening', element: <PracticeLibraryPage skill="Listening" /> },
+  { path: 'practice/reading', element: <PracticeLibraryPage skill="Reading" /> },
   { element: <ApiIntegrationGate feature="Practice" />, children: [
-    { path: 'practice/listening', element: <PracticeLibraryPage skill="Listening" /> },
-    { path: 'practice/reading', element: <PracticeLibraryPage skill="Reading" /> },
     { path: 'practice/writing', element: <PracticeLibraryPage skill="Writing" /> },
     { path: 'practice/speaking', element: <PracticeLibraryPage skill="Speaking" /> },
     { path: 'sample/:skill/:sampleId', element: <SamplePreviewPage /> }, { path: 'mocks', element: <MockTestsPage /> },

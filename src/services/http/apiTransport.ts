@@ -77,7 +77,7 @@ export function createApiTransport(options: ApiTransportOptions): Result<ApiTran
       const initial = await http.request(request);
       const obsolete = () => started !== generation || request.signal?.aborted;
       if (obsolete()) return cancelled();
-      if (initial.ok || !isSessionExpired(initial.error) || request.refreshSession === false) return initial;
+      if (initial.ok || !isSessionExpired(initial.error) || request.refreshSession === false || request.omitCredentials) return initial;
 
       const address = resolveUrl.value(request.path);
       if (!address.ok) return initial;

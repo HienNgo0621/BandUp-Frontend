@@ -4,6 +4,7 @@ import { cancelled } from '../http/requestAbort';
 import { createApiAuthService } from '../auth/apiAuthService';
 import { createMockRepositories, type MockRepositoryOptions } from './mockRepositories';
 import type { RepositoryAccessFactory } from './revisionAccess';
+import { createApiPracticeCatalogue } from './apiPracticeCatalogue';
 
 export type ProviderConfiguration = { kind: 'mock'; options: MockRepositoryOptions } | {
   kind: 'express'; transport: HttpTransport;
@@ -38,11 +39,11 @@ export function createApiRepositoryAccessFactory(transport: HttpTransport): Repo
       },
     };
     const auth = createApiAuthService(scopedTransport);
-    const me = async () => {
+    const me = async (signal?: AbortSignal) => {
       if (!isCurrent()) return cancelled();
       const principal = resolvePrincipal();
       if (!principal) return failure('unauthenticated', 'Please sign in to continue.');
-      const result = await auth.me();
+      const result = await auth.me(signal);
       if (result.ok && (result.value.id !== principal.userId || result.value.role !== principal.role)) {
         return failure('invalid-state', 'The active account changed. Please reload the page.');
       }
@@ -50,6 +51,7 @@ export function createApiRepositoryAccessFactory(transport: HttpTransport): Repo
     };
     return {
       apiTransport: scopedTransport,
+      practiceCatalogue: createApiPracticeCatalogue(scopedTransport, resolvePrincipal()?.role === 'student' ? me : undefined),
       repositories: {
         users: { me, managed: users, updateProfile: users, setStatus: users },
         learning: { notes: learning, plan: learning, history: learning, setTaskDone: learning },

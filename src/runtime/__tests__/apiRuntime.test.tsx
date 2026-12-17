@@ -102,7 +102,7 @@ describe('API runtime composition', () => {
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeVisible();
     expect(router.state.location.pathname).toBe('/login');
     expect(paths()).toEqual([me, refresh]);
-    await navigate('/practice/reading');
+    await navigate('/practice/writing');
     expect(screen.getByText(/practice is not integrated/i)).toBeVisible();
     expect(screen.queryByText('Hotel Booking')).toBeNull();
     expect(read).not.toHaveBeenCalled();

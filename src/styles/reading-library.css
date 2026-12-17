@@ -72,6 +72,9 @@
 .reading-library-complete .reading-library-card.task-card,.task-card.reading-library-card{box-sizing:border-box;display:flex;flex-direction:column;width:100%;max-width:none;min-width:0;height:100%;min-height:0;align-self:stretch;margin:0;padding:0;gap:0;overflow:hidden}
 .task-card.reading-library-card .reading-library-visual{position:relative;box-sizing:border-box;height:88px;min-height:88px;flex:0 0 88px;padding:8px;margin:0;display:flex;justify-content:space-between;align-items:flex-start}
 .task-card.reading-library-card .reading-library-visual .reading-continue-status{font-size:10px;background:var(--color-brand-soft);color:var(--color-primary);padding:4px 7px;border-radius:5px;white-space:nowrap}
+.reading-library-visual .reading-catalogue-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.reading-library-visual:has(.reading-catalogue-cover)>span{position:relative}
+.reading-catalogue-detail-cover{width:100%;max-height:220px;object-fit:cover;border-radius:var(--r-md)}
 .task-card.reading-library-card .reading-library-body{box-sizing:border-box;flex:1 1 auto;display:flex;flex-direction:column;min-width:0;min-height:0;height:auto;padding:10px;gap:6px;margin:0}
 .task-card.reading-library-card .reading-library-body h2{margin:0;padding:0;font-size:15px;line-height:1.35;min-height:0;height:auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .task-card.reading-library-card :is(.reading-library-meta,.reading-type-tags){margin:0;padding:0;min-height:0;height:auto;gap:4px 6px}.task-card.reading-library-card .reading-library-meta{font-size:12px;line-height:1.35}.task-card.reading-library-card .reading-type-tags{display:flex;flex-wrap:wrap}.task-card.reading-library-card .reading-type-tags span{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 5px;font-size:10px;line-height:1.3}

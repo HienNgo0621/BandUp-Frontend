@@ -9,6 +9,7 @@ import { PageHeading } from './PublicPages';
 import { useAuth } from '../hooks/useAuth';
 import { useOptionalRepositoryAccess } from '../contexts/RepositoryIntegrationContext';
 import { RepositoryReadingLibrary } from './RepositoryReadingLibrary';
+import { ApiPracticeCataloguePage } from './ApiPracticeCataloguePage';
 import { useToast } from '../components/ui/Toast';
 import { ROLE_BASE_PATH } from '../data/navigation';
 import { FULL_IELTS_MOCK_TEST, LISTENING_SAMPLE_CONTEXT, PRACTICE_FILTERS, PRACTICE_SAMPLE_INSTRUCTIONS, practiceItems, type PreviewItem, type PracticeSkill } from '../data/practiceContent';
@@ -35,6 +36,7 @@ function useStartAction(skill: PracticeSkill | 'Mock Test') {
 
 export function PracticeLibraryPage({ skill }: { skill: PracticeSkill }) {
   const access=useOptionalRepositoryAccess();
+  if (access?.apiTransport && (skill === 'Reading' || skill === 'Listening')) return <ApiPracticeCataloguePage key={skill} skill={skill}/>;
   return access?.runtimeEnabled && (skill==='Reading'||skill==='Listening') ? <RepositoryReadingLibrary key={skill} skill={skill}/> : <LegacyPracticeLibrary key={skill} skill={skill}/>;
 }
 function LegacyPracticeLibrary({ skill }: { skill: PracticeSkill }) {

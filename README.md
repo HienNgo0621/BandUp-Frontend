@@ -10,7 +10,7 @@ BandUp IELTS Frontend là ứng dụng web giúp học viên luyện Reading và
 | Build và CSS | Vite 6, Tailwind CSS 3.4, PostCSS, Autoprefixer |
 | Nhập và xuất mẫu Excel | ExcelJS 4.4, dùng cho Question Bank trong Mock Mode |
 | Kiểm thử | Vitest 3, React Testing Library, jsdom |
-| Dữ liệu | `localStorage` và `sessionStorage` cho dữ liệu và phiên cục bộ. IndexedDB lưu minh chứng hồ sơ Teacher / Volunteer. API Mode lấy dữ liệu phiên và hồ sơ qua HTTP từ Backend riêng. |
+| Dữ liệu | `localStorage` và `sessionStorage` cho dữ liệu và phiên cục bộ. IndexedDB lưu minh chứng hồ sơ Teacher / Volunteer. API Mode lấy phiên, hồ sơ và danh mục luyện tập qua HTTP từ Backend riêng. |
 
 ## Tính năng chính
 
@@ -18,6 +18,7 @@ BandUp IELTS Frontend là ứng dụng web giúp học viên luyện Reading và
 - **Học tập trong Mock Mode** có danh mục Reading/Listening, làm và nộp bài, xem đáp án, tiếp tục bài đang làm, xem lịch sử, mục tiêu và tiến độ học tập.
 - **Cộng đồng và quản trị trong Mock Mode** có bài viết, bình luận và báo cáo trên diễn đàn, lịch sử chấm của Teacher, duyệt hồ sơ tình nguyện viên, quản lý tài khoản và soạn đề trong Question Bank. Question Bank hỗ trợ nhập câu hỏi từ tệp `.xlsx`.
 - **Tài khoản trong API Mode** hỗ trợ đăng ký Student, đăng nhập, khôi phục và làm mới phiên, đăng xuất, phân quyền workspace và xem hồ sơ. Các màn hình nghiệp vụ chưa kết nối hiển thị trạng thái chưa tích hợp.
+- **Practice Catalogue trong API Mode** hiển thị danh sách và chi tiết bộ đề, section Reading/Listening, bộ lọc và phân trang theo Backend.
 
 ## Cấu trúc thư mục
 
@@ -83,7 +84,7 @@ Clone mới có thể chạy bằng giá trị mặc định trong mã nguồn. 
 | Chế độ | Lệnh | Địa chỉ | Khi nào dùng |
 | --- | --- | --- | --- |
 | Mock | `npm run dev` | `http://localhost:5190` | Phát triển giao diện và kiểm thử nghiệp vụ với dữ liệu mẫu lưu trong trình duyệt. |
-| API | `npm run dev:api` | `http://localhost:5190` | Kiểm thử đăng ký, đăng nhập, khôi phục phiên, đăng xuất và phân quyền với Backend. |
+| API | `npm run dev:api` | `http://localhost:5190` | Kiểm thử tài khoản, phân quyền và danh mục luyện tập với Backend. |
 | Legacy | `npm run dev:legacy` | `http://localhost:5173` | Kiểm thử luồng tài khoản và dữ liệu cục bộ của runtime cũ. |
 
 Mock Mode cũng chạy được ở `http://localhost:3000` bằng `npm run dev:3000`. Dữ liệu Mock được lưu riêng theo origin. Khi chuyển giữa Mock và API trên cổng 5190, dừng server đang chạy trước. Dùng đúng hostname `localhost` cho Mock Mode.
@@ -123,4 +124,6 @@ Các test xác thực API dùng fetch giả lập và chạy độc lập với 
 | `POST /auth/refresh` | Dùng chung một request refresh khi các request đồng thời nhận `401 UNAUTHENTICATED`. |
 | `POST /auth/logout` | Đăng xuất và xóa trạng thái người dùng trên frontend sau khi Backend xác nhận. |
 
-Khách mở workspace được đưa đến `/login`. Người dùng mở workspace thuộc role khác được đưa về workspace của mình. Trong API Mode, Practice, Forum, Question Bank, quản lý tài khoản và các thao tác chỉnh sửa hồ sơ hoặc mật khẩu vẫn ở trạng thái chưa tích hợp. Xem checklist dành cho tài khoản Backend thật trong [báo cáo tích hợp Authentication](AUTH_INTEGRATION.md).
+Khách mở workspace được đưa đến `/login`. Người dùng mở workspace thuộc role khác được đưa về workspace của mình. Xem checklist dành cho tài khoản Backend thật trong [báo cáo tích hợp Authentication](AUTH_INTEGRATION.md).
+
+Mở `/practice/reading` hoặc `/practice/listening` để xem **Sections** và **Full tests**. Các route luyện tập tương ứng trong workspace Student cũng mở Catalogue. Bắt đầu làm bài, Forum, Question Bank, quản lý tài khoản, chỉnh sửa hồ sơ và đổi mật khẩu vẫn ở trạng thái chưa tích hợp trong API Mode. [Báo cáo tích hợp Practice Catalogue](PRACTICE_CATALOG_INTEGRATION.md)

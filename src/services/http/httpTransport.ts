@@ -9,6 +9,7 @@ export interface HttpRequest<T> {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: JsonValue;
   signal?: AbortSignal;
+  omitCredentials?: boolean;
   refreshSession?: boolean;
   // Endpoint adapters validate and project their DTO. Undefined denotes an empty body.
   decode: (payload: unknown) => Result<T>;
@@ -105,7 +106,7 @@ export function createHttpTransport(options: HttpTransportOptions): Result<HttpT
             headers.set('Accept', 'application/json');
             if (body !== undefined) headers.set('Content-Type', 'application/json');
             const response = await (options.fetch ?? globalThis.fetch)(address.value.url, {
-              method, headers, body, credentials: options.credentials ?? auth.credentials ?? 'omit', signal, redirect: 'error',
+              method, headers, body, credentials: request.omitCredentials ? 'omit' : options.credentials ?? auth.credentials ?? 'omit', signal, redirect: 'error',
               ...(options.cache && { cache: options.cache }),
             });
             if (signal?.aborted) return abortResult();

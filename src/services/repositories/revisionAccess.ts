@@ -5,6 +5,7 @@ import type { AuthorTest } from '../domain/questionAuthoring';
 import { inspectSnapshot, serializeSnapshot } from '../storage/snapshotCodec';
 import { createMockRepositories, type MockRepositoryOptions } from './mockRepositories';
 import type { HttpTransport } from '../http/httpTransport';
+import type { PracticeCatalogueRepository } from '../domain/practiceCatalogue';
 
 /** Data and mock revision describe one validated read, not latest-at-return data. */
 export interface Revisioned<T> { data: T; revision: number }
@@ -28,6 +29,7 @@ export interface RepositoryAccess {
   practiceEnabled?: boolean;
   runtimeEnabled?: boolean;
   apiTransport?: HttpTransport;
+  practiceCatalogue?: PracticeCatalogueRepository;
 }
 export type RepositoryAccessFactory = (resolvePrincipal: () => Principal | null, isCurrent?: () => boolean) => RepositoryAccess;
 

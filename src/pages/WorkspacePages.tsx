@@ -15,15 +15,21 @@ import { hasRepositoryWorkspace, RepositoryWorkspacePage } from './RepositoryWor
 import { Empty, Heading, StudentHomeView, NotesView, HistoryView, StudyPlanView, TeacherHomeView, GradingHistoryView } from './WorkspaceViews';
 import { ApiProfilePage } from './ProfilePage';
 import { Feedback } from '../components/ui/Feedback';
+import { ApiPracticeCataloguePage } from './ApiPracticeCataloguePage';
 
 const title = (value: string) => value.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
 const date = (value: number) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(value);
 export function WorkspacePage({ role }: { role: AppRole }) {
-  const { pathname } = useLocation(); const part = pathname.split('/').at(-1) ?? ''; const base = `/workspace/${role}`;
+  const { pathname, search } = useLocation(); const part = pathname.split('/').at(-1) ?? ''; const base = `/workspace/${role}`;
   const access = useOptionalRepositoryAccess(); const section = pathname === base ? '' : part;
   if (access?.apiTransport) {
     const page = pathname.replace(/\/+$/, '').slice(base.length + 1).toLowerCase();
     if (page === 'account' || page === 'settings') return <ApiProfilePage/>;
+    if (role === 'student' && (page === 'practice/reading' || page === 'practice/listening')) {
+      if (new URLSearchParams(search).has('attempt')) return <Feedback tone="info">Practice attempts are not integrated in API mode yet.</Feedback>;
+      const skill = page === 'practice/reading' ? 'Reading' : 'Listening';
+      return <ApiPracticeCataloguePage key={skill} skill={skill}/>;
+    }
     const feature = page ? title(page.split('/').join('-')) : 'Workspace';
     return <><Heading name={feature} text=""/><Feedback tone="info">{feature} is not integrated in API mode yet.</Feedback></>;
   }
