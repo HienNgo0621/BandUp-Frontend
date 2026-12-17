@@ -11,9 +11,11 @@ import { loginDestination } from '../services/auth/loginDestination';
 import { useDevelopmentApplications } from '../runtime/DevelopmentApplicationContext';
 import type { ApplicationReceipt } from '../runtime/developmentApplications';
 import { ApplicationStatusCard } from '../components/auth/ApplicationStatusCard';
+import { apiAuthErrorMessage } from '../services/auth/apiAuthService';
+import type { DomainError } from '../services/domain/contracts';
 
 export function LoginPage() {
-  const { user, login } = useAuth();
+  const { user, login, register } = useAuth();
   const applications = useDevelopmentApplications();
   const location = useLocation();
   const navigate = useNavigate();
@@ -21,6 +23,7 @@ export function LoginPage() {
   const [identifier, setIdentifier] = useState(() => applications && state?.applicationSubmitted === true && typeof state.applicationEmail === 'string' ? state.applicationEmail : '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [backendError, setBackendError] = useState<DomainError | null>(null);
   const [receipt, setReceipt] = useState<ApplicationReceipt | null>(null);
   const [busy, setBusy] = useState<'login' | 'status' | null>(null);
   const [submitted, setSubmitted] = useState(() => !!applications && state?.applicationSubmitted === true);
@@ -31,10 +34,10 @@ export function LoginPage() {
   const from = state?.from;
   if (user) return <Navigate to={loginDestination(user.role, from)} replace/>;
 
-  function edited() { setReceipt(null); setError(''); setSubmitted(false); }
+  function edited() { setReceipt(null); setError(''); setBackendError(null); setSubmitted(false); }
   function start(kind: 'login' | 'status') {
     if (pending.current) return false;
-    pending.current = true; setBusy(kind); setError(''); setReceipt(null); setSubmitted(false); return true;
+    pending.current = true; setBusy(kind); setError(''); setBackendError(null); setReceipt(null); setSubmitted(false); return true;
   }
   function finish() { pending.current = false; if (active.current) setBusy(null); }
   async function checkStatus() {
@@ -53,6 +56,7 @@ export function LoginPage() {
       const result = await login(identifier, password);
       if (!active.current) return;
       if (result.ok) { navigate(loginDestination(result.user.role, from), { replace: true }); return; }
+      if (result.error) { setBackendError(result.error); return; }
       // Pending Student accounts keep their normal verification message. For a
       // verified Teacher applicant, show their own receipt without another click.
       if (result.reason === 'pending' && applications && identifier.includes('@')) {
@@ -67,12 +71,14 @@ export function LoginPage() {
     finally { finish(); }
   }
   const statusEntry = !!applications && new URLSearchParams(location.search).get('view') === 'application-status';
+  const fields = backendError?.backend?.details;
   return <AuthLayout eyebrow="BandUp IELTS" title="Welcome back" description="Log in to continue your IELTS journey.">
     {submitted ? <Feedback tone="success">Application received. Enter your password to check its status below.</Feedback> : statusEntry && !receipt && <p className="auth-smallprint">Applied as a teacher? Enter your application email and password, then select Check application status.</p>}
     <form ref={form} className="auth-form" onSubmit={event=>{event.preventDefault();void signIn();}}>
-      <Input label="User ID or email" value={identifier} onChange={event=>{setIdentifier(event.target.value);edited();}} autoComplete="username" required disabled={busy!==null}/>
-      <PasswordField label="Password" value={password} onChange={event=>{setPassword(event.target.value);edited();}} autoComplete="current-password" required disabled={busy!==null}/>
+      <Input label={register ? 'Email address' : 'User ID or email'} type={register ? 'email' : undefined} maxLength={register ? 255 : undefined} error={fields?.find(field => field.path === 'email')?.message} value={identifier} onChange={event=>{setIdentifier(event.target.value);edited();}} autoComplete="username" required disabled={busy!==null}/>
+      <PasswordField label="Password" maxLength={register ? 128 : undefined} error={fields?.find(field => field.path === 'password')?.message} value={password} onChange={event=>{setPassword(event.target.value);edited();}} autoComplete="current-password" required disabled={busy!==null}/>
       {error && <Feedback tone="error">{error}</Feedback>}
+      {backendError && <Feedback tone="error">{apiAuthErrorMessage(backendError)}</Feedback>}
       <Button type="submit" busy={busy==='login'} disabled={busy!==null}>Log in</Button>
     </form>
     <div className="auth-link-row"><Link to="/signup">Create an account</Link><Link to="/forgot-password">Forgot password?</Link></div>

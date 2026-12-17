@@ -29,7 +29,7 @@ export interface RepositoryAccess {
   runtimeEnabled?: boolean;
   apiTransport?: HttpTransport;
 }
-export type RepositoryAccessFactory = (resolvePrincipal: () => Principal | null) => RepositoryAccess;
+export type RepositoryAccessFactory = (resolvePrincipal: () => Principal | null, isCurrent?: () => boolean) => RepositoryAccess;
 
 /** Opt-in decorator: existing method signatures and authorization stay intact.
  * Each read gets its own capture; parallel calls cannot exchange revisions.

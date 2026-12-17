@@ -209,6 +209,65 @@ describe('API session refresh', () => {
     expect(onSessionExpired).not.toHaveBeenCalled();
   });
 
+  it('keeps an authenticated principal on a protected request that returns FORBIDDEN', async () => {
+    const onSessionExpired = vi.fn();
+    const { fetch, transport } = setup({ onSessionExpired });
+    fetch.mockResolvedValueOnce(json({ error: { code: 'FORBIDDEN', message: 'Forbidden', details: [] } }, 403));
+    expect(await transport.request({ path: '/admin/practice-tests', decode })).toMatchObject({
+      ok: false, error: { code: 'forbidden', status: 403 },
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
+  it.each([200, 401, 500])('waits for in-flight refresh (HTTP %i) before clearing cookies and supersedes waiters', async status => {
+    const onSessionExpired = vi.fn();
+    const { fetch, transport } = setup({ onSessionExpired });
+    const pending = deferred<Response>();
+    fetch.mockResolvedValueOnce(unauthenticated()).mockReturnValueOnce(pending.promise)
+      .mockResolvedValueOnce(json({ message: 'Logged out' }));
+
+    const protectedRequest = transport.request({ path: me, decode });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    const logout = transport.changeSession(http => http.request({ path: '/auth/logout', method: 'POST', decode }));
+    expect(await transport.request({ path: me, decode })).toMatchObject({ ok: false, error: { code: 'request-cancelled' } });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    pending.resolve(status === 401 ? unauthenticated() : json({ message: 'Refresh response' }, status));
+    expect(await protectedRequest).toMatchObject({ ok: false, error: { code: 'request-cancelled' } });
+    expect(await logout).toMatchObject({ ok: true });
+    expect(fetch.mock.calls.map(([path]) => path)).toEqual(['/api/v1/users/me', refresh, '/api/v1/auth/logout']);
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('discards a late response from the old account after logout and login (late success=%s)', async lateSuccess => {
+    const onSessionExpired = vi.fn();
+    const { fetch, transport } = setup({ onSessionExpired });
+    const pending = deferred<Response>();
+    fetch.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(json({ message: 'Logged out' }))
+      .mockResolvedValueOnce(json({ id: 'next' })).mockResolvedValueOnce(json({ id: 'next' }));
+    const old = transport.request({ path: me, decode });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    await transport.changeSession(http => http.request({ path: '/auth/logout', method: 'POST', decode }));
+    await transport.changeSession(http => http.request({ path: '/auth/login', method: 'POST', decode }));
+    pending.resolve(lateSuccess ? json({ id: 'old' }) : unauthenticated());
+    expect(await old).toMatchObject({ ok: false, error: { code: 'request-cancelled' } });
+    expect(await transport.request({ path: me, decode })).toEqual({ ok: true, value: { id: 'next' } });
+    expect(fetch.mock.calls.map(([path]) => path)).toEqual(['/api/v1/users/me', '/api/v1/auth/logout', '/api/v1/auth/login', '/api/v1/users/me']);
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
+  it('cancels a retried response that arrives after logout', async () => {
+    const { fetch, transport } = setup();
+    const pending = deferred<Response>();
+    fetch.mockResolvedValueOnce(unauthenticated()).mockResolvedValueOnce(json({ message: 'Refreshed' }))
+      .mockReturnValueOnce(pending.promise).mockResolvedValueOnce(json({ message: 'Logged out' }));
+    const old = transport.request({ path: me, decode });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(3));
+    await transport.changeSession(http => http.request({ path: '/auth/logout', method: 'POST', decode }));
+    pending.resolve(json({ id: 'old' }));
+    expect(await old).toMatchObject({ ok: false, error: { code: 'request-cancelled' } });
+  });
+
   it('cancels one waiter promptly without aborting the shared refresh or retrying the cancelled request', async () => {
     const { fetch, transport } = setup();
     const pending = deferred<Response>();

@@ -18,6 +18,7 @@ export interface HttpTransportOptions {
   baseUrl: string;
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
   credentials?: RequestCredentials;
+  cache?: RequestCache;
   timeoutMs?: number;
   readBackendErrors?: boolean;
   authentication?: (signal?: AbortSignal) => Pick<RequestInit, 'headers' | 'credentials'> |
@@ -105,6 +106,7 @@ export function createHttpTransport(options: HttpTransportOptions): Result<HttpT
             if (body !== undefined) headers.set('Content-Type', 'application/json');
             const response = await (options.fetch ?? globalThis.fetch)(address.value.url, {
               method, headers, body, credentials: options.credentials ?? auth.credentials ?? 'omit', signal, redirect: 'error',
+              ...(options.cache && { cache: options.cache }),
             });
             if (signal?.aborted) return abortResult();
             if (!response.ok && !options.readBackendErrors) return httpError(response.status);

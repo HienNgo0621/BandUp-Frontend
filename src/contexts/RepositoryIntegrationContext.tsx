@@ -6,7 +6,7 @@ import { Button } from '../components/ui/Button';
 
 const RepositoryIntegrationContext = createContext<RepositoryAccess | null>(null);
 
-/** Explicit composition only. Normal App/Auth/AppData providers are unchanged. */
+/** Recreate repository and UI state whenever the signed-in principal changes. */
 export function RepositoryIntegrationProvider({ createAccess, children }: {
   createAccess: RepositoryAccessFactory; children: ReactNode;
 }) {
@@ -17,11 +17,14 @@ export function RepositoryIntegrationProvider({ createAccess, children }: {
   const lifetime = useRef({ identity, generation: 0 });
   if (lifetime.current.identity !== identity) lifetime.current = { identity, generation: lifetime.current.generation + 1 };
   const generation = lifetime.current.generation;
-  const access = useMemo(() => createAccess(() => lifetime.current.generation === generation ? principal.current : null), [createAccess, generation]);
+  const access = useMemo(() => {
+    const isCurrent = () => lifetime.current.generation === generation;
+    return createAccess(() => isCurrent() ? principal.current : null, isCurrent);
+  }, [createAccess, generation]);
   // Account changes destroy private query/edit state, including A -> B -> A.
   // The former A tree remains unmounted when a new A tree is established.
   return <RepositoryIntegrationContext.Provider value={access}>
-    <Fragment key={identity}><PrincipalBoundary access={access} authenticated={Boolean(user)}>{children}</PrincipalBoundary></Fragment>
+    <Fragment key={identity}>{access.apiTransport ? children : <PrincipalBoundary access={access} authenticated={Boolean(user)}>{children}</PrincipalBoundary>}</Fragment>
   </RepositoryIntegrationContext.Provider>;
 }
 

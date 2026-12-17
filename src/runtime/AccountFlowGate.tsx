@@ -12,6 +12,7 @@ import { ApplicantStatusPage } from '../pages/ApplicantStatusPage';
 import { useDevelopmentApplications } from './DevelopmentApplicationContext';
 import { useAuth } from '../hooks/useAuth';
 import { ROLE_BASE_PATH } from '../data/navigation';
+import { Feedback } from '../components/ui/Feedback';
 
 // Preview-only fallback; local Student registration is routed through the development account service.
 export function AccountFlowPreview({ path }: { path: string }) {
@@ -46,9 +47,24 @@ export function AccountFlowPreview({ path }: { path: string }) {
 }
 export function AccountFlowGate({ children }: { children: ReactNode }) {
   const pathname = useLocation().pathname.replace(/\/+$/, '') || '/';
-  const { user } = useAuth();
+  const { user, register } = useAuth();
   const accounts = useDevelopmentAccounts();
   const applications = useDevelopmentApplications();
+  if (register) {
+    const apiPath = pathname.toLowerCase();
+    if (apiPath === '/register/student') return <StudentRegistrationForm key={pathname}/>;
+    if (apiPath === '/forgot-password') return <AuthLayout eyebrow="Account recovery" title="Forgot your password?" description="Enter the email address for your account.">
+      <form className="auth-form" onSubmit={event => event.preventDefault()}>
+        <Input label="Email address" type="email" autoComplete="email" required disabled/>
+        <Feedback tone="info">Password recovery is unavailable in API mode.</Feedback>
+        <Button type="submit" disabled>Continue</Button>
+        <p className="auth-smallprint"><Link to="/login">Back to log in</Link></p>
+      </form>
+    </AuthLayout>;
+    return <AuthLayout eyebrow="Email verification" title="Email verification" description="Student accounts can sign in immediately after registration.">
+      <Link className="btn b1" to="/login">Back to log in</Link>
+    </AuthLayout>;
+  }
   if (developmentRequested() && user) return <Navigate to={ROLE_BASE_PATH[user.role]} replace/>;
   if (developmentRequested() && applications && pathname === '/apply') return <TeacherApplicationDraft key={pathname} applications={applications}/>;
   if (developmentRequested() && applications && pathname === '/application-status') return <ApplicantStatusPage/>;

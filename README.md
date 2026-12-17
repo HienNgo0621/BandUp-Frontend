@@ -1,131 +1,126 @@
-# BandUp IELTS – React + Vite + TypeScript (Phase 1)
+# BandUp IELTS Frontend
 
-This project contains the Phase 1 foundation migration from `BandUp_IELTS_Prototype_v10.html`.
+BandUp IELTS Frontend là ứng dụng web giúp học viên luyện Reading và Listening, xem lại kết quả và theo dõi tiến độ học IELTS. Dự án cung cấp trang công khai, diễn đàn và workspace riêng cho Student, Teacher / Volunteer và Admin.
 
-## Phase 1 scope
+## Công nghệ sử dụng
 
-Included:
+| Nhóm | Công nghệ |
+| --- | --- |
+| Giao diện và định tuyến | React 18, TypeScript 5.7, React Router 6 |
+| Build và CSS | Vite 6, Tailwind CSS 3.4, PostCSS, Autoprefixer |
+| Nhập và xuất mẫu Excel | ExcelJS 4.4, dùng cho Question Bank trong Mock Mode |
+| Kiểm thử | Vitest 3, React Testing Library, jsdom |
+| Dữ liệu | `localStorage` và `sessionStorage` cho dữ liệu và phiên cục bộ. IndexedDB lưu minh chứng hồ sơ Teacher / Volunteer. API Mode lấy dữ liệu phiên và hồ sơ qua HTTP từ Backend riêng. |
 
-- React 18 + Vite + TypeScript setup.
-- Tailwind CSS 3.4.17 installed locally (the Tailwind CDN is no longer used).
-- Design tokens extracted from the v10 HTML style block.
-- Base CSS and the existing v10 component/feature CSS retained in dedicated files.
-- Shared UI primitives: `Icon`, `Button`, `Card`, `Badge`, `Input`, `Modal`, `Toast`.
-- Public website header/footer and Public Layout.
-- Student, Teacher / Volunteer and Admin workspace shells.
-- Responsive mobile navigation, desktop sidebar and student horizontal navigation.
-- React Router routes for public pages and the major role workspaces.
-- Phase placeholder page to verify layouts, routes, controls and notifications.
-- Vitest + React Testing Library smoke tests for Button and Input.
+## Tính năng chính
 
-Not included in Phase 1:
+- **Trang công khai và workspace** có điều hướng theo vai trò Student, Teacher / Volunteer và Admin, cùng bố cục cho desktop và mobile.
+- **Học tập trong Mock Mode** có danh mục Reading/Listening, làm và nộp bài, xem đáp án, tiếp tục bài đang làm, xem lịch sử, mục tiêu và tiến độ học tập.
+- **Cộng đồng và quản trị trong Mock Mode** có bài viết, bình luận và báo cáo trên diễn đàn, lịch sử chấm của Teacher, duyệt hồ sơ tình nguyện viên, quản lý tài khoản và soạn đề trong Question Bank. Question Bank hỗ trợ nhập câu hỏi từ tệp `.xlsx`.
+- **Tài khoản trong API Mode** hỗ trợ đăng ký Student, đăng nhập, khôi phục và làm mới phiên, đăng xuất, phân quyền workspace và xem hồ sơ. Các màn hình nghiệp vụ chưa kết nối hiển thị trạng thái chưa tích hợp.
 
-- Authentication, role-based route protection or real account switching.
-- Migration of localStorage/sessionStorage application data.
-- Practice, exam, Forum, submission, grading, learning management or admin business logic.
-- Backend/API integration.
+## Cấu trúc thư mục
 
-The `/workspace/student`, `/workspace/teacher` and `/workspace/admin` routes are layout previews only. They are intentionally not secured until the authentication and route-guard work in Phase 2.
-
-## Requirements
-
-- Node.js 20.19+ or 22.12+ recommended.
-- npm 10+
-
-## Install and run
-
-Open this directory in VS Code, then run:
-
-```bash
-npm install
-npm run dev
+```text
+.
+├── src/
+│   ├── main.tsx                 # Điểm vào React
+│   ├── App.tsx                  # Chọn chế độ chạy
+│   ├── app/                     # Router và route guard
+│   ├── runtime/                 # Khởi tạo API, Mock và Legacy
+│   ├── contexts/                # Context xác thực, dữ liệu và repository
+│   ├── hooks/                   # Truy cập context, query và mutation
+│   ├── pages/                   # Trang công khai và workspace
+│   ├── layouts/                 # Bố cục cấp route
+│   ├── components/              # Giao diện dùng chung, bài thi và tài khoản
+│   ├── features/question-bank/   # Soạn đề, xem trước và nhập Excel
+│   ├── services/
+│   │   ├── auth/                 # Luồng xác thực
+│   │   ├── http/                 # HTTP transport và refresh phiên
+│   │   ├── domain/               # Kiểu dữ liệu và quy tắc nghiệp vụ
+│   │   ├── repositories/         # Truy cập dữ liệu
+│   │   └── storage/              # Lưu và di chuyển dữ liệu cục bộ
+│   ├── data/                    # Nội dung tĩnh và cấu hình điều hướng
+│   ├── types/                   # Kiểu dữ liệu của ứng dụng
+│   ├── styles/                  # Design tokens và CSS từ prototype v10
+│   └── test/                    # Thiết lập và tiện ích kiểm thử
+├── docs/backend/                # Bản OpenAPI và ghi chú Backend cục bộ
+├── reference/                   # Prototype và tài liệu tham chiếu cục bộ
+├── index.html                   # Điểm vào HTML
+├── package.json                 # Scripts và dependencies
+├── package-lock.json
+├── vite.config.ts               # Dev server, build và proxy
+├── vitest.config.ts             # Môi trường kiểm thử
+├── tsconfig*.json
+├── tailwind.config.cjs
+├── postcss.config.cjs
+└── AUTH_INTEGRATION.md           # Báo cáo xác thực và checklist thủ công
 ```
 
-Vite prints the local address, usually `http://localhost:5173/`.
+Git bỏ qua `docs/` và `reference/`. Các test đơn vị và tích hợp nằm cạnh mã nguồn hoặc trong thư mục `__tests__`.
 
-## Build and checks
+## Yêu cầu môi trường và cài đặt
+
+- **Git** để clone repository.
+- **Node.js 20.19+ hoặc 22.12+** và **npm 10+** là mức khuyến nghị để chạy các script.
+
+```bash
+git clone https://github.com/HienNgo0621/BandUp-Frontend.git
+cd BandUp-Frontend
+npm ci
+```
+
+### Biến môi trường
+
+Clone mới có thể chạy bằng giá trị mặc định trong mã nguồn. Khi cần ghi đè cấu hình API cục bộ, khai báo biến sau trong `.env.api.local`.
+
+| Tên biến | Bắt buộc | Mục đích |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | Không | Đường dẫn gốc cùng origin cho request của API Mode. Khi đổi đường dẫn, cập nhật proxy tương ứng. |
+
+### Chạy ứng dụng
+
+| Chế độ | Lệnh | Địa chỉ | Khi nào dùng |
+| --- | --- | --- | --- |
+| Mock | `npm run dev` | `http://localhost:5190` | Phát triển giao diện và kiểm thử nghiệp vụ với dữ liệu mẫu lưu trong trình duyệt. |
+| API | `npm run dev:api` | `http://localhost:5190` | Kiểm thử đăng ký, đăng nhập, khôi phục phiên, đăng xuất và phân quyền với Backend. |
+| Legacy | `npm run dev:legacy` | `http://localhost:5173` | Kiểm thử luồng tài khoản và dữ liệu cục bộ của runtime cũ. |
+
+Mock Mode cũng chạy được ở `http://localhost:3000` bằng `npm run dev:3000`. Dữ liệu Mock được lưu riêng theo origin. Khi chuyển giữa Mock và API trên cổng 5190, dừng server đang chạy trước. Dùng đúng hostname `localhost` cho Mock Mode.
+
+### Kiểm tra và build
 
 ```bash
 npm run typecheck
-npm test
+npm run test
 npm run build
+npm run build:api
 ```
 
-Preview the production build:
+`npm run build` tạo bản Mock. `npm run build:api` tạo bản API. Cả hai ghi vào `dist/`. Dùng `npm run preview` và mở `http://localhost:5190` để kiểm tra bản build gần nhất. Để triển khai bản API, môi trường hosting cần phục vụ các route React qua `index.html` và chuyển tiếp `/api` đến Backend. Kiểm tra cấu hình origin và cookie trên môi trường triển khai.
 
-```bash
-npm run preview
-```
+Các test xác thực API dùng fetch giả lập và chạy độc lập với Render. Dùng `npm run test:watch` để chạy lại test khi sửa mã nguồn.
 
-## Useful routes for manual testing
+## Hướng dẫn sử dụng
 
-### Public layout
+| Màn hình | Đường dẫn |
+| --- | --- |
+| Trang chủ và thông tin | `/`, `/about`, `/help` |
+| Tài khoản | `/login`, `/signup`, `/register/student` |
+| Student | `/workspace/student`, `/workspace/student/practice/reading`, `/workspace/student/practice/listening` |
+| Teacher / Volunteer | `/apply`, `/workspace/teacher`, `/workspace/teacher/grading-history` |
+| Admin | `/workspace/admin`, `/workspace/admin/question-bank`, `/workspace/admin/applications` |
 
-- `/`
-- `/about`
-- `/practice/listening`
-- `/practice/reading`
-- `/practice/writing`
-- `/practice/speaking`
-- `/mocks`
-- `/forum`
-- `/login`
-- `/signup`
+**Mock Mode.** Mở `/register/student`, tạo tài khoản bằng dữ liệu mẫu rồi kích hoạt cục bộ tại `/verify`. Sau khi đăng nhập, vào workspace Student để chọn Reading hoặc Listening, làm bài và xem kết quả.
 
-### Student layout preview
+**API Mode.** Server Vite chuyển tiếp `/api` đến Backend tại `https://bandup-be.onrender.com`. Đăng ký công khai tạo tài khoản Student từ email và mật khẩu, sau đó frontend thực hiện đăng nhập riêng. Hai trường tên là tùy chọn và chưa được lưu ở Backend. Dùng tài khoản do Backend cấp để kiểm thử Teacher và Admin.
 
-- `/workspace/student`
-- `/workspace/student/practice/listening`
-- `/workspace/student/practice/reading`
-- `/workspace/student/mocks`
-- `/workspace/student/forum`
-- `/workspace/student/study-plan`
+| Endpoint dưới `/api/v1` | Hành vi trên frontend |
+| --- | --- |
+| `POST /auth/register` | Tạo tài khoản Student. |
+| `POST /auth/login` | Đăng nhập bằng email và mật khẩu. Backend đặt cookie HttpOnly. |
+| `GET /users/me` | Đọc hồ sơ và role sau khi đăng nhập hoặc tải lại trang. My Account hiển thị hồ sơ chỉ đọc. |
+| `POST /auth/refresh` | Dùng chung một request refresh khi các request đồng thời nhận `401 UNAUTHENTICATED`. |
+| `POST /auth/logout` | Đăng xuất và xóa trạng thái người dùng trên frontend sau khi Backend xác nhận. |
 
-### Teacher / Volunteer layout preview
-
-- `/workspace/teacher`
-- `/workspace/teacher/forum`
-- `/workspace/teacher/grading-history`
-
-### Admin layout preview
-
-- `/workspace/admin`
-- `/workspace/admin/applications`
-- `/workspace/admin/users`
-- `/workspace/admin/moderation`
-- `/workspace/admin/question-bank`
-
-## Phase 1 manual test checklist
-
-1. Open `/` and confirm the Public Header, dropdowns, page content and Public Footer render.
-2. Resize to mobile width and confirm the menu button opens/closes the mobile navigation.
-3. Open a Practice link and confirm React Router changes the route without a full-page reload.
-4. Open each `/workspace/...` route and confirm the correct role shell is used.
-5. On Teacher and Admin layouts, collapse and expand the desktop sidebar.
-6. On mobile, open the workspace menu, navigate to another page and confirm the drawer closes.
-7. In the placeholder page, enter text and click **Test toast**.
-8. Click **Open modal**, press Escape, reopen it, and click the backdrop to verify close behavior.
-9. Run `npm run typecheck`, `npm test` and `npm run build`.
-
-## File creation order used in Phase 1
-
-1. Root configuration: `package.json`, `index.html`, `vite.config.ts`, `tailwind.config.cjs`, `postcss.config.cjs`, TypeScript configs and `vitest.config.ts`.
-2. Core types: `src/types/common.ts`, `src/types/navigation.ts`.
-3. Design system: `src/styles/tokens.css`, `src/styles/index.css`, `src/styles/base.css`, `src/styles/components.css`, `src/styles/app.css`.
-4. Shared data and UI: `src/data/navigation.ts`, then `src/components/ui/*`.
-5. Layout components: `PublicHeader`, `PublicFooter`, `AppHeader`, `AppSidebar`, `MobileNav`.
-6. Layouts: `PublicLayout`, `AppLayout`.
-7. Pages and routing: `PlaceholderPage`, `NotFoundPage`, `src/app/router.tsx`.
-8. Application entry: `src/App.tsx`, `src/main.tsx`.
-9. Tests: `src/test/setup.ts` and UI component smoke tests.
-
-## Design-system migration note
-
-The original v10 CSS was moved out of the HTML file and split into:
-
-- `src/styles/tokens.css`: the original light-theme root design-token block.
-- `src/styles/base.css`: reset and global base rules.
-- `src/styles/components.css`: existing reusable and feature-level CSS selectors retained from the source prototype.
-- `src/styles/app.css`: new React shell and primitive-specific styles.
-
-Some feature-specific CSS remains intentionally present even though its React page is not yet migrated. Later phases can reuse these selectors and refactor them into feature stylesheets after visual parity is verified.
+Khách mở workspace được đưa đến `/login`. Người dùng mở workspace thuộc role khác được đưa về workspace của mình. Trong API Mode, Practice, Forum, Question Bank, quản lý tài khoản và các thao tác chỉnh sửa hồ sơ hoặc mật khẩu vẫn ở trạng thái chưa tích hợp. Xem checklist dành cho tài khoản Backend thật trong [báo cáo tích hợp Authentication](AUTH_INTEGRATION.md).

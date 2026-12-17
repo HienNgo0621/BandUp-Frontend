@@ -12,11 +12,36 @@ import type { AccountView } from '../services/domain/contracts';
 import type { Revisioned, WorkspaceReads } from '../services/repositories/revisionAccess';
 import { prepareAvatar } from '../services/profile/prepareAvatar';
 import { AccountSecurityPanel } from '../components/account/AccountSecurityPanel';
+import { useAuth } from '../hooks/useAuth';
 import '../styles/profile.css';
 
 const me = (reads: WorkspaceReads) => reads.users.me();
 type Draft = { name: string; avatarDataUrl?: string | null; base: Revisioned<AccountView> };
 const roles = { student:'Student', teacher:'Teacher / Volunteer', admin:'Administrator' } as const;
+export function ApiProfilePage() {
+  const { user } = useAuth();
+  if (!user) return null;
+  return <><h1 className="sr-only">My Account</h1><section className="profile-grid">
+    <Card className="profile-details">
+      <h2>Personal information</h2>
+      <div className="profile-form">
+        <div className="profile-summary profile-photo-summary">
+          <div className="profile-avatar-wrap"><AccountAvatar className="profile-initials" name={user.name} avatarUrl={user.profile?.avatarUrl}/></div>
+          <div className="profile-identity"><small className="profile-role">{roles[user.role]}</small><h3 className="profile-name">{user.name}</h3><p>{user.email} <span aria-hidden="true">·</span> <span className="profile-status">{user.status}</span></p></div>
+          <div className="profile-photo-action"><Button size="sm" className="profile-photo-button" variant="outline" disabled>Choose photo</Button></div>
+        </div>
+        <div className="profile-fields">
+          <Input label="Display name" value={user.name} readOnly/>
+          <Input label="Email address" value={user.email ?? ''} readOnly/>
+        </div>
+        <Feedback tone="info">Profile editing is not integrated in API mode yet.</Feedback>
+        <div className="profile-actions"><Button disabled>Save changes</Button></div>
+      </div>
+    </Card>
+    <AccountSecurityPanel api/>
+  </section></>;
+}
+
 export function ProfilePage() {
   const access=useRepositoryAccess();const q=useRepositoryQuery(me);
   const [draft,setDraft]=useState<Draft|null>(null);

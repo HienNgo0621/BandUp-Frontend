@@ -6,7 +6,7 @@ import { Icon } from '../ui/Icon';
 import { PasswordField } from '../ui/PasswordField';
 import { useAccountSecurity } from '../../runtime/AccountSecurityContext';
 
-export function AccountSecurityPanel() {
+export function AccountSecurityPanel({ api = false }: { api?: boolean }) {
   const security=useAccountSecurity();
   const [editing,setEditing]=useState(false);const [current,setCurrent]=useState('');const [next,setNext]=useState('');const [confirm,setConfirm]=useState('');
   const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [saved,setSaved]=useState(false);
@@ -28,5 +28,5 @@ export function AccountSecurityPanel() {
       {error&&<Feedback tone="error">{error}</Feedback>}<div className="profile-actions"><Button type="submit" busy={busy} disabled={!current||!next||!confirm}>Update password</Button><Button variant="outline" disabled={busy} onClick={reset}>Cancel</Button></div>
     </form>}
     {saved&&<Feedback tone="success">Password updated. Use your new password the next time you log in.</Feedback>}
-    <small className="account-security-meta"><Icon name="info" size={16}/> Local development account. Server-side session revocation and password recovery are not connected.</small></Card>;
+    {!api && <small className="account-security-meta"><Icon name="info" size={16}/> Local development account. Server-side session revocation and password recovery are not connected.</small>}</Card>;
 }

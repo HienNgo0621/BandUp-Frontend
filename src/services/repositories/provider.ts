@@ -1,5 +1,7 @@
 import { failure, type DomainRepositories, type Result } from '../domain/contracts';
-import type { HttpTransport } from '../http/httpTransport';
+import type { HttpRequest, HttpTransport } from '../http/httpTransport';
+import { cancelled } from '../http/requestAbort';
+import { createApiAuthService } from '../auth/apiAuthService';
 import { createMockRepositories, type MockRepositoryOptions } from './mockRepositories';
 import type { RepositoryAccessFactory } from './revisionAccess';
 
@@ -17,7 +19,7 @@ export function selectRepositories(configuration: ProviderConfiguration): Result
 
 export function createApiRepositoryAccessFactory(transport: HttpTransport): RepositoryAccessFactory {
   const unavailable = (feature: string) => async () => failure('unsupported', `${feature} is not integrated in API mode yet.`);
-  const auth = unavailable('Authentication');
+  const profileRevision = unavailable('Profile editing');
   const users = unavailable('User management');
   const learning = unavailable('Learning tools');
   const practice = unavailable('Practice');
@@ -27,28 +29,48 @@ export function createApiRepositoryAccessFactory(transport: HttpTransport): Repo
   const notifications = unavailable('Notifications');
   const applications = unavailable('Volunteer applications');
 
-  return () => ({
-    apiTransport: transport,
-    repositories: {
-      users: { me: auth, managed: users, updateProfile: users, setStatus: users },
-      learning: { notes: learning, plan: learning, history: learning, setTaskDone: learning },
-      attempts: { catalog: practice, session: practice, start: practice, get: practice, saveAnswers: practice, submit: practice },
-      content: { published: content },
-      forum: { list: forum, get: forum, setVisibility: forum },
-      grading: { mine: grading, forSubmission: grading },
-      notifications: { mine: notifications, markRead: notifications, markAllRead: notifications },
-      applications: { pendingReview: applications, decide: applications },
-      subscribe: () => () => {},
-    },
-    reads: {
-      users: { me: auth, managed: users },
-      learning: { notes: learning, plan: learning, history: learning },
-      attempts: { get: practice, catalog: practice, session: practice },
-      content: { published: content },
-      forum: { list: forum },
-      grading: { mine: grading, forSubmission: grading },
-      notifications: { mine: notifications },
-      applications: { pendingReview: applications },
-    },
-  });
+  return (resolvePrincipal, isCurrent = () => true) => {
+    const scopedTransport: HttpTransport = {
+      async request<T>(request: HttpRequest<T>): Promise<Result<T>> {
+        if (!isCurrent()) return cancelled();
+        const result = await transport.request(request);
+        return isCurrent() ? result : cancelled();
+      },
+    };
+    const auth = createApiAuthService(scopedTransport);
+    const me = async () => {
+      if (!isCurrent()) return cancelled();
+      const principal = resolvePrincipal();
+      if (!principal) return failure('unauthenticated', 'Please sign in to continue.');
+      const result = await auth.me();
+      if (result.ok && (result.value.id !== principal.userId || result.value.role !== principal.role)) {
+        return failure('invalid-state', 'The active account changed. Please reload the page.');
+      }
+      return result;
+    };
+    return {
+      apiTransport: scopedTransport,
+      repositories: {
+        users: { me, managed: users, updateProfile: users, setStatus: users },
+        learning: { notes: learning, plan: learning, history: learning, setTaskDone: learning },
+        attempts: { catalog: practice, session: practice, start: practice, get: practice, saveAnswers: practice, submit: practice },
+        content: { published: content },
+        forum: { list: forum, get: forum, setVisibility: forum },
+        grading: { mine: grading, forSubmission: grading },
+        notifications: { mine: notifications, markRead: notifications, markAllRead: notifications },
+        applications: { pendingReview: applications, decide: applications },
+        subscribe: () => () => {},
+      },
+      reads: {
+        users: { me: profileRevision, managed: users },
+        learning: { notes: learning, plan: learning, history: learning },
+        attempts: { get: practice, catalog: practice, session: practice },
+        content: { published: content },
+        forum: { list: forum },
+        grading: { mine: grading, forSubmission: grading },
+        notifications: { mine: notifications },
+        applications: { pendingReview: applications },
+      },
+    };
+  };
 }

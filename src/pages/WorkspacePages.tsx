@@ -13,12 +13,20 @@ import { useToast } from '../components/ui/Toast';
 import { useOptionalRepositoryAccess } from '../contexts/RepositoryIntegrationContext';
 import { hasRepositoryWorkspace, RepositoryWorkspacePage } from './RepositoryWorkspacePages';
 import { Empty, Heading, StudentHomeView, NotesView, HistoryView, StudyPlanView, TeacherHomeView, GradingHistoryView } from './WorkspaceViews';
+import { ApiProfilePage } from './ProfilePage';
+import { Feedback } from '../components/ui/Feedback';
 
 const title = (value: string) => value.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
 const date = (value: number) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(value);
 export function WorkspacePage({ role }: { role: AppRole }) {
   const { pathname } = useLocation(); const part = pathname.split('/').at(-1) ?? ''; const base = `/workspace/${role}`;
   const access = useOptionalRepositoryAccess(); const section = pathname === base ? '' : part;
+  if (access?.apiTransport) {
+    const page = pathname.replace(/\/+$/, '').slice(base.length + 1).toLowerCase();
+    if (page === 'account' || page === 'settings') return <ApiProfilePage/>;
+    const feature = page ? title(page.split('/').join('-')) : 'Workspace';
+    return <><Heading name={feature} text=""/><Feedback tone="info">{feature} is not integrated in API mode yet.</Feedback></>;
+  }
   if (access && section === 'forum') return <RepositoryForum/>;
   if (access && role === 'admin' && section === 'moderation') return <ModerationPage/>;
   if (access) {

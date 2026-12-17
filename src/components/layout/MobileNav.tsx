@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { PUBLIC_PRACTICE_ITEMS, ROLE_BASE_PATH, ROLE_LABELS, ROLE_NAVIGATION } from '../../data/navigation';
 import type { AppRole } from '../../types/common';
 import { Icon } from '../ui/Icon';
 import { NotificationMenu } from './NotificationMenu';
-import { useAuth } from '../../hooks/useAuth';
+import { useSignOut } from '../../hooks/useSignOut';
 
 export interface MobileNavProps {
   role: AppRole;
@@ -13,8 +13,7 @@ export interface MobileNavProps {
 }
 
 export function MobileNav({ role, open, onClose }: MobileNavProps) {
-  const { logout } = useAuth();
-  const navigate = useNavigate();
+  const { signOut, pending } = useSignOut();
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -89,7 +88,7 @@ export function MobileNav({ role, open, onClose }: MobileNavProps) {
           <NavLink to={ROLE_BASE_PATH[role]+"/account"} className="nav" onClick={onClose}>My Account</NavLink>
           <NavLink to={ROLE_BASE_PATH[role]+"/help"} className="nav" onClick={onClose}>Help Center</NavLink>
         </nav>
-        <button type="button" className="nav mobile-nav-signout" onClick={() => { logout(); onClose(); navigate('/'); }}><Icon name="log-out" size={19} /><span>Sign out</span></button>
+        <button type="button" className="nav mobile-nav-signout" disabled={pending} aria-busy={pending || undefined} onClick={() => void signOut(onClose)}><Icon name="log-out" size={19} /><span>{pending ? 'Signing out…' : 'Sign out'}</span></button>
       </aside>
     </div>
   );

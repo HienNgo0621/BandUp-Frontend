@@ -26,12 +26,10 @@ function buildWorkspaceRoute(role: AppRole, routeDefinitions: WorkspaceRouteDefi
 
 const publicRoutes: RouteObject = { path: '/', element: <PublicLayout />, children: [
   { index: true, element: <LandingPage /> }, { path: 'about', element: <AboutPage /> }, { path: 'volunteers', element: <Navigate to="/about" replace /> }, { path: 'contact', element: <ContactPage /> }, { path: 'help', element: <HelpCenterPage /> },
-  { element: <ApiIntegrationGate feature="Authentication" />, children: [
-    { path: 'login', element: <LoginPage /> }, { path: 'signup', element: <SignUpPage /> },
-    { path: 'forgot-password', element: <AccountFlowGate><ForgotPasswordPage /></AccountFlowGate> },
-    { path: 'register/student', element: <AccountFlowGate><StudentRegistrationPage /></AccountFlowGate> },
-    { path: 'verify', element: <AccountFlowGate><VerifyPage /></AccountFlowGate> },
-  ] },
+  { path: 'login', element: <LoginPage /> }, { path: 'signup', element: <SignUpPage /> },
+  { path: 'forgot-password', element: <AccountFlowGate><ForgotPasswordPage /></AccountFlowGate> },
+  { path: 'register/student', element: <AccountFlowGate><StudentRegistrationPage /></AccountFlowGate> },
+  { path: 'verify', element: <AccountFlowGate><VerifyPage /></AccountFlowGate> },
   { element: <ApiIntegrationGate feature="Volunteer applications" />, children: [
     { path: 'apply', element: <AccountFlowGate><VolunteerApplicationPage /></AccountFlowGate> },
     { path: 'application-status', element: <AccountFlowGate><ApplicationStatusPage /></AccountFlowGate> },
