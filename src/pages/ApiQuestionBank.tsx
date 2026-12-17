@@ -11,6 +11,7 @@ import { ApiBankDetails } from '../features/question-bank/ApiBankDetails';
 import { ApiForumBank } from '../features/question-bank/ApiForumBank';
 import { BankIssue, BankPagination, useBankDialog } from '../features/question-bank/ApiBankControls';
 import { BankMetadataForm, bankSkillLabel } from '../features/question-bank/ApiBankForms';
+import { QuestionBankEditorHeader } from '../features/question-bank/QuestionBankEditorHeader';
 import { QuestionBankInventoryLayout, QuestionBankTable } from '../features/question-bank/QuestionBankInventoryLayout';
 import { MockTestDraftEditor } from '../features/question-bank/MockTestDraftEditor';
 import type { MockTestDraft } from '../services/domain/mockTestDraft';
@@ -76,17 +77,25 @@ function BankInventory({ repository,detail }: { repository:AdminQuestionBankRepo
   }
   if (mockDraft) return <MockTestDraftEditor initial={mockDraft} revision={null} sets={[]} onClose={()=>setMockDraft(undefined)}
     unavailable="Published mock components and composite draft saving are unavailable in API mode."/>;
+  if (actions.editingInline) return <section className="qb-editor" aria-label="Question Bank editor">
+    <QuestionBankEditorHeader close={actions.close} status={<span className="qb-editor-status">New draft</span>}>
+      <p>Create the draft to start adding sections and questions.</p>
+    </QuestionBankEditorHeader>
+    {actions.inline('create-test')}
+  </section>;
   const navigation=<>
     <Button variant={kind==='test'?'primary':'outline'} aria-pressed={kind==='test'} onClick={()=>change('bank','')}>Tests</Button>
     <Button variant={kind==='section'?'primary':'outline'} aria-pressed={kind==='section'} onClick={()=>change('bank','sections')}>Sections</Button>
     {adminForum&&<Button variant={forumBank?'primary':'outline'} aria-pressed={Boolean(forumBank)} onClick={()=>change('bank','forum')}>Writing and Speaking sections</Button>}
-    <Button variant="outline" onClick={()=>setMockDraft({id:crypto.randomUUID(),title:'',components:[]})}>+ Create mock test</Button>
   </>;
-  if (forumBank) return <ApiForumBank repository={forumBank} navigation={navigation}/>;
+  const createMock=<Button variant="outline" onClick={()=>setMockDraft({id:crypto.randomUUID(),title:'',components:[]})}>+ Create mock test</Button>;
+  if (forumBank) return <ApiForumBank repository={forumBank} navigation={navigation} createMock={createMock}/>;
   return <QuestionBankInventoryLayout actions={<>
-    {navigation}
-    <Button onClick={()=>actions.open(`Create ${kind}`,props=><BankMetadataForm {...props} kind={kind}/>)}>+ Create {kind}</Button>
+    {createMock}
+    <Button onClick={()=>actions.open(`Create ${kind}`,props=><BankMetadataForm {...props} kind={kind}/>,
+      kind==='test' ? 'create-test' : undefined)}>+ Create {kind}</Button>
   </>}>
+    <nav className="qb-inline" aria-label="Question Bank collections">{navigation}</nav>
     <Card className="qb-inventory-filters">
       <label>Search<input type="search" className="inp" value={search} placeholder="Search title" maxLength={100} onChange={event=>change('q',event.target.value)}/></label>
       <label>Skill<select className="inp" value={skill??''} onChange={event=>change('skill',event.target.value)}>
@@ -107,11 +116,12 @@ function BankInventory({ repository,detail }: { repository:AdminQuestionBankRepo
       <BankIssue error={result.error}/><Button variant="outline" onClick={retry}>Try again</Button>
     </Card> : <>
       {!result.value.items.length ? <Empty>No matching {kind==='test'?'tests':'sections'}.</Empty>
-        : <QuestionBankTable label={kind==='test'?'Practice tests':'Practice sections'} columns={['Title', 'Skill', kind==='test'?'Sections':'Groups', 'Status', 'Actions']}>
+        : <QuestionBankTable label={kind==='test'?'Practice tests':'Practice sections'}>
           {result.value.items.map(row=><tr key={row.id}>
               <td><strong>{row.title}</strong><small>{'topic' in row ? row.topic : row.practiceTest?.title ?? 'Standalone'}</small></td>
-              <td>{bankSkillLabel(row.skill)}</td><td>{'sectionCount' in row ? row.sectionCount : row.groupCount}</td>
+              <td>{bankSkillLabel(row.skill)}</td><td title="Question count is unavailable in this list">—</td>
               <td><StatusBadge status={row.deletedAt?'Deleted':row.status}/></td>
+              <td title="Open the editor to see publication checks">—</td>
               <td><div className="bu-life-actions"><Button size="sm" variant="outline" onClick={()=>detail(kind,row.id)} aria-label={`Open ${row.title}`}>View</Button></div></td>
             </tr>)}
         </QuestionBankTable>}

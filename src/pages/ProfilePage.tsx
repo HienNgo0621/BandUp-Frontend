@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Feedback } from '../components/ui/Feedback';
@@ -18,6 +18,12 @@ import '../styles/profile.css';
 const me = (reads: WorkspaceReads) => reads.users.me();
 type Draft = { name: string; avatarDataUrl?: string | null; base: Revisioned<AccountView> };
 const roles = { student:'Student', teacher:'Teacher / Volunteer', admin:'Administrator' } as const;
+function ProfileView({ children, security }: {children:ReactNode;security:ReactNode}) {
+  return <><h1 className="sr-only">My Account</h1><section className="profile-grid">
+    <Card className="profile-details"><h2>Personal information</h2><p>Manage your name and profile photo.</p>{children}</Card>
+    {security}
+  </section></>;
+}
 export function ApiProfilePage() {
   const { user, updateDisplayName } = useAuth();
   return user && <ApiProfileForm key={user.id} user={user} updateDisplayName={updateDisplayName}/>;
@@ -47,10 +53,7 @@ function ApiProfileForm({ user, updateDisplayName }: Pick<ReturnType<typeof useA
       if (!controller.signal.aborted) setBusy(false);
     }
   }
-  return <><h1 className="sr-only">My Account</h1><section className="profile-grid">
-    <Card className="profile-details">
-      <h2>Personal information</h2>
-      <p>Manage your name and profile photo.</p>
+  return <ProfileView security={<AccountSecurityPanel api/>}>
       <form className="profile-form" onSubmit={event=>{event.preventDefault();void save();}}>
         <div className="profile-summary profile-photo-summary">
           <div className="profile-avatar-wrap"><AccountAvatar className="profile-initials" name={user.name} avatarUrl={user.profile?.avatarUrl}/></div>
@@ -71,9 +74,7 @@ function ApiProfileForm({ user, updateDisplayName }: Pick<ReturnType<typeof useA
             onClick={()=>{setDraft(null);setFeedback(undefined);}}>Cancel</Button>}
         </div>
       </form>
-    </Card>
-    <AccountSecurityPanel api/>
-  </section></>;
+  </ProfileView>;
 }
 
 export function ProfilePage() {
@@ -100,8 +101,7 @@ export function ProfilePage() {
   const locked=busy||preparing||mutation.intent!==null||conflict;
   const valid=!!name.trim();
   const changed=name.trim()!==account.name||(draft?.avatarDataUrl!==undefined&&(draft.avatarDataUrl??undefined)!==account.profile?.avatarDataUrl);
-  return <><h1 className="sr-only">My Account</h1><section className="profile-grid">
-    <Card className="profile-details"><h2>Personal information</h2><p>Manage your name and profile photo.</p>
+  return <ProfileView security={<AccountSecurityPanel key={account.id}/>} >
       <form className="profile-form" onSubmit={e=>{e.preventDefault();if(draft&&valid&&changed&&!locked&&!processing.current)void mutation.run(draft);}}>
         <div className="profile-summary profile-photo-summary">
           <div className="profile-avatar-wrap"><AccountAvatar className="profile-initials" name={name} photo={photo}/>
@@ -121,6 +121,6 @@ export function ProfilePage() {
         {mutation.error&&<Feedback tone="error">{mutation.error.message}</Feedback>}
         {mutation.saved&&!draft&&<Feedback tone="success">Profile saved.</Feedback>}
         <div className="profile-actions"><Button type="submit" busy={busy} disabled={!draft||!valid||!changed||locked}>Save changes</Button>{(draft||preparing||photoError)&&<Button type="button" variant="outline" disabled={busy} onClick={reload}>{conflict||mutation.error?'Reload profile':'Cancel'}</Button>}</div>
-      </form></Card><AccountSecurityPanel key={account.id}/>
-  </section></>;
+      </form>
+  </ProfileView>;
 }

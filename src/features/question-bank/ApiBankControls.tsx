@@ -12,8 +12,8 @@ import { Field } from './EditorFields';
 import type { BankFormProps } from './ApiBankForms';
 import { QuestionBankCoverLayout } from './TestCover';
 
-export type OpenBankDialog = (title: string, render: (props: BankFormProps) => ReactNode) => void;
-type Dialog = { title: string; render: (props: BankFormProps) => ReactNode };
+export type OpenBankDialog = (title: string, render: (props: BankFormProps) => ReactNode, location?:string) => void;
+type Dialog = { title: string; render: (props: BankFormProps) => ReactNode; location?:string };
 
 export function BankIssue({ error }: { error: DomainError }) {
   return <Feedback tone="error">{error.message}
@@ -33,9 +33,9 @@ export function useBankDialog(repository: AdminQuestionBankRepository, saved: (c
   const requiresReload = outcomeUnknown || error?.code === 'conflict' || error?.code === 'not-found';
   useEffect(()=>{ active.current=true; return ()=>{active.current=false;}; },[]);
 
-  const open: OpenBankDialog = (title, render) => {
-    if (pending.current) return;
-    setDialog({title,render});
+  const open: OpenBankDialog = (title, render, location) => {
+    if (pending.current || requiresReload) return;
+    setDialog({title,render,location});
     setError(undefined);
     setNotice('');
   };
@@ -64,15 +64,22 @@ export function useBankDialog(repository: AdminQuestionBankRepository, saved: (c
       if (active.current) setBusy(false);
     }
   }
-  return {
-    open, notice,
-    element: <Modal open={Boolean(dialog)} title={dialog?.title ?? ''} onClose={close} closeOnBackdrop={!busy} size="lg" className="qb-editor qb-publish-dialog"
-      footer={<Button variant="outline" disabled={busy} onClick={close}>{requiresReload ? 'Reload from Backend' : 'Close'}</Button>}>
+  const closeButton = <Button variant="outline" disabled={busy} onClick={close}>{requiresReload ? 'Reload from Backend' : 'Close'}</Button>;
+  const body = <>
       {error && <BankIssue error={error}/>}
       {requiresReload && <p>{outcomeUnknown
         ? 'Reload to check the current Backend state before retrying. The previous change may have reached the server.'
         : 'Reload the current Backend data before making another change.'}</p>}
       {dialog?.render({ busy:busy || requiresReload, submit: command=>void submit(command) })}
+  </>;
+  return {
+    open, close, notice, editingInline:Boolean(dialog?.location),
+    inline: (location:string) => dialog?.location===location && <section className="qb-answer-list" role="region" aria-label={dialog.title}>
+      <h4>{dialog.title}</h4>{body}{closeButton}
+    </section>,
+    element: <Modal open={Boolean(dialog && !dialog.location)} title={dialog?.title ?? ''} onClose={close} closeOnBackdrop={!busy} size="lg" className="qb-editor qb-publish-dialog"
+      footer={closeButton}>
+      {!dialog?.location && body}
     </Modal>,
   };
 }

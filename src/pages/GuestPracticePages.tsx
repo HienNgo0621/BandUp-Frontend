@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -63,12 +63,7 @@ function LegacyPracticeLibrary({ skill, unavailable }: { skill: PracticeSkill; u
   const load = useCallback((signal:AbortSignal)=>api?.sections({ page, part, category, skill:skill==='Writing'?'WRITING':'SPEAKING' },signal)
     ?? Promise.resolve(failure('unsupported','Exercises are unavailable.')),[api,skill,page,part,category]);
   const remote = useApiRead(load,unavailable && Boolean(api));
-  const serverItems = remote.result?.ok ? remote.result.value.items.filter(item=>{
-    if (!item.title.toLowerCase().includes(filter.search.trim().toLowerCase())) return false;
-    if (!checkedTypes.length || category) return true;
-    const type = item.category?.replaceAll('_',' ').toLowerCase();
-    return checkedTypes.some(option=>option==='Other Types' ? !allowedCategories.some(known=>known.toLowerCase()===type) : option.toLowerCase()===type);
-  }) : [];
+  const serverItems = remote.result?.ok ? remote.result.value.items : [];
   const start = useStartAction(skill);
   const definition = PRACTICE_FILTERS[skill];
   const items = unavailable ? [] : practiceItems[skill].filter((item) => {
@@ -91,13 +86,14 @@ function LegacyPracticeLibrary({ skill, unavailable }: { skill: PracticeSkill; u
     <PageHeading title={`${skill} Practice`} description={intro} />
     <div className="public-container guest-practice-page"><GuestAccessBanner />
       <div className="lib-wrap" data-fc={collapsed ? '1' : '0'}><PracticeFilters definition={definition} value={filter}
+        searchDisabled={unavailable} singleChoice={unavailable ? 'Question Type' : undefined}
+        allowOption={unavailable ? (group,option)=>group==='Question Type' && allowedCategories.includes(option) : undefined}
         onChange={next=>{setFilter(next);setPage(1);}} onCollapseChange={setCollapsed} />
         <div className="practice-results"><p className="practice-result-count" aria-live="polite">{unavailable
           ? remote.result?.ok ? `${remote.result.value.total} exercises in the catalogue` : '— exercises'
           : `${items.length} ${items.length === 1 ? 'exercise' : 'exercises'}`}</p>
           {unavailable && api ? <>
-            {(filter.checked.Source?.length ?? 0)>0 && <Feedback tone="info">Source filtering is unavailable in API mode.</Feedback>}
-            {(filter.search.trim() || (!category && checkedTypes.length>0)) && <p>Search and multiple question types filter the current page.</p>}
+            <p>Search and source filtering are unavailable in API mode.{skill==='Writing' && ' Select one supported question type.'}</p>
             {!remote.result ? <Feedback tone="info">Loading exercises…</Feedback> : !remote.result.ok
               ? <><Feedback tone="error">{remote.result.error.message}</Feedback><Button variant="outline" onClick={remote.retry}>Retry</Button></>
               : <>
@@ -130,6 +126,13 @@ export function MockTestsPage() {
     : <PracticeCard skill="Mock Test" item={item} onPractice={() => start(item.title)} />}<Card className="mock-structure"><h2>Test structure</h2><ol>{FULL_IELTS_MOCK_TEST.sections.map((section, index) => <li key={section.name}><b>{index + 1}</b><span><strong>{section.name} · {section.duration}</strong><small>{section.structure} ({section.questions})</small></span></li>)}</ol><p>{FULL_IELTS_MOCK_TEST.note}</p></Card></div></div></>;
 }
 
+function SampleColumns({ skill, main, guidance }: {skill:PracticeSkill;main:ReactNode;guidance:ReactNode}) {
+  return <div className={`sample-column-layout ${skill.toLowerCase()}-sample`}>
+    <div className="sample-main-column">{main}</div>
+    <aside className="sample-side-column">{guidance}</aside>
+  </div>;
+}
+
 function ApiSubjectivePreview({ skill, sectionId }: { skill:'Writing'|'Speaking'; sectionId:string }) {
   const api=useOptionalRepositoryAccess()?.apiForum;
   const load=useCallback((signal:AbortSignal)=>api?.section(sectionId,signal)
@@ -145,8 +148,7 @@ function ApiSubjectivePreview({ skill, sectionId }: { skill:'Writing'|'Speaking'
       {!result ? <Feedback tone="info">Loading exercise…</Feedback> : !item ? <>
         <Feedback tone="error">{result.ok ? 'Exercise unavailable for this skill.' : result.error.message}</Feedback>
         {!result.ok && result.error.retryable && <Button variant="outline" onClick={retry}>Retry</Button>}
-      </> : <div className={`sample-column-layout ${skill.toLowerCase()}-sample`}>
-        <div className="sample-main-column">
+      </> : <SampleColumns skill={skill} main={<>
           {item.questions.map(question=><Card key={question.id} className="sample-paper">
             <h2>{skill==='Writing' ? 'Task prompt' : `Question ${question.order}`}</h2>
             <p>{question.content}</p>{question.cueCard && <p style={{whiteSpace:'pre-line'}}>{question.cueCard}</p>}
@@ -155,12 +157,10 @@ function ApiSubjectivePreview({ skill, sectionId }: { skill:'Writing'|'Speaking'
             {question.limit!==null && <p>Response time {question.limit} seconds</p>}
           </Card>)}
           <Card className="sample-paper"><h2>{skill==='Writing'?'Sample response':'Sample answer'}</h2><p>Unavailable</p></Card>
-        </div>
-        <aside className="sample-side-column">{panels.guidance.map(title=><Card className="sample-guidance" key={title}><h2>{title}</h2>
+        </>} guidance={<>{panels.guidance.map(title=><Card className="sample-guidance" key={title}><h2>{title}</h2>
           {title==='Response guidance' && item.suggestedMinutes!==null ? <p>Suggested time {item.suggestedMinutes} minutes</p>
             : title==='Response tips' && item.prepSeconds!==null ? <p>Preparation time {item.prepSeconds} seconds</p> : <p>Unavailable</p>}
-        </Card>)}</aside>
-      </div>}
+        </Card>)}</>}/> }
       <Card className="sample-start">
         <div><h2>Ready to try the real exercise?</h2><p>Submitting an answer from this practice page is unavailable in API mode.</p></div>
         <div><Link className="btn b4" to={back}>Back</Link><Button disabled>Start exercise</Button></div>
@@ -205,8 +205,8 @@ export function SamplePreviewPage() {
       <div className="sample-notice" role="note"><Icon name="info" size={18} /><span><b>Sample preview.</b> This sample is read-only. Log in with a student account to practise.{skill === 'Listening' ? ' Audio is not available for this sample.' : skill === 'Speaking' ? ' Audio is not available for this sample.' : ''}</span></div>
       {skill === 'Listening' && section && <div className="sample-column-layout"><div className="sample-main-column"><SimulatedAudio item={item} /><Card className="sample-paper"><h2>{item.tag}: {section.context}</h2><p>{section.intro}</p><details className="sample-transcript" open><summary>Demo transcript excerpt</summary><p>{item.transcript}</p><small>Written for this prototype to match the sample questions below.</small></details></Card><SampleQuestionSection instructions={PRACTICE_SAMPLE_INSTRUCTIONS[item.id]} questions={questions} /></div><aside className="sample-side-column"><Card className="sample-guidance"><h2>What you will hear</h2><ul>{section.whatYouWillHear.map((line) => <li key={line}>{line}</li>)}</ul></Card></aside></div>}
       {skill === 'Reading' && <div className="sample-column-layout reading-sample"><div className="sample-main-column"><Card className="sample-paper"><div className="sample-paper-title"><h2>{item.title.replace(/^Passage \d+: /, '')}</h2><span className="bdg bdg-slate">Excerpt: paragraphs {item.passages?.slice(0, 2).map(([letter]) => letter).join('–')}</span></div><div className="sample-passage-text">{item.passages?.slice(0, 2).map(([letter, paragraph]) => <p key={letter}><b>{letter}</b> {paragraph}</p>)}</div></Card></div><div className="sample-side-column"><SampleQuestionSection instructions={PRACTICE_SAMPLE_INSTRUCTIONS[item.id]} questions={questions} /></div></div>}
-      {skill === 'Writing' && <div className="sample-column-layout writing-sample"><div className="sample-main-column"><Card className="sample-paper"><span className="bdg bdg-blue">{item.tag}</span><h2>Task prompt</h2><p>{item.prompt}</p>{item.id === 'w1' && <RainShadowDiagram />}</Card><Card className="sample-paper"><div className="sample-paper-title"><h2>Sample response</h2><span className="bdg bdg-slate">{wordCount} words</span></div>{item.sampleAnswer?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</Card></div><aside className="sample-side-column"><Card className="sample-guidance"><h2>What the examiner looks for</h2><ul>{item.criteria?.map(([title, detail]) => <li key={title}><b>{title}</b><span>{detail}</span></li>)}</ul></Card><Card className="sample-guidance"><h2>Response guidance</h2><ul><li>Recommended: {item.meta.split(' · ')[1]}.</li><li>This sample has {wordCount} words{wordCount < (item.id === 'w1' ? 150 : 250) ? ': a condensed model. Your own response should reach the recommended length.' : '.'}</li><li>{item.id === 'w1' ? 'Start with a clear overview of the main stages or trends.' : 'State your position in the introduction and repeat it in the conclusion.'}</li></ul></Card></aside></div>}
-      {skill === 'Speaking' && <div className="sample-column-layout speaking-sample"><div className="sample-main-column"><SimulatedAudio item={item} />{item.prompts?.map((prompt, index) => <Card className="sample-paper" key={prompt}><div className="sample-paper-title"><span className="bdg bdg-blue">{item.tag}</span><span>Question {index + 1} of {item.prompts?.length}</span></div><h2>{prompt}</h2><p className="sample-subheading">Sample answer</p><p>{item.sampleAnswer?.[index]}</p></Card>)}</div><aside className="sample-side-column"><Card className="sample-guidance"><h2>Useful phrases</h2><div className="sample-phrases">{item.phrases?.map((phrase) => <span className="bdg bdg-blue" key={phrase}>{phrase}</span>)}</div></Card><Card className="sample-guidance"><h2>Response tips</h2><ul>{item.tips?.map((tip) => <li key={tip}>{tip}</li>)}</ul></Card></aside></div>}
+      {skill === 'Writing' && <SampleColumns skill={skill} main={<><Card className="sample-paper"><span className="bdg bdg-blue">{item.tag}</span><h2>Task prompt</h2><p>{item.prompt}</p>{item.id === 'w1' && <RainShadowDiagram />}</Card><Card className="sample-paper"><div className="sample-paper-title"><h2>Sample response</h2><span className="bdg bdg-slate">{wordCount} words</span></div>{item.sampleAnswer?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</Card></>} guidance={<><Card className="sample-guidance"><h2>What the examiner looks for</h2><ul>{item.criteria?.map(([title, detail]) => <li key={title}><b>{title}</b><span>{detail}</span></li>)}</ul></Card><Card className="sample-guidance"><h2>Response guidance</h2><ul><li>Recommended: {item.meta.split(' · ')[1]}.</li><li>This sample has {wordCount} words{wordCount < (item.id === 'w1' ? 150 : 250) ? ': a condensed model. Your own response should reach the recommended length.' : '.'}</li><li>{item.id === 'w1' ? 'Start with a clear overview of the main stages or trends.' : 'State your position in the introduction and repeat it in the conclusion.'}</li></ul></Card></>}/>}
+      {skill === 'Speaking' && <SampleColumns skill={skill} main={<><SimulatedAudio item={item} />{item.prompts?.map((prompt, index) => <Card className="sample-paper" key={prompt}><div className="sample-paper-title"><span className="bdg bdg-blue">{item.tag}</span><span>Question {index + 1} of {item.prompts?.length}</span></div><h2>{prompt}</h2><p className="sample-subheading">Sample answer</p><p>{item.sampleAnswer?.[index]}</p></Card>)}</>} guidance={<><Card className="sample-guidance"><h2>Useful phrases</h2><div className="sample-phrases">{item.phrases?.map((phrase) => <span className="bdg bdg-blue" key={phrase}>{phrase}</span>)}</div></Card><Card className="sample-guidance"><h2>Response tips</h2><ul>{item.tips?.map((tip) => <li key={tip}>{tip}</li>)}</ul></Card></>}/>}
       <Card className="sample-start"><div><h2>Ready to try the real exercise?</h2><p>{user?.role === 'student' ? 'Your answers and result will be saved to your history.' : 'Log in to start this exercise and save your result.'}</p></div><div><Link className="btn b4" to={`/practice/${skill.toLowerCase()}`}>Back</Link><button className="btn b1" type="button" onClick={start}>Start</button></div></Card>
     </div>
   </>;

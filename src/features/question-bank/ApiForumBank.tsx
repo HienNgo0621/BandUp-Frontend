@@ -80,7 +80,7 @@ function QuestionForm({ section, question, save, busy }: {
   </form>;
 }
 
-export function ApiForumBank({ repository, navigation }: {repository:AdminForumRepository;navigation:ReactNode}) {
+export function ApiForumBank({ repository, navigation, createMock }: {repository:AdminForumRepository;navigation:ReactNode;createMock:ReactNode}) {
   const [selected,setSelected]=useState<string>();
   const [create,setCreate]=useState(false);
   const [filter,setFilter]=useState({q:'',page:1,skill:'',status:''});
@@ -92,7 +92,8 @@ export function ApiForumBank({ repository, navigation }: {repository:AdminForumR
   function change(field:'q'|'skill'|'status',value:string) {setFilter(old=>({...old,[field]:value,page:1}));}
   if (selected) return <ForumSectionEditor key={selected} id={selected} repository={repository} back={()=>{retry();setSelected(undefined);}}/>;
   const data=result?.ok?result.value:undefined;
-  return <QuestionBankInventoryLayout actions={<>{navigation}<Button onClick={()=>{action.clear();setCreate(true);}}>+ Create section</Button></>}>
+  return <QuestionBankInventoryLayout actions={<>{createMock}<Button onClick={()=>{action.clear();setCreate(true);}}>+ Create section</Button></>}>
+    <nav className="qb-inline" aria-label="Question Bank collections">{navigation}</nav>
     <Card className="qb-inventory-filters">
       <label>Search<input className="inp" type="search" maxLength={100} value={filter.q} onChange={event=>change('q',event.target.value)}/></label>
       <label>Skill<select className="inp" value={filter.skill} onChange={event=>change('skill',event.target.value)}>
@@ -104,9 +105,10 @@ export function ApiForumBank({ repository, navigation }: {repository:AdminForumR
     </Card>
     {!result ? <p role="status">Loading sections…</p> : !result.ok ? <Card><BankIssue error={result.error}/><Button variant="outline" onClick={retry}>Try again</Button></Card>
       : !data?.items.length ? <Card>No matching Writing or Speaking sections.</Card>
-      : <><QuestionBankTable label="Writing and Speaking sections" columns={['Title','Skill','Questions','Status','Actions']}>
+      : <><QuestionBankTable label="Writing and Speaking sections">
         {data.items.map(row=><tr key={row.id}><td><strong>{row.title}</strong><small>{row.category?.replaceAll('_',' ')}</small></td>
           <td>{name(row.skill)} {row.part}</td><td>{row.count}</td><td><StatusBadge status={row.status}/></td>
+          <td title="Open the editor to see publication checks">—</td>
           <td><Button size="sm" variant="outline" onClick={()=>setSelected(row.id)} aria-label={`Open ${row.title}`}>View</Button></td></tr>)}
       </QuestionBankTable></>}
     {data && <BankPagination page={data.page} total={data.total} pageSize={data.pageSize} change={page=>setFilter(old=>({...old,page}))}/>}

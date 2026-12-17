@@ -20,6 +20,8 @@
 .reading-filter-fields label:not(.reading-filter-search){display:flex;align-items:center;gap:7px;min-height:30px;font-size:12px;line-height:1.4;cursor:pointer;color:var(--color-text-body);overflow-wrap:anywhere;}
 .reading-filter-fields input:is([type=checkbox],[type=radio]){accent-color:var(--color-primary);flex:none;width:16px;height:16px;}
 .reading-filter-fields p{font-size:12px;color:var(--color-text-secondary);margin:0;line-height:1.5;}
+.reading-filter-options-scroll{max-height:160px;overflow-y:auto;overscroll-behavior:contain;}
+@media(max-width:680px){.reading-filter-options-scroll{max-height:176px;}}
 .reading-library-results{display:grid;gap:10px;min-width:0;}
 .reading-library-count{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--color-text-secondary);min-height:20px;}
 .reading-library-complete .reading-library-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px;}

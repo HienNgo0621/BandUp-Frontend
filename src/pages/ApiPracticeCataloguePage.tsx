@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ReadingActivityCard } from '../components/public/ReadingActivityCard';
-import { ReadingLibraryFrame } from '../components/public/ReadingLibraryLayout';
+import { ReadingFilterOptions, ReadingLibraryFrame } from '../components/public/ReadingLibraryLayout';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Feedback } from '../components/ui/Feedback';
@@ -63,7 +63,6 @@ export function ApiPracticeCataloguePage({ skill }: { skill: ObjectiveSkill }) {
 }
 
 function CatalogueList({ skill, catalogue }: { skill: ObjectiveSkill; catalogue: PracticeCatalogueRepository }) {
-  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const kind: ListKind = params.get('view') === 'tests' ? 'tests' : 'sections';
   const search = (params.get('q') ?? '').slice(0, 100);
@@ -107,40 +106,34 @@ function CatalogueList({ skill, catalogue }: { skill: ObjectiveSkill; catalogue:
     else next.set('page', String(index));
     return toSearch(next);
   }
-  const viewLinks = <nav className="workspace-actions" aria-label="Catalogue view">
-    <Link className={`btn ${kind === 'sections' ? 'b1' : 'b4'}`} aria-current={kind === 'sections' ? 'page' : undefined} to={{ search: switchList('sections') }}>Sections</Link>
-    <Link className={`btn ${kind === 'tests' ? 'b1' : 'b4'}`} aria-current={kind === 'tests' ? 'page' : undefined} to={{ search: switchList('tests') }}>Full tests</Link>
-    {user?.role === 'student' && <Link className="btn b4" to="/workspace/student/history">Learning History</Link>}
-  </nav>;
-
   return <ReadingLibraryFrame skill={skill} filters={<>
     <label className="reading-filter-search"><span className="sr-only">Search activities</span><input className="inp" type="search" placeholder="Search activities" maxLength={100} value={search} onChange={event=>filterBy('q', event.target.value)}/></label>
-    {kind === 'sections' && <>
-      <fieldset><legend>{skill === 'Reading' ? 'Passage' : 'Part'}</legend>
+    <fieldset><legend>{skill === 'Reading' ? 'Passage' : 'Part'}</legend>
+        <label><input type="radio" name="catalogue-part" checked={kind==='tests'} onChange={()=>setParams(switchList('tests'))}/><span>Full test</span></label>
         {Array.from({ length: partCount + 1 }, (_, index) => <label key={index}>
-          <input type="radio" name="catalogue-part" checked={(part ?? 0) === index} onChange={()=>filterBy('part', index ? String(index) : '')}/>
+          <input type="radio" name="catalogue-part" checked={kind==='sections' && (part ?? 0) === index} onChange={()=>{
+            const next=new URLSearchParams(switchList('sections'));
+            if(index) next.set('part',String(index)); else next.delete('part');
+            next.delete('page');
+            setParams(next);
+          }}/>
           <span>{index ? cataloguePartLabel(skill, index) : skill === 'Reading' ? 'All passages' : 'All parts'}</span>
         </label>)}
       </fieldset>
-      <fieldset><legend>Question type</legend>
-        <select className="inp" aria-label="Question type" value={questionType ?? ''} onChange={event=>filterBy('questionType',event.target.value)}>
-          <option value="">All question types</option>
-          {Object.entries(catalogueQuestionTypes).map(([value,label])=><option key={value} value={value}>{label}</option>)}
-        </select>
-      </fieldset>
-    </>}
-    <fieldset><legend>Source</legend>
-      <select className="inp" aria-label="Source" disabled><option>Source filter unavailable</option></select>
-    </fieldset>
+    <ReadingFilterOptions title="Question type" options={Object.entries(catalogueQuestionTypes).map(([value,label])=>({value,label}))}
+      selected={questionType?[questionType]:[]} onChange={kind==='sections'?(value,checked)=>filterBy('questionType',checked?value:''):undefined}
+      message={kind==='sections'?'Select one question type.':'Question type filtering is unavailable for full tests.'}/>
+    <ReadingFilterOptions title="Source" options={[{value:'source',label:'Filter by source'}]} selected={[]}
+      message="Source filtering is unavailable in API mode."/>
     {filtered && <Button variant="outline" size="sm" onClick={resetFilters}>Reset filters</Button>}
   </>}>
     {expanded => {
-      if (!result) return <>{viewLinks}<Feedback tone="info">Loading practice activities…</Feedback></>;
-      if (!result.ok) return <>{viewLinks}<CatalogueError error={result.error} retry={retry}/></>;
+      if (!result) return <Feedback tone="info">Loading practice activities…</Feedback>;
+      if (!result.ok) return <CatalogueError error={result.error} retry={retry}/>;
       const { items, page: current, pageSize, total } = result.value;
       const lastPage = Math.max(1, Math.ceil(total / pageSize));
       return <>
-        <div className="reading-library-count"><div><span role="status">{total} {total === 1 ? 'activity' : 'activities'}</span>{!expanded && filtered && <small> · Filters applied</small>}</div>{viewLinks}</div>
+        <div className="reading-library-count"><span role="status">{total} {total === 1 ? 'activity' : 'activities'}</span>{!expanded && filtered && <small>Filters applied</small>}</div>
         {items.length > 0 ? <div className="reading-library-grid">{items.map(entry => <CatalogueCard
           key={entry.id} entry={entry} to={detailLink(params, kind === 'tests' ? 'test' : 'section', entry.id)}/>)}</div>
           : <div className="reading-library-empty"><Icon name="book-open" size={26}/>

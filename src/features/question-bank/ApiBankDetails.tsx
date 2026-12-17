@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { StatusBadge } from '../../components/ui/DesignSystem';
@@ -9,7 +9,7 @@ import type { Result } from '../../services/domain/contracts';
 import {
   bankMediaUrl, bankMove, type AdminQuestionBankRepository, type BankGroup, type BankKind, type BankSection, type BankTest,
 } from '../../services/domain/adminQuestionBank';
-import { catalogueQuestionTypes } from '../../services/domain/practiceCatalogue';
+import { catalogueQuestionTypes, isCatalogueQuestionType, type CatalogueQuestionType } from '../../services/domain/practiceCatalogue';
 import type { JsonValue } from '../../types/common';
 import { BankCover, bankConfirm, BankIssue, BankLifecycle, BankPlacementForm, useBankDialog, type OpenBankDialog } from './ApiBankControls';
 import { BankGroupForm, BankMetadataForm, BankQuestionForm, bankSkillLabel } from './ApiBankForms';
@@ -17,6 +17,7 @@ import { Field } from './EditorFields';
 import { QuestionBankEditorHeader } from './QuestionBankEditorHeader';
 import { ApiBankEditorTools } from './ApiBankEditorTools';
 
+type InlineBankForm = (location:string)=>ReactNode;
 export function ApiBankDetails({ kind,id,repository,back,detail }: {
   kind: BankKind; id: string; repository: AdminQuestionBankRepository;
   back: () => void; detail: (kind: BankKind,id: string) => void;
@@ -24,6 +25,7 @@ export function ApiBankDetails({ kind,id,repository,back,detail }: {
   const load = useCallback((signal:AbortSignal): Promise<Result<BankTest|BankSection>> =>
     kind === 'test' ? repository.test(id,signal) : repository.section(id,signal),[repository,kind,id]);
   const {result,retry} = useApiRead(load);
+  const [selectedPart,setSelectedPart] = useState<string>();
   const actions = useBankDialog(repository, change=>{ if(change.kind==='deleted') back(); else retry(); },retry);
   const item = result?.ok ? result.value : undefined;
   const {open} = actions;
@@ -35,7 +37,7 @@ export function ApiBankDetails({ kind,id,repository,back,detail }: {
           <Field name={kind==='test'?'Test title':'Section title'}><input value={item.title} readOnly/></Field>
           <Field name="Skill"><input value={bankSkillLabel(item.skill)} readOnly/></Field>
           {'topic' in item
-            ? <Field name="Topic"><input value={item.topic ?? ''} readOnly/></Field>
+            ? <Field name="Source"><input disabled placeholder="Unavailable in API mode"/></Field>
             : <Field name="Practice test"><input value={item.practiceTest?.title ?? 'Standalone section'} readOnly/></Field>}
           <div className="qb-count"><strong>{item.totalUnits}</strong><span>question units</span></div>
         </div>
@@ -54,21 +56,37 @@ export function ApiBankDetails({ kind,id,repository,back,detail }: {
       {result.value.publishCheck.issues.length>0 && <Card className="qb-validation"><h2>Publication checks</h2>
         <ul className="qb-issues">{result.value.publishCheck.issues.map((issue,index)=><li key={index}>{issue.path && <strong>{issue.path} · </strong>}{issue.message}</li>)}</ul>
       </Card>}
-      {'sections' in result.value ? <TestContents test={result.value} open={open} detail={detail} repository={repository}/>
-        : <SectionContents section={result.value} open={open} detail={detail} repository={repository}/>}
+      {'sections' in result.value ? <TestContents test={result.value} open={open} detail={detail} repository={repository}
+        selectedPart={selectedPart} selectPart={setSelectedPart} inline={actions.inline} editingInline={actions.editingInline}/>
+        : <SectionContents section={result.value} open={open} detail={detail} repository={repository} inline={actions.inline}/>}
     </>}
     {actions.element}
   </section>;
 }
 
-function TestContents({ test,open,detail,repository }: {
+function TestContents({ test,open,detail,repository,selectedPart,selectPart,inline,editingInline }: {
   test:BankTest;open:OpenBankDialog;detail:(kind:BankKind,id:string)=>void;repository:AdminQuestionBankRepository;
+  selectedPart?:string;selectPart:(id:string)=>void;
+  inline:InlineBankForm;editingInline:boolean;
 }) {
   const full = test.editMode==='FULL' && !test.deletedAt;
   const room = test.sections.length < (test.skill==='READING'?3:4);
   const ids = test.sections.map(section=>section.id);
-  return <div className="qb-workspace">
-    <fieldset className="qb-groups" style={{gridColumn:'1 / -1'}}><div className="qb-inline"><h2>Sections</h2>
+  const active = test.sections.find(section=>section.id===selectedPart) ?? test.sections[0];
+  const activeId = active?.id;
+  const load = useCallback((signal:AbortSignal):Promise<Result<BankSection|null>>=>activeId ? repository.section(activeId,signal)
+    : Promise.resolve({ok:true as const,value:null}),[repository,activeId]);
+  const {result,retry}=useApiRead(load,Boolean(active));
+  return <>
+    {active && <nav className="qb-part-tabs" aria-label="Test parts">
+      {test.sections.map(section=><button type="button" key={section.id} aria-pressed={active.id===section.id} disabled={editingInline && active.id!==section.id}
+        onClick={()=>selectPart(section.id)}>Part {section.sectionOrder}<small>{section.units}</small></button>)}
+    </nav>}
+    {active && (!result ? <Feedback tone="info">Loading part…</Feedback> : !result.ok ? <Card>
+      <BankIssue error={result.error}/><Button variant="outline" onClick={retry}>Try part again</Button>
+    </Card> : result.value && <SectionContents key={active.id} section={result.value} open={open}
+      detail={detail} repository={repository} inline={inline} withinTest/>)}
+    <fieldset className="qb-groups"><div className="qb-inline"><h2>Sections</h2>
       {full && room && <Button variant="outline" onClick={()=>open('Attach a section',props=><BankPlacementForm {...props} repository={repository} test={test}/>)}>Attach section</Button>}
     </div>
       {!test.sections.length&&<p>No sections attached.</p>}
@@ -85,12 +103,15 @@ function TestContents({ test,open,detail,repository }: {
         </div>
       </article>)}
     </fieldset>
-  </div>;
+  </>;
 }
 
-function SectionContents({ section,open,detail,repository }: {
+function SectionContents({ section,open,detail,repository,inline,withinTest=false }: {
   section:BankSection;open:OpenBankDialog;detail:(kind:BankKind,id:string)=>void;repository:AdminQuestionBankRepository;
+  withinTest?:boolean;
+  inline:InlineBankForm;
 }) {
+  const [type,setType]=useState<CatalogueQuestionType>('GAP_FILLING');
   const editable = section.editMode!=='NONE' && !section.deletedAt;
   const full = editable && section.editMode==='FULL';
   const ids = section.groups.map(group=>group.id);
@@ -99,7 +120,8 @@ function SectionContents({ section,open,detail,repository }: {
   return <div className="qb-workspace">
     <fieldset className="qb-context">
       <h2>{section.skill==='READING'?'Reading passage':'Listening context'}</h2>
-      {section.contentText && <div className="qb-rich-preview">{section.contentText}</div>}
+      <Field name="Context content"><textarea rows={6} value={section.contentText ?? ''} readOnly/></Field>
+      <Button variant="outline" disabled={!editable} onClick={()=>open('Edit section',props=><BankMetadataForm {...props} kind="section" item={section}/>)}>Edit part content</Button>
       {audio && <div className="qb-media"><RemotePracticeAudio key={audio} url={audio}/></div>}
       {section.skill==='LISTENING' && <div className="qb-media">
         <Button variant="outline" disabled={!editable} onClick={()=>open('Edit section',props=><BankMetadataForm {...props} kind="section" item={section}/>)}>Upload audio</Button>
@@ -110,20 +132,25 @@ function SectionContents({ section,open,detail,repository }: {
           <Feedback tone="info">Audio ranges and transcripts cannot be edited through the current API.</Feedback>
         </details>
       </div>}
-      {parent ? <><p>Part {section.sectionOrder} of {parent.title}</p>
-        <Button variant="outline" onClick={()=>detail('test',parent.id)}>Open parent test</Button></> : <p>Standalone section</p>}
-      {full && <div className="qb-inline">
+      {!withinTest && (parent ? <><p>Part {section.sectionOrder} of {parent.title}</p>
+        <Button variant="outline" onClick={()=>detail('test',parent.id)}>Open parent test</Button></> : <p>Standalone section</p>)}
+      {!withinTest && full && <div className="qb-inline">
         <Button variant="outline" onClick={()=>open(parent?'Move section':'Attach section',props=><BankPlacementForm {...props} repository={repository} section={section}/>)}>{parent?'Move to another test':'Attach to test'}</Button>
         {parent&&<Button variant="outline" onClick={()=>bankConfirm(open,'Detach this section?','The section will return to the standalone section bank.',{action:'placement',id:section.id,practiceTestId:null})}>Detach</Button>}
       </div>}
     </fieldset>
-    <fieldset className="qb-groups"><div className="qb-inline"><h2>Question groups</h2>
-      {full && <Button onClick={()=>open('Add question group',props=><BankGroupForm {...props} section={section}/>)}>Add group</Button>}
-    </div>
+    <fieldset className="qb-builder"><h2>Question builder</h2>
       {!section.groups.length&&<p>No question groups.</p>}
       {section.groups.map((group,index)=><GroupContents key={group.id} group={group} section={section} open={open} full={full} editable={editable}
         order={delta=>bankConfirm(open,'Change group order?','This will update the order of question groups.',{action:'groupOrder',id:section.id,ids:bankMove(ids,index,delta)})}
-        index={index} length={ids.length}/>)}
+        index={index} length={ids.length} inline={inline}/>)}
+      {full && <div className="qb-add-group">
+        <Field name="Question type"><select value={type} onChange={event=>{
+          if(isCatalogueQuestionType(event.target.value)) setType(event.target.value);
+        }}>{Object.entries(catalogueQuestionTypes).filter(([value])=>value!=='OTHER').map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></Field>
+        <Button size="sm" onClick={()=>open('Add question group',props=><BankGroupForm {...props} section={section} initialType={type}/>,`add-group:${section.id}`)}>Add group</Button>
+      </div>}
+      {inline(`add-group:${section.id}`)}
     </fieldset>
   </div>;
 }
@@ -135,8 +162,8 @@ function OrderButtons({ label,index,length,move }: { label:string;index:number;l
   </>;
 }
 
-function GroupContents({ group,section,open,full,editable,order,index,length }: {
-  group:BankGroup;section:BankSection;open:OpenBankDialog;full:boolean;editable:boolean;order:(delta:-1|1)=>void;index:number;length:number;
+function GroupContents({ group,section,open,full,editable,order,index,length,inline }: {
+  group:BankGroup;section:BankSection;open:OpenBankDialog;full:boolean;editable:boolean;order:(delta:-1|1)=>void;index:number;length:number;inline:InlineBankForm;
 }) {
   const ids = group.questions.map(question=>question.id);
   const supported = group.questionType!=='OTHER';
@@ -154,9 +181,9 @@ function GroupContents({ group,section,open,full,editable,order,index,length }: 
     <BankChoices label="Shared choices" data={group.sharedOptions}/>
     {!supported && <Feedback tone="info">This question type is read-only in the API editor.</Feedback>}
     <div className="qb-inline">
-      {editable && supported && <Button size="sm" variant="outline" onClick={()=>open('Edit question group',props=><BankGroupForm {...props} group={group} section={section}/>)}>Edit group</Button>}
-      {full && supported && <Button size="sm" onClick={()=>open('Add a question',props=><BankQuestionForm {...props} group={group} section={section}/>)}>Add question</Button>}
+      {editable && supported && <Button size="sm" variant="outline" onClick={()=>open('Edit question group',props=><BankGroupForm {...props} group={group} section={section}/>,`edit-group:${group.id}`)}>Edit group</Button>}
     </div>
+    {inline(`edit-group:${group.id}`)}
     {!group.questions.length&&<p>No questions in this group.</p>}
     {group.questions.map((question,i)=><article className="qb-question" key={question.id}>
       <header><b>Question {question.questionOrder}</b>{full&&<div className="qb-inline">
@@ -169,8 +196,11 @@ function GroupContents({ group,section,open,full,editable,order,index,length }: 
       <p>Answer · {Object.values(question.answerData).flat().map(value=>typeof value==='string'?value:JSON.stringify(value)).join(', ')}</p>
       {question.explanation && <p>{question.explanation}</p>}
       {editable && supported && <div className="qb-inline"><Button size="sm" variant="outline" onClick={()=>
-        open('Edit question',props=><BankQuestionForm {...props} group={group} question={question} section={section}/>)}>Edit question</Button></div>}
+        open('Edit question',props=><BankQuestionForm {...props} group={group} question={question} section={section}/>,`edit-question:${question.id}`)}>Edit question</Button></div>}
+      {inline(`edit-question:${question.id}`)}
     </article>)}
+    {full && supported && <Button size="sm" onClick={()=>open('Add a question',props=><BankQuestionForm {...props} group={group} section={section}/>,`add-question:${group.id}`)}>Add question</Button>}
+    {inline(`add-question:${group.id}`)}
   </article>;
 }
 

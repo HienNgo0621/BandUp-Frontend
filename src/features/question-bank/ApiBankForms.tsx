@@ -59,6 +59,7 @@ export function BankMetadataForm({ kind, item, submit, busy }: BankFormProps & {
       <SkillField value={skill} change={setSkill} disabled={!canChangeSkill || uploading}/>
       {kind === 'test' ? <>
         <Field name="Topic"><input className="inp" maxLength={100} value={topic} onChange={event=>setTopic(event.target.value)}/></Field>
+        <Field name="Source"><input className="inp" disabled placeholder="Source is unavailable in API mode"/></Field>
         <Field name="Tags (comma-separated)"><input className="inp" disabled placeholder="Tags are unavailable in API mode"/></Field>
       </> : <>
         <PlainTextTools/>
@@ -108,9 +109,9 @@ function sharedObject(value: JsonValue | undefined) {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : undefined;
 }
 
-export function BankGroupForm({ section, group, submit, busy }: BankFormProps & { section: BankSection; group?: BankGroup }) {
+export function BankGroupForm({ section, group, submit, busy, initialType='GAP_FILLING' }: BankFormProps & { section: BankSection; group?: BankGroup; initialType?:CatalogueQuestionType }) {
   const shared = sharedObject(group?.sharedOptions);
-  const [type,setType] = useState<CatalogueQuestionType>(group?.questionType ?? 'GAP_FILLING');
+  const [type,setType] = useState<CatalogueQuestionType>(group?.questionType ?? initialType);
   const [instruction,setInstruction] = useState(group?.instruction ?? '');
   const [asJson,setAsJson] = useState(group?.content != null && typeof group.content !== 'string');
   const [content,setContent] = useState(()=>typeof group?.content === 'string' ? group.content : group?.content == null ? '' : JSON.stringify(group.content,null,2));
@@ -210,6 +211,7 @@ export function BankQuestionForm({ section, group, question, submit, busy }: Ban
         : bank.map((option,i)=>option.key && <option key={i} value={option.key}>{option.key}. {option.text}</option>)}
     </select></Field>}
     <Field name="Explanation"><textarea className="inp" rows={3} maxLength={5000} value={explanation} onChange={event=>setExplanation(event.target.value)}/></Field>
+    {section.skill==='LISTENING'&&<Field name="Audio timestamp (seconds)"><input className="inp" type="number" disabled placeholder="Unavailable in API mode"/></Field>}
     <div className="qb-inline"><Button type="submit" busy={busy}>{question ? 'Save question' : 'Add question'}</Button></div>
   </fieldset></form>;
 }

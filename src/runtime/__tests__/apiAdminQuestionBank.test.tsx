@@ -110,7 +110,8 @@ describe('Admin Question Bank through workspace routes',()=>{
     });
     await start();
     fireEvent.click(await screen.findByRole('button',{name:'+ Create test'}));
-    const create = await screen.findByRole('dialog');
+    const create = await screen.findByRole('region',{name:'Create test'});
+    expect(create.closest('.qb-editor')).toBeInTheDocument();
     fireEvent.change(within(create).getByLabelText('Test title'),{target:{value:'Backend Reading test'}});
     const save=within(create).getByRole('button',{name:'Create test'});
     fireEvent.click(save);
@@ -162,6 +163,36 @@ describe('Admin Question Bank through workspace routes',()=>{
     expect(calls(testDetail)).toHaveLength(3);
   });
 
+  it('loads the active part in the test editor and saves its context without leaving the test',async()=>{
+    const otherPath=`${sections}/${secondBankSectionId}`;
+    const second={id:secondBankSectionId,title:'Second passage',status:'DRAFT',sectionOrder:2,units:1};
+    let part={...bankSectionDto,id:second.id,title:second.title,contentText:'Second part content'};
+    backend((url,init)=>{
+      if(url.pathname===testDetail) return catalogueJson({...bankTestDto,sections:[...bankTestDto.sections,second]});
+      if(url.pathname===sectionDetail) return catalogueJson(bankSectionDto);
+      if(url.pathname===otherPath){
+        if(init.method==='PATCH') part={...part,contentText:'Updated part content'};
+        return catalogueJson(part);
+      }
+      throw new Error('Unexpected endpoint');
+    });
+    await start(`${route}?test=${bankTestId}`);
+    expect(await screen.findByDisplayValue(bankSectionDto.contentText)).toBeVisible();
+    expect(screen.getByRole('heading',{name:'Question builder'})).toBeVisible();
+    expect(screen.getByLabelText('Source')).toBeDisabled();
+    const tabs=screen.getByRole('navigation',{name:'Test parts'});
+    fireEvent.click(within(tabs).getByRole('button',{name:/Part 2/}));
+    expect(await screen.findByDisplayValue('Second part content')).toBeVisible();
+    fireEvent.click(screen.getByRole('button',{name:'Edit part content'}));
+    const modal=await screen.findByRole('dialog',{name:'Edit section'});
+    fireEvent.change(within(modal).getByLabelText('Passage or context'),{target:{value:'Updated part content'}});
+    fireEvent.click(within(modal).getByRole('button',{name:'Save changes'}));
+    await waitFor(()=>expect(screen.getByLabelText('Context content')).toHaveValue('Updated part content'));
+    expect(within(screen.getByRole('navigation',{name:'Test parts'})).getByRole('button',{name:/Part 2/})).toHaveAttribute('aria-pressed','true');
+    expect(router.state.location.search).toBe(`?test=${bankTestId}`);
+    expect(body(otherPath,'PATCH')).toEqual([{contentText:'Updated part content'}]);
+  });
+
   it('edits a question with its Backend format and refreshes the section from the server',async()=>{
     let item=bankSectionDto;
     backend((url,init)=>{
@@ -174,7 +205,9 @@ describe('Admin Question Bank through workspace routes',()=>{
     });
     await start(`${route}?section=${bankSectionId}`);
     fireEvent.click(await screen.findByRole('button',{name:'Edit question'}));
-    const dialog=await screen.findByRole('dialog');
+    const dialog=await screen.findByRole('region',{name:'Edit question'});
+    expect(dialog.closest('.qb-question')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText('Question text'),{target:{value:'Revised prompt'}});
     fireEvent.change(within(dialog).getByLabelText(/Accepted answers/),{target:{value:'shore\ncoast'}});
     fireEvent.click(within(dialog).getByRole('button',{name:'Save question'}));
@@ -204,7 +237,7 @@ describe('Admin Question Bank through workspace routes',()=>{
     });
     await start(`${route}?section=${bankSectionId}`);
     fireEvent.click(await screen.findByRole('button',{name:'Edit question'}));
-    const dialog = within(await screen.findByRole('dialog'));
+    const dialog = within(await screen.findByRole('region',{name:'Edit question'}));
     fireEvent.click(dialog.getByRole('button',{name:'Remove choice 1'}));
     fireEvent.click(dialog.getByRole('checkbox',{name:'C. Option C'}));
     fireEvent.click(dialog.getByRole('button',{name:'Save question'}));
@@ -232,7 +265,7 @@ describe('Admin Question Bank through workspace routes',()=>{
     });
     await start(`${route}?section=${bankSectionId}`);
     fireEvent.click(await screen.findByRole('button',{name:'Add group'}));
-    const create = await screen.findByRole('dialog');
+    const create = await screen.findByRole('region',{name:'Add question group'});
     fireEvent.change(within(create).getByLabelText('Instructions'),{target:{value:'Read the text'}});
     fireEvent.click(within(create).getByRole('button',{name:'Add group'}));
     expect(await screen.findByText('Read the text',{selector:'div.qb-rich-preview'})).toBeVisible();
@@ -240,7 +273,7 @@ describe('Admin Question Bank through workspace routes',()=>{
       questionType:'GAP_FILLING',instruction:'Read the text',content:null,imageUrl:null,sharedOptions:null,
     }]);
     fireEvent.click(screen.getAllByRole('button',{name:'Edit group'})[0]);
-    const edit = await screen.findByRole('dialog');
+    const edit = await screen.findByRole('region',{name:'Edit question group'});
     fireEvent.change(within(edit).getByLabelText('Instructions'),{target:{value:'Saved before disconnection'}});
     fireEvent.click(within(edit).getByRole('button',{name:'Save group'}));
     expect(await within(edit).findByText(/previous change may have reached the server/)).toBeVisible();
@@ -256,6 +289,7 @@ describe('Admin Question Bank through workspace routes',()=>{
     let reject = true;
     backend(url=>{
       if(url.pathname===testDetail) return catalogueJson(item);
+      if(url.pathname===sectionDetail) return catalogueJson(bankSectionDto);
       if(url.pathname===`${testDetail}/status`) {
         if(reject) return catalogueJson({error:{code:'PUBLISH_REQUIREMENTS_NOT_MET',message:'Publication rejected',details:[{path:'sections',message:'Need 40 units'}]}},422);
         item={...item,status:'ACTIVE',editMode:'NONE'};

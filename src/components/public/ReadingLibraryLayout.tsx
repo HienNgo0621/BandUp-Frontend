@@ -9,6 +9,20 @@ import '../../styles/reading-library.css';
 interface Filters { search: string; passage: string; types: string[]; sources: string[] }
 const initial: Filters = { search: '', passage: '', types: [], sources: [] };
 const unique = (values: string[]) => [...new Set(values)].sort((a,b)=>a.localeCompare(b));
+export function ReadingFilterOptions({ title, options, selected, onChange, message }: {
+  title:string; options:{value:string;label:string}[]; selected:readonly string[];
+  onChange?:(value:string,checked:boolean)=>void; message?:string;
+}) {
+  return <fieldset><legend>{title}</legend>
+    <div className={options.length>4 ? 'reading-filter-options-scroll' : undefined}>
+    {options.map(({value,label})=><label key={value}>
+      <input type="checkbox" checked={selected.includes(value)} disabled={!onChange}
+        onChange={event=>onChange?.(value,event.target.checked)}/><span>{label}</span>
+    </label>)}
+    </div>
+    {message && <p>{message}</p>}
+  </fieldset>;
+}
 export function ReadingLibraryFrame({ skill, headingAction, filters, children }: {
   skill: ObjectiveSkill; headingAction?: ReactNode; filters: ReactNode; children: (expanded: boolean) => ReactNode;
 }) {
@@ -51,8 +65,10 @@ export function ReadingLibraryLayout({ items, action, selected = false, onShowAl
   return <ReadingLibraryFrame skill={skill} headingAction={selected&&onShowAll&&<Button variant="outline" onClick={onShowAll}>Show all activities</Button>} filters={<>
           <label className="reading-filter-search"><span className="sr-only">Find a reading activity</span><input className="inp" type="search" placeholder="Search activities" value={filter.search} onChange={e=>setFilter(v=>({...v,search:e.target.value}))}/></label>
           {passages.length>0&&<fieldset><legend>{skill==='Reading'?'Passage':'Part'}</legend><>{['',...(items.some(i=>(i.passages?.length??0)>1)?['Full test']:[]),...passages].map(p=><label key={p||'all'}><input type="radio" name="reading-passage" checked={filter.passage===p} onChange={()=>setFilter(v=>({...v,passage:p}))}/><span>{p||(skill==='Reading'?'All passages':'All parts')}</span></label>)}</></fieldset>}
-          <fieldset><legend>Question type</legend>{types.length?types.map(t=><label key={t}><input type="checkbox" checked={filter.types.includes(t)} onChange={e=>toggle('types',t,e.target.checked)}/><span>{t}</span></label>):<p>No question types available.</p>}</fieldset>
-          <fieldset><legend>Source</legend>{sources.length?sources.map(s=><label key={s}><input type="checkbox" checked={filter.sources.includes(s)} onChange={e=>toggle('sources',s,e.target.checked)}/><span>{s}</span></label>):<p>No sources available.</p>}</fieldset>
+          <ReadingFilterOptions title="Question type" options={types.map(value=>({value,label:value}))} selected={filter.types}
+            onChange={(value,checked)=>toggle('types',value,checked)} message={types.length?undefined:'No question types available.'}/>
+          <ReadingFilterOptions title="Source" options={sources.map(value=>({value,label:value}))} selected={filter.sources}
+            onChange={(value,checked)=>toggle('sources',value,checked)} message={sources.length?undefined:'No sources available.'}/>
           {active&&<Button variant="outline" size="sm" onClick={()=>setFilter(v=>({...v,passage:'',types:[],sources:[]}))}>Reset filters</Button>}
       </>}>
       {expanded => <>

@@ -8,7 +8,7 @@ import { useApiRead } from '../hooks/useApiRead';
 import { useAuth } from '../hooks/useAuth';
 import type { AttemptHistoryItem, PracticeAttemptRepository } from '../services/domain/practiceAttempt';
 import { DashboardActivity } from './DashboardActivity';
-import { LearningHistoryGroup, LearningOverviewHeading } from './LearningOverview';
+import { LearningHistoryGroup, StudentDashboardView } from './LearningOverview';
 import { LearningTargetPanels } from './LearningTargetsCard';
 import { Heading, Empty, workspaceDate } from './WorkspaceViews';
 import { apiAttemptLocation } from './practiceAttemptRoutes';
@@ -21,10 +21,7 @@ export function StudentHistoryRoute() {
 export function ApiStudentHome({ repository }: { repository: PracticeAttemptRepository }) {
   const { user } = useAuth();
   const [analysis,setAnalysis] = useState<'tests'|'types'|'parts'>('tests');
-  return <section className="bu-learning-overview ds-student-dashboard">
-    <LearningOverviewHeading name={user?.name}/>
-    <LearningTargetPanels unavailable/>
-    <DashboardActivity/>
+  return <StudentDashboardView name={user?.name} targets={<LearningTargetPanels unavailable/>} activity={<DashboardActivity/>}>
     <section id="practice-history" className="card bu-history-analytics">
       <header><h2>Practice history</h2></header>
       <div className="bu-analysis-tabs" role="group" aria-label="History analysis">
@@ -35,7 +32,7 @@ export function ApiStudentHome({ repository }: { repository: PracticeAttemptRepo
       {analysis==='tests' ? <ApiPracticeHistory repository={repository} embedded/>
         : <Feedback tone="info">Aggregate practice analysis is unavailable in API mode.</Feedback>}
     </section>
-  </section>;
+  </StudentDashboardView>;
 }
 
 function ApiPracticeHistory({ repository, embedded = false }: { repository: PracticeAttemptRepository; embedded?: boolean }) {

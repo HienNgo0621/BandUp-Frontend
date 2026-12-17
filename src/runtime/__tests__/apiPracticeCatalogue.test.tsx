@@ -76,9 +76,9 @@ describe('API Practice Catalogue through application routes', () => {
     const passage = await screen.findByRole('heading', { name: 'Synthetic passage', level: 2 });
     expect(within(passage.closest('article')!).getByText('Gap filling')).toBeVisible();
     expect(screen.queryByText('Hotel Booking')).toBeNull();
-    fireEvent.click(screen.getByRole('link', { name: 'Full tests' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Full test' }));
     const testLink = await screen.findByRole('link', { name: 'View details for Synthetic test' });
-    expect(screen.queryByRole('group', { name: 'Question type' })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Gap filling' })).toBeDisabled();
     fireEvent.click(testLink);
     expect(await screen.findByText(/Default 60 min/)).toBeVisible();
     expect(document.querySelector(`img[src="${coverImageUrl}"]`)).toBeInTheDocument();
@@ -104,11 +104,11 @@ describe('API Practice Catalogue through application routes', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Passage 2' }));
     expect(await screen.findByText('Page 1 of 2')).toBeVisible();
     expect(paths()).toContain(`${sections}?page=1&pageSize=20&skill=READING&part=2`);
-    fireEvent.change(screen.getByRole('combobox', { name: 'Question type' }), { target: { value: 'GAP_FILLING' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Gap filling' }));
     expect(await screen.findByText('25 activities')).toBeVisible();
     expect(paths()).toContain(`${sections}?page=1&pageSize=20&skill=READING&part=2&questionType=GAP_FILLING`);
     expect(screen.queryByRole('radio', { name: 'Passage 4' })).toBeNull();
-    expect(screen.getByRole('combobox', { name: 'Source' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'Filter by source' })).toBeDisabled();
   });
 
   it('shows loading, network error, retry, and a genuine empty result without mock content', async () => {
