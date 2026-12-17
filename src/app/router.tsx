@@ -14,6 +14,7 @@ import { ApplicationStatusPage, ForgotPasswordPage, SignUpPage, StudentRegistrat
 import { WorkspacePage } from '../pages/WorkspacePages';
 import { AccountFlowGate } from '../runtime/AccountFlowGate';
 import { ApiIntegrationGate } from '../runtime/ApiIntegrationGate';
+import { StudentHistoryRoute } from '../pages/ApiPracticeHistory';
 
 interface WorkspaceRouteDefinition { path: string; }
 const STUDENT_ROUTES: WorkspaceRouteDefinition[] = ['practice/listening', 'practice/reading', 'practice/writing', 'practice/speaking', 'mocks', 'forum', 'study-plan', 'goals', 'progress', 'history', 'feedback', 'notes', 'notifications', 'account', 'settings', 'help'].map((path) => ({ path }));
@@ -21,7 +22,7 @@ const TEACHER_ROUTES: WorkspaceRouteDefinition[] = ['forum', 'grading-history', 
 const ADMIN_ROUTES: WorkspaceRouteDefinition[] = ['forum', 'applications', 'users', 'teachers', 'moderation', 'question-bank', 'quality', 'access-control', 'help-management', 'notifications', 'account', 'settings', 'help'].map((path) => ({ path }));
 
 function buildWorkspaceRoute(role: AppRole, routeDefinitions: WorkspaceRouteDefinition[]): RouteObject {
-  return { element: <ProtectedRoute />, children: [{ element: <RoleGuard allowedRoles={[role]} />, children: [{ path: ROLE_BASE_PATH[role], element: <AppLayout role={role}/>, children: [{ index: true, element: <WorkspacePage role={role}/> }, ...routeDefinitions.map((route) => ({ path: route.path, element: role==='student'&&route.path==='history'?<Navigate to="/workspace/student#practice-history" replace/>:role==='student'&&['study-plan','goals','progress','feedback'].includes(route.path)?<Navigate to={ROLE_BASE_PATH.student} replace/>:<WorkspacePage role={role}/> }))] }] }] };
+  return { element: <ProtectedRoute />, children: [{ element: <RoleGuard allowedRoles={[role]} />, children: [{ path: ROLE_BASE_PATH[role], element: <AppLayout role={role}/>, children: [{ index: true, element: <WorkspacePage role={role}/> }, ...routeDefinitions.map((route) => ({ path: route.path, element: role==='student'&&route.path==='history'?<StudentHistoryRoute/>:role==='student'&&['study-plan','goals','progress','feedback'].includes(route.path)?<Navigate to={ROLE_BASE_PATH.student} replace/>:<WorkspacePage role={role}/> }))] }] }] };
 }
 
 const publicRoutes: RouteObject = { path: '/', element: <PublicLayout />, children: [

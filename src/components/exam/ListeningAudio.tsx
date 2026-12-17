@@ -1,6 +1,11 @@
 import {useEffect,useState} from 'react';
 import {getLocalMedia,mediaKind} from '../../services/domain/questionMedia';
 import {PartAudioPlayer} from './PartAudioPlayer';
+
+export function RemotePracticeAudio({ url }: { url: string }) {
+  const [failed, setFailed] = useState(false);
+  return failed ? <p role="alert">Audio playback failed.</p> : <audio className="bu-listening-audio" aria-label="Part audio" controls preload="metadata" src={url} onError={()=>setFailed(true)}/>;
+}
 /** Each Part mounts its own player. A shared file has a mandatory bounded range. */
 export function ListeningAudio({reference,start,end}:{reference:string;start?:number;end?:number}){
  if(start!==undefined&&end!==undefined)return <PartAudioPlayer key={`${reference}:${start}:${end}`} reference={reference} range={{start,end}}/>;

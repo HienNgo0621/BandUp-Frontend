@@ -86,7 +86,7 @@ describe('API Practice Catalogue through application routes', () => {
     fireEvent.click(screen.getByRole('link', { name: 'View details for Synthetic passage' }));
     expect(await screen.findByRole('heading', { name: 'Synthetic passage', level: 1 })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Synthetic test' })).toBeVisible();
-    expect(screen.getByText('Starting a practice attempt is not integrated in API mode yet.')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Log in to start' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
     fireEvent.click(screen.getByRole('link', { name: 'Back to catalogue' }));
     expect(await screen.findByRole('link', { name: 'View details for Synthetic test' })).toBeVisible();
@@ -204,11 +204,12 @@ describe('API Practice Catalogue through application routes', () => {
     expect(router.state.location.pathname).toBe(studentLibrary);
   });
 
-  it('keeps attempt deep links deferred inside the protected workspace', async () => {
-    fetchApi.mockResolvedValueOnce(profile(firstStudent));
+  it('keeps missing attempt deep links scoped to the protected workspace', async () => {
+    fetchApi.mockResolvedValueOnce(profile(firstStudent)).mockResolvedValueOnce(profile(firstStudent))
+      .mockResolvedValueOnce(catalogueError(404, 'NOT_FOUND'));
     await start(`${studentLibrary}?attempt=${attemptId}`);
-    expect(await screen.findByText('Practice attempts are not integrated in API mode yet.')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Account menu' })).toBeVisible();
-    expect(paths()).toEqual([me]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('NOT_FOUND');
+    expect(screen.getByRole('link', { name: 'Back to practice' })).toBeVisible();
+    expect(paths()).toEqual([me, me, `/api/v1/practice/attempts/${attemptId}`]);
   });
 });

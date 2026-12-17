@@ -6,6 +6,7 @@ import { inspectSnapshot, serializeSnapshot } from '../storage/snapshotCodec';
 import { createMockRepositories, type MockRepositoryOptions } from './mockRepositories';
 import type { HttpTransport } from '../http/httpTransport';
 import type { PracticeCatalogueRepository } from '../domain/practiceCatalogue';
+import type { PracticeAttemptRepository } from '../domain/practiceAttempt';
 
 /** Data and mock revision describe one validated read, not latest-at-return data. */
 export interface Revisioned<T> { data: T; revision: number }
@@ -30,6 +31,7 @@ export interface RepositoryAccess {
   runtimeEnabled?: boolean;
   apiTransport?: HttpTransport;
   practiceCatalogue?: PracticeCatalogueRepository;
+  practiceAttempts?: PracticeAttemptRepository;
 }
 export type RepositoryAccessFactory = (resolvePrincipal: () => Principal | null, isCurrent?: () => boolean) => RepositoryAccess;
 

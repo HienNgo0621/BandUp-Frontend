@@ -45,7 +45,9 @@ BandUp IELTS Frontend là ứng dụng web giúp học viên luyện Reading và
 │   ├── types/                   # Kiểu dữ liệu của ứng dụng
 │   ├── styles/                  # Design tokens và CSS từ prototype v10
 │   └── test/                    # Thiết lập và tiện ích kiểm thử
-├── docs/backend/                # Bản OpenAPI và ghi chú Backend cục bộ
+├── docs/
+│   ├── backend/                 # Bản OpenAPI và ghi chú Backend cục bộ
+│   └── integration/             # Báo cáo tích hợp Backend và checklist thủ công
 ├── reference/                   # Prototype và tài liệu tham chiếu cục bộ
 ├── index.html                   # Điểm vào HTML
 ├── package.json                 # Scripts và dependencies
@@ -54,11 +56,10 @@ BandUp IELTS Frontend là ứng dụng web giúp học viên luyện Reading và
 ├── vitest.config.ts             # Môi trường kiểm thử
 ├── tsconfig*.json
 ├── tailwind.config.cjs
-├── postcss.config.cjs
-└── AUTH_INTEGRATION.md           # Báo cáo xác thực và checklist thủ công
+└── postcss.config.cjs
 ```
 
-Git bỏ qua `docs/` và `reference/`. Các test đơn vị và tích hợp nằm cạnh mã nguồn hoặc trong thư mục `__tests__`.
+Git theo dõi báo cáo Markdown trong `docs/integration/`. Tài liệu Backend cục bộ trong `docs/backend/` và tài liệu tham chiếu trong `reference/` được bỏ qua. Các test đơn vị và tích hợp nằm cạnh mã nguồn hoặc trong thư mục `__tests__`.
 
 ## Yêu cầu môi trường và cài đặt
 
@@ -124,6 +125,6 @@ Các test xác thực API dùng fetch giả lập và chạy độc lập với 
 | `POST /auth/refresh` | Dùng chung một request refresh khi các request đồng thời nhận `401 UNAUTHENTICATED`. |
 | `POST /auth/logout` | Đăng xuất và xóa trạng thái người dùng trên frontend sau khi Backend xác nhận. |
 
-Khách mở workspace được đưa đến `/login`. Người dùng mở workspace thuộc role khác được đưa về workspace của mình. Xem checklist dành cho tài khoản Backend thật trong [báo cáo tích hợp Authentication](AUTH_INTEGRATION.md).
+Khách mở workspace được đưa đến `/login`. Người dùng mở workspace thuộc role khác được đưa về workspace của mình. Xem checklist dành cho tài khoản Backend thật trong [báo cáo tích hợp Authentication](docs/integration/AUTH_INTEGRATION.md).
 
-Mở `/practice/reading` hoặc `/practice/listening` để xem **Sections** và **Full tests**. Các route luyện tập tương ứng trong workspace Student cũng mở Catalogue. Bắt đầu làm bài, Forum, Question Bank, quản lý tài khoản, chỉnh sửa hồ sơ và đổi mật khẩu vẫn ở trạng thái chưa tích hợp trong API Mode. [Báo cáo tích hợp Practice Catalogue](PRACTICE_CATALOG_INTEGRATION.md)
+Mở `/practice/reading` hoặc `/practice/listening` để xem **Sections** và **Full tests**. Tài khoản Student có thể bắt đầu bài từ chi tiết Catalogue, nộp để nhận điểm Backend và mở lại kết quả từ `/workspace/student/history`. Forum, Question Bank, quản lý tài khoản và các thao tác chỉnh sửa hồ sơ hoặc mật khẩu tiếp tục ở trạng thái chưa tích hợp. [Practice Catalogue](docs/integration/PRACTICE_CATALOG_INTEGRATION.md) · [Practice Attempt & Results](docs/integration/PRACTICE_ATTEMPT_INTEGRATION.md)

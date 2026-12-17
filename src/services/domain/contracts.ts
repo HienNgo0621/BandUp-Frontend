@@ -80,14 +80,18 @@ export interface LearningRepository {
   setTaskDone(taskId: string, done: boolean, options: WriteOptions): WriteResult<OwnedStudyTask>;
 }
 // Frontend-only view contracts; not approved Express wire DTOs.
-export type PracticeQuestionView = Pick<PracticeQuestion, 'id' | 'number' | 'prompt' | 'options'>;
-export type PracticeSectionView = Omit<PracticeSection, 'groups'> & { groups: (Omit<QuestionGroup, 'questions'> & { questions: PracticeQuestionView[] })[] };
+export type PracticeQuestionView = Pick<PracticeQuestion, 'id' | 'number' | 'prompt' | 'options'> & { units?: number };
+export type PracticeSectionView = Omit<PracticeSection, 'groups'> & {
+  partNumber?: number;
+  remoteAudioUrl?: string;
+  groups: (Omit<QuestionGroup, 'questions'> & { questions: PracticeQuestionView[]; remoteImageUrl?: string })[];
+};
 export interface PracticeCatalogView {
   sets: (ReadingCatalogItem & { questionCount: number })[];
   attempts: { id: string; questionSetId: string; title: string; skill?:'Reading'|'Listening'; status: 'in_progress' | 'completed'; score?: number; total?:number; durationSeconds?:number; startedAt?:number; partLabel?:string; counts?:import('./historyAnalytics').AnalyticsCount }[];
 }
-export interface ReadingReviewMark { id:string; number:number; prompt:string; options:string[]; answer:string; accepted:string[]; explanation:string; status:'correct'|'incorrect'|'unanswered' }
-export interface ReadingReview { title:string; origin:'captured'|'legacy-verified'; sections:{id:string;title:string;content:string;contentHtml?:string;audioRef?:string;audioStart?:number;audioEnd?:number;transcript?:string;instructions:string;groups:{id:string;type:string;instruction:string;instructionHtml:string;content:string;imageRef?:string;layout?:import('../../types/practice').QuestionLayout;choiceBank:string[];questions:ReadingReviewMark[]}[]}[] }
+export interface ReadingReviewMark { id:string; number:number; prompt:string; options:string[]; answer:string; accepted:string[]; explanation:string; status:'correct'|'incorrect'|'unanswered'; points?:{score:number;units:number} }
+export interface ReadingReview { title:string; origin:'captured'|'legacy-verified'|'backend-current'; sections:{id:string;title:string;content:string;contentHtml?:string;audioRef?:string;remoteAudioUrl?:string;audioStart?:number;audioEnd?:number;transcript?:string;instructions:string;groups:{id:string;type:string;instruction:string;instructionHtml:string;content:string;imageRef?:string;remoteImageUrl?:string;layout?:import('../../types/practice').QuestionLayout;choiceBank:string[];questions:ReadingReviewMark[]}[]}[] }
 export interface PracticeSessionView { title: string; attempt: OwnedAttempt; sections: PracticeSectionView[]; review?: ReadingReview; gradeHistory?:{at:number;reason:string;score?:number}[] }
 export interface AttemptRepository {
   analysis?(skill:'Reading'|'Listening'):Promise<Result<import('./historyAnalytics').HistoryAnalysis>>;

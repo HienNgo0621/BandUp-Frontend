@@ -5,6 +5,7 @@ import { createApiAuthService } from '../auth/apiAuthService';
 import { createMockRepositories, type MockRepositoryOptions } from './mockRepositories';
 import type { RepositoryAccessFactory } from './revisionAccess';
 import { createApiPracticeCatalogue } from './apiPracticeCatalogue';
+import { createApiPracticeAttempts } from './apiPracticeAttempts';
 
 export type ProviderConfiguration = { kind: 'mock'; options: MockRepositoryOptions } | {
   kind: 'express'; transport: HttpTransport;
@@ -52,6 +53,9 @@ export function createApiRepositoryAccessFactory(transport: HttpTransport): Repo
     return {
       apiTransport: scopedTransport,
       practiceCatalogue: createApiPracticeCatalogue(scopedTransport, resolvePrincipal()?.role === 'student' ? me : undefined),
+      practiceAttempts: createApiPracticeAttempts(scopedTransport, signal => resolvePrincipal()?.role === 'student'
+        ? me(signal)
+        : Promise.resolve(isCurrent() ? failure('forbidden', 'Practice attempts require a Student account.') : cancelled())),
       repositories: {
         users: { me, managed: users, updateProfile: users, setStatus: users },
         learning: { notes: learning, plan: learning, history: learning, setTaskDone: learning },

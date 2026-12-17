@@ -1,5 +1,5 @@
 import {TranscriptPanel} from '../components/exam/TranscriptPanel';
-import {ListeningAudio} from '../components/exam/ListeningAudio';
+import {ListeningAudio, RemotePracticeAudio} from '../components/exam/ListeningAudio';
 import type {ObjectiveSkill} from '../services/domain/objectivePractice';
 import { useEffect, useRef, useState, useId, type CSSProperties, type ReactNode, type KeyboardEvent, type PointerEvent } from 'react';
 import type { PracticeSectionView, ReadingReviewMark } from '../services/domain/contracts';
@@ -8,7 +8,7 @@ import '../styles/reading-room.css';
 import { StructuredQuestionGroup } from '../components/exam/StructuredQuestionGroup';
 import { safeHtml } from '../services/domain/questionAuthoring';
 import { RichExamText } from '../components/exam/RichExamText';
-import { ExamRoomFrame, ExamText } from '../components/exam/ExamRoomFrame';
+import { ExamRoomFrame, ExamText, type ExamAnnotationControls } from '../components/exam/ExamRoomFrame';
 
 type Props = {
   skill?:ObjectiveSkill;
@@ -26,12 +26,15 @@ type Props = {
   confirmationTitle?:string;
   onCancelConfirmation?: () => void;
   reviewMarks?:ReadonlyMap<string,ReadingReviewMark>; onExplanation?:(mark:ReadingReviewMark)=>void; onReviewBack?:()=>void;
+  renderAnswer?: (questionId: string) => ReactNode;
+  countdown?: number;
+  annotations?: ExamAnnotationControls;
 };
 type MobileView = 'both' | 'passage' | 'questions';
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 /** Presentation only: the parent still owns answers, revisions and commits. */
-export function ReadingSplitPane({ skill='Reading', sections, values, disabled, onChange, actions, title, feedback, submissionDisabled, onSubmitRequest, startedAt, confirmation, confirmationTitle, onCancelConfirmation, reviewMarks, onExplanation, onReviewBack }: Props) {
+export function ReadingSplitPane({ skill='Reading', sections, values, disabled, onChange, actions, title, feedback, submissionDisabled, onSubmitRequest, startedAt, confirmation, confirmationTitle, onCancelConfirmation, reviewMarks, onExplanation, onReviewBack, renderAnswer, countdown, annotations }: Props) {
   const uid = useId();
   const [selected, setSelected] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<MobileView>('both');
@@ -46,8 +49,8 @@ export function ReadingSplitPane({ skill='Reading', sections, values, disabled, 
   const jump = useRef<string | null>(null);
   const section = sections.find(item => item.id === selected) ?? sections[0];
   const partIndex = sections.findIndex(item => item.id === section?.id);
-  const partNumber=(title:string,index:number)=>Number(/^(?:Passage|Part)\s+(\d+)/i.exec(title)?.[1]??index+1);
-  const displayedPart=section?partNumber(section.title,partIndex):1;
+  const partNumber=(part:PracticeSectionView,index:number)=>part.partNumber??Number(/^(?:Passage|Part)\s+(\d+)/i.exec(part.title)?.[1]??index+1);
+  const displayedPart=section?partNumber(section,partIndex):1;
   const questions = sections.flatMap(item => item.groups.flatMap(group => group.questions));
   const answered = (id: string) => Boolean(values.get(id)?.trim());
   const count = questions.filter(question => answered(question.id)).length;
@@ -97,7 +100,7 @@ export function ReadingSplitPane({ skill='Reading', sections, values, disabled, 
   const ordered=sections.flatMap(s=>s.groups.flatMap(g=>g.questions.map(q=>({part:s.id,id:q.id}))));
   const index=ordered.findIndex(q=>q.id===activeQuestion);
   const step=(delta:number)=>{const target=ordered[index<0?0:index+delta];if(target)goToQuestion(target.part,target.id);};
-  return <ExamRoomFrame title={title??sections[0].title} skill={skill} audio={skill==='Listening'?<div className="bu-listening-toolbar">{section.audioRef?<ListeningAudio key={section.id} reference={section.audioRef} start={section.audioStart} end={section.audioEnd}/>:<span role="alert">Audio unavailable</span>}</div>:undefined} mode={reviewMarks?'review':'practice'} reviewBack={onReviewBack} feedback={feedback} submissionDisabled={submissionDisabled} onSubmitRequest={onSubmitRequest} actions={actions} startedAt={startedAt} confirmation={confirmation} confirmationTitle={confirmationTitle} onCancelConfirmation={onCancelConfirmation}><div className="bu-reading-shell" data-skill={skill} style={style}>
+  return <ExamRoomFrame title={title??sections[0].title} skill={skill} audio={skill==='Listening'?<div className="bu-listening-toolbar">{section.remoteAudioUrl?<RemotePracticeAudio key={section.id} url={section.remoteAudioUrl}/>:section.audioRef?<ListeningAudio key={section.id} reference={section.audioRef} start={section.audioStart} end={section.audioEnd}/>:<span role="alert">Audio unavailable</span>}</div>:undefined} mode={reviewMarks?'review':'practice'} reviewBack={onReviewBack} feedback={feedback} submissionDisabled={submissionDisabled} onSubmitRequest={onSubmitRequest} actions={actions} startedAt={startedAt} confirmation={confirmation} confirmationTitle={confirmationTitle} onCancelConfirmation={onCancelConfirmation} countdown={countdown} annotations={annotations}><div className="bu-reading-shell" data-skill={skill} style={style}>
     <div className="bu-reading-tools bu-reading-part-bar">
       <div className="exam-part-instruction"><strong>Part {displayedPart}</strong>{section.instructions && <span>{section.instructions}</span>}</div>
       <div className="bu-reading-tools-right">{skill==='Listening'&&reviewMarks&&<TranscriptPanel sections={sections}/>}
@@ -129,8 +132,10 @@ export function ReadingSplitPane({ skill='Reading', sections, values, disabled, 
       <section className="bu-reading-pane bu-reading-questions" ref={questionPane} id={`${uid}-questions`} aria-label="Answer questions" tabIndex={0}>
         <div className="bu-reading-pane-heading"><span>QUESTIONS</span><span>{localQuestions.length} questions</span></div>
         <div className="bu-reading-pane-content">
+          {skill==='Listening'&&renderAnswer&&section.content&&<p className="bu-reading-instructions"><ExamText id={`passage:${section.id}`} text={section.content}/></p>}
           {section.groups.map(group => group.layout ? <StructuredQuestionGroup key={group.id} group={group} values={values} disabled={disabled} onChange={onChange} reviewMarks={reviewMarks} onExplanation={onExplanation} activeId={activeQuestion} onActive={setActiveQuestion} register={(id,node)=>{if(node)questionNodes.current.set(id,node);else questionNodes.current.delete(id);}} flagged={flags} onFlag={id=>setFlags(old=>{const next=new Set(old);if(next.has(id))next.delete(id);else next.add(id);return next;})}/> : <section key={group.id} className="bu-reading-question-group">
             <h3>{group.type}</h3>{group.instructionHtml?<div className="exam-group-instruction bu-rich-instruction" dangerouslySetInnerHTML={{__html:safeHtml(group.instructionHtml)}}/>:group.instruction&&<p className="exam-group-instruction">{group.instruction}</p>}{group.content&&<p className="exam-group-instruction">{group.content}</p>}
+            {group.remoteImageUrl&&<img className="sq-illustration" src={group.remoteImageUrl} alt="Question illustration" referrerPolicy="no-referrer"/>}
             {group.questions.map(question => {
               const value = values.get(question.id) ?? '';
               const mark=reviewMarks?.get(question.id);
@@ -138,7 +143,7 @@ export function ReadingSplitPane({ skill='Reading', sections, values, disabled, 
                 ref={node => { if (node) questionNodes.current.set(question.id, node); else questionNodes.current.delete(question.id); }} onFocus={() => setActiveQuestion(question.id)}>
                 <legend><span>{question.number}.</span><ExamText id={`question:${question.id}`} text={question.prompt}/></legend>
                 {!mark&&<button type="button" className="exam-flag" aria-label={`Flag question ${question.number}`} aria-pressed={flags.has(question.id)} onClick={()=>setFlags(old=>{const next=new Set(old);if(next.has(question.id))next.delete(question.id);else next.add(question.id);return next;})}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill={flags.has(question.id)?'currentColor':'none'} stroke="currentColor" strokeWidth={1.8}><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>}
-                {question.options ? <div className="bu-reading-options">
+                {renderAnswer ? renderAnswer(question.id) : question.options ? <div className="bu-reading-options">
                   {question.options.map(option => <label key={option} className="bu-reading-option" data-selected={value===option}><input type="radio" name={`${uid}-${question.id}`} checked={value === option} disabled={disabled}
                     onChange={() => onChange(question.id, option)}/><span>{option}</span></label>)}
                   {!mark&&<Button variant="outline" size="sm" disabled={!value} onClick={() => onChange(question.id, '')}>Clear answer</Button>}
@@ -153,11 +158,11 @@ export function ReadingSplitPane({ skill='Reading', sections, values, disabled, 
     <footer className="bu-reading-footer">
       <div className="bu-reading-nav-title"><span className="exam-nav-total">{count}/{questions.length} answered</span><div className="exam-step-arrows"><button type="button" aria-label="Previous question" disabled={index<=0} onClick={()=>step(-1)}>←</button><button type="button" aria-label="Next question" disabled={index>=ordered.length-1} onClick={()=>step(1)}>→</button></div></div>
       <nav aria-label="Question navigation" className="bu-reading-navigation">
-        {sections.map((item, index) => <div key={item.id} className="bu-reading-nav-part" data-active={item.id===section.id} data-complete={item.groups.flatMap(g=>g.questions).length>0&&item.groups.flatMap(g=>g.questions).every(q=>answered(q.id))}><button type="button" className="exam-part-tab" aria-label={`Part ${partNumber(item.title,index)}`} aria-pressed={item.id===section.id} onClick={()=>selectPart(item.id)}>{item.groups.flatMap(g=>g.questions).length>0&&item.groups.flatMap(g=>g.questions).every(q=>answered(q.id))&&<span className="exam-part-done" aria-label="Completed">✓ </span>}Part {partNumber(item.title,index)}</button>{item.id!==section.id?<span className="exam-part-progress">{item.groups.flatMap(g=>g.questions).filter(q=>answered(q.id)).length} of {item.groups.flatMap(g=>g.questions).length}</span>:<div className="exam-part-numbers">
+        {sections.map((item, index) => <div key={item.id} className="bu-reading-nav-part" data-active={item.id===section.id} data-complete={item.groups.flatMap(g=>g.questions).length>0&&item.groups.flatMap(g=>g.questions).every(q=>answered(q.id))}><button type="button" className="exam-part-tab" aria-label={`Part ${partNumber(item,index)}`} aria-pressed={item.id===section.id} onClick={()=>selectPart(item.id)}>{item.groups.flatMap(g=>g.questions).length>0&&item.groups.flatMap(g=>g.questions).every(q=>answered(q.id))&&<span className="exam-part-done" aria-label="Completed">✓ </span>}Part {partNumber(item,index)}</button>{item.id!==section.id?<span className="exam-part-progress">{item.groups.flatMap(g=>g.questions).filter(q=>answered(q.id)).length} of {item.groups.flatMap(g=>g.questions).length}</span>:<div className="exam-part-numbers">
           {item.groups.flatMap(group => group.questions).map(question => <button key={question.id} type="button" className="bu-reading-number"
             data-review-status={reviewMarks?.get(question.id)?.status} data-answered={answered(question.id)} data-flagged={flags.has(question.id)} aria-current={activeQuestion === question.id ? 'step' : undefined}
-            aria-label={`Go to question ${question.number}, Part ${partNumber(item.title,index)}, ${answered(question.id) ? 'answered' : 'unanswered'}`}
-            onClick={() => goToQuestion(item.id, question.id)}>{question.number}</button>)}
+            aria-label={`Go to question ${question.number}, Part ${partNumber(item,index)}, ${answered(question.id) ? 'answered' : 'unanswered'}`}
+            onClick={() => goToQuestion(item.id, question.id)}>{question.units&&question.units>1?`${question.number}–${question.number+question.units-1}`:question.number}</button>)}
         </div>}</div>)}
       </nav>
     </footer>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ReadingActivityCard } from '../components/public/ReadingActivityCard';
 import { ReadingLibraryFrame } from '../components/public/ReadingLibraryLayout';
@@ -7,6 +7,10 @@ import { Card } from '../components/ui/Card';
 import { Feedback } from '../components/ui/Feedback';
 import { Icon } from '../components/ui/Icon';
 import { useRepositoryAccess } from '../contexts/RepositoryIntegrationContext';
+import { useApiRead } from '../hooks/useApiRead';
+import { ApiPracticeStart } from './ApiPracticeStart';
+import { apiAttemptLocation } from './practiceAttemptRoutes';
+import { useAuth } from '../hooks/useAuth';
 import { failure, type DomainError, type Result } from '../services/domain/contracts';
 import type { ObjectiveSkill } from '../services/domain/objectivePractice';
 import {
@@ -30,26 +34,6 @@ function detailLink(params: URLSearchParams, kind: DetailKind, id: string) {
   next.delete('section');
   next.set(kind, id);
   return toSearch(next);
-}
-
-function useCatalogueRequest<T>(load: (signal: AbortSignal) => Promise<Result<T>>) {
-  const [retry, setRetry] = useState(0);
-  const [settled, setSettled] = useState<{ load: typeof load; retry: number; result: Result<T> }>();
-  useEffect(() => {
-    const controller = new AbortController();
-    async function run() {
-      let result: Result<T>;
-      try { result = await load(controller.signal); }
-      catch { result = failure('not-ready', 'Practice activities could not be loaded. Please try again.', true); }
-      if (!controller.signal.aborted) setSettled({ load, retry, result });
-    }
-    void run();
-    return () => controller.abort();
-  }, [load, retry]);
-  return {
-    result: settled?.load === load && settled.retry === retry ? settled.result : undefined,
-    retry: () => setRetry(value => value + 1),
-  };
 }
 
 function CatalogueError({ error, retry }: { error: DomainError; retry: () => void }) {
@@ -78,6 +62,7 @@ export function ApiPracticeCataloguePage({ skill }: { skill: ObjectiveSkill }) {
 }
 
 function CatalogueList({ skill, catalogue }: { skill: ObjectiveSkill; catalogue: PracticeCatalogueRepository }) {
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const kind: ListKind = params.get('view') === 'tests' ? 'tests' : 'sections';
   const search = (params.get('q') ?? '').slice(0, 100);
@@ -96,7 +81,7 @@ function CatalogueList({ skill, catalogue }: { skill: ObjectiveSkill; catalogue:
     return result.ok && result.value.items.some(entry => entry.skill !== skill)
       ? failure('invalid-response', 'The practice response did not match the selected skill.') : result;
   }, [catalogue, kind, page, part, q, questionType, skill]);
-  const { result, retry } = useCatalogueRequest(load);
+  const { result, retry } = useApiRead(load);
 
   function switchList(nextKind: ListKind) {
     if (nextKind === kind) return toSearch(params);
@@ -124,6 +109,7 @@ function CatalogueList({ skill, catalogue }: { skill: ObjectiveSkill; catalogue:
   const headingAction = <nav className="workspace-actions" aria-label="Catalogue view">
     <Link className={`btn ${kind === 'sections' ? 'b1' : 'b4'}`} aria-current={kind === 'sections' ? 'page' : undefined} to={{ search: switchList('sections') }}>Sections</Link>
     <Link className={`btn ${kind === 'tests' ? 'b1' : 'b4'}`} aria-current={kind === 'tests' ? 'page' : undefined} to={{ search: switchList('tests') }}>Full tests</Link>
+    {user?.role === 'student' && <Link className="btn b4" to="/workspace/student/history">Learning History</Link>}
   </nav>;
 
   return <ReadingLibraryFrame skill={skill} headingAction={headingAction} filters={<>
@@ -178,9 +164,12 @@ function CatalogueCard({ entry, to }: { entry: CatalogueEntry; to: string }) {
 }
 
 function LastAttempt({ entry }: { entry: CatalogueEntry }) {
+  const { user } = useAuth();
   const result = entry.lastAttempt;
   if (!result) return null;
-  return <small className="reading-card-history">Last submitted · {'band' in result ? `Band ${result.band}` : `${result.score}/${result.maxScore}`} · <time dateTime={result.submittedAt}>{result.submittedAt.slice(0, 10)}</time></small>;
+  return <small className="reading-card-history">Last submitted · {'band' in result ? `Band ${result.band}` : `${result.score}/${result.maxScore}`} · <time dateTime={result.submittedAt}>{result.submittedAt.slice(0, 10)}</time>
+    {user?.role === 'student' && <> · <Link to={apiAttemptLocation(entry.skill, result.id)} state={{ title: entry.title }}>View result</Link></>}
+  </small>;
 }
 
 function CatalogueDetails({ skill, kind, id, catalogue }: {
@@ -191,7 +180,7 @@ function CatalogueDetails({ skill, kind, id, catalogue }: {
     const result = kind === 'test' ? await catalogue.test(id, signal) : await catalogue.section(id, signal);
     return result.ok && result.value.skill !== skill ? failure('not-found', 'This activity is unavailable for this skill.') : result;
   }, [catalogue, id, kind, skill]);
-  const { result, retry } = useCatalogueRequest(load);
+  const { result, retry } = useApiRead(load);
   const item = result?.ok ? result.value : undefined;
   const list = new URLSearchParams(params);
   list.delete('test');
@@ -232,6 +221,6 @@ function DetailContent({ item, params }: { item: Detail; params: URLSearchParams
         <Link className="btn b1" aria-label={`View details for ${part.title}`} to={{ search: detailLink(params, 'section', part.id) }}>View details</Link>
       </ReadingActivityCard>)}</div> : <p>No sections are available for this test.</p>}
     </section>}
-    <Feedback tone="info">Starting a practice attempt is not integrated in API mode yet.</Feedback>
+    <ApiPracticeStart key={item.id} skill={item.skill} id={item.id} title={item.title} questionCount={item.questionCount} test={test ?? undefined}/>
   </>;
 }
