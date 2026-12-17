@@ -7,7 +7,7 @@ export type RepositoryQueryState<T> = { status: 'loading' } | { status: 'error';
   { status: 'ready'; value: Revisioned<T> };
 
 /** Request generations are local to a mounted account tree. No global cache. */
-export function useRepositoryQuery<T>(select: (reads: WorkspaceReads) => Promise<Result<Revisioned<T>>>) {
+export function useRepositoryQuery<T>(select: (reads: WorkspaceReads) => Promise<Result<Revisioned<T>>>, enabled = true) {
   const access = useRepositoryAccess();
   const [state, setState] = useState<RepositoryQueryState<T>>({ status: 'loading' });
   const active = useRef(false); const request = useRef(0); const revision = useRef(-1);
@@ -34,9 +34,10 @@ export function useRepositoryQuery<T>(select: (reads: WorkspaceReads) => Promise
     setState({ status: 'ready', value });
   }, []);
   useEffect(() => {
+    if (!enabled) return;
     active.current = true; void refresh();
     const stop = access.repositories.subscribe(() => { void refresh(); });
     return () => { active.current = false; ++request.current; stop(); };
-  }, [access, refresh]);
+  }, [access, enabled, refresh]);
   return { state, refresh, acceptCommit };
 }

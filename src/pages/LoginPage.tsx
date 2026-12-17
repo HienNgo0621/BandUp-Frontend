@@ -27,6 +27,7 @@ export function LoginPage() {
   const [receipt, setReceipt] = useState<ApplicationReceipt | null>(null);
   const [busy, setBusy] = useState<'login' | 'status' | null>(null);
   const [submitted, setSubmitted] = useState(() => !!applications && state?.applicationSubmitted === true);
+  const [statusUnavailable, setStatusUnavailable] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const pending = useRef(false);
   const active = useRef(false);
@@ -41,6 +42,7 @@ export function LoginPage() {
   }
   function finish() { pending.current = false; if (active.current) setBusy(null); }
   async function checkStatus() {
+    if (register && !applications) { setStatusUnavailable(true); return; }
     if (!applications || pending.current || !form.current?.reportValidity()) return;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim())) { setReceipt(null); setError('Enter the email address used in your teacher application.'); return; }
     if (!start('status')) return;
@@ -82,7 +84,8 @@ export function LoginPage() {
       <Button type="submit" busy={busy==='login'} disabled={busy!==null}>Log in</Button>
     </form>
     <div className="auth-link-row"><Link to="/signup">Create an account</Link><Link to="/forgot-password">Forgot password?</Link></div>
-    {applications && <div className="login-application-entry"><span>Applied as a teacher?</span><button type="button" className="login-application-link" disabled={busy!==null} onClick={()=>void checkStatus()}><Icon name="file-check" size={17}/>{busy==='status'?'Checking application…':'Check application status'}</button></div>}
+    {(applications || register) && <div className="login-application-entry"><span>Applied as a teacher?</span><button type="button" className="login-application-link" disabled={busy!==null} onClick={()=>void checkStatus()}><Icon name="file-check" size={17}/>{busy==='status'?'Checking application…':'Check application status'}</button></div>}
+    {register && (statusUnavailable || new URLSearchParams(location.search).get('view')==='application-status') && <Feedback tone="info">Application status is unavailable in API mode.</Feedback>}
     {receipt && <ApplicationStatusCard receipt={receipt}/>}
   </AuthLayout>;
 }

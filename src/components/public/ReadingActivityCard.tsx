@@ -9,7 +9,7 @@ export function ReadingActivityCard({ title, questionCount, questionTypes, conti
   const [failedCover, setFailedCover] = useState<string>();
   const details=metadata??[questionCount===undefined?'Questions':`${questionCount} questions`,'Untimed'];
   const gradient = 'linear-gradient(120deg,rgba(17,42,30,.42),rgba(17,42,30,.12))';
-  const backgroundImage = coverUrl === undefined ? `${gradient},url('${cover||PRACTICE_CARD_IMAGES[skill]}')` : gradient;
+  const backgroundImage = `${gradient},url('${cover||PRACTICE_CARD_IMAGES[skill]}')`;
   return <article className="card reading-library-card task-card"><div className="reading-library-visual" style={{backgroundImage}}>{coverUrl&&coverUrl!==failedCover&&<img className="reading-catalogue-cover" src={coverUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailedCover(coverUrl)}/>}<span><Icon name={icons[skill]} size={16}/> {skill}</span>{continuing&&<span className="reading-continue-status">In progress</span>}</div><div className="reading-library-body">
     {label&&<small className="task-card-label">{label}</small>}
     <h2 title={title}>{title}</h2>

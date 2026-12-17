@@ -35,7 +35,9 @@ export function ApiApp({ baseUrl }: { baseUrl: string }) {
   const [retry, setRetry] = useState(0);
   const [logoutPending, setLogoutPending] = useState(false);
   const logoutInProgress = useRef(false);
+  const profileInProgress = useRef(false);
   const [logoutError, setLogoutError] = useState<DomainError | null>(null);
+  const [registrationWarning, setRegistrationWarning] = useState(false);
   const [connection] = useState(() => {
     const transport = createApiTransport({
       baseUrl,
@@ -82,10 +84,31 @@ export function ApiApp({ baseUrl }: { baseUrl: string }) {
   const { transport } = connection;
   const confirmUser = (profile: User) => {
     setLogoutError(null);
+    setRegistrationWarning(false);
     setSession({ status: 'ready', user: profile });
   };
   const auth: AuthContextValue = {
     user, role: user?.role ?? 'guest', isAuthenticated: Boolean(user), logoutPending,
+    async updateDisplayName(name, signal) {
+      if (!user) return failure('unauthenticated', 'Please sign in to continue.');
+      if (logoutInProgress.current || profileInProgress.current) return failure('not-ready', 'Another account request is in progress.');
+      profileInProgress.current = true;
+      try {
+        const result = await createApiAuthService(transport).updateDisplayName(name, signal);
+        if (!result.ok) return result;
+        if (result.value.id !== user.id || result.value.role !== user.role) {
+          return failure('invalid-state', 'The active account changed. Please reload the page.');
+        }
+        if (!logoutInProgress.current) {
+          setSession(current => current.status === 'ready' && current.user?.id === user.id && current.user.role === user.role
+            ? { ...current, user: result.value }
+            : current);
+        }
+        return result;
+      } finally {
+        profileInProgress.current = false;
+      }
+    },
     async login(email, password) {
       const result = await transport.changeSession(http => signIn(http, email, password));
       if (!result.ok) return {
@@ -94,16 +117,31 @@ export function ApiApp({ baseUrl }: { baseUrl: string }) {
       confirmUser(result.value);
       return { ok: true, user: result.value, session: { userId: result.value.id, role: result.value.role, issuedAt: Date.now() } };
     },
-    async register(email, password) {
+    async register(email, password, displayName) {
       let created = false;
+      let nameUnconfirmed = false;
       const result = await transport.changeSession(async http => {
-        const registration = await createApiAuthService(http).register(email, password);
+        const service = createApiAuthService(http);
+        const registration = await service.register(email, password);
         if (!registration.ok) return registration;
         created = true;
-        return signIn(http, email, password);
+        const profile = await signIn(http, email, password);
+        if (!profile.ok || !displayName?.trim()) return profile;
+        if (registration.value.id!==profile.value.id || registration.value.role!==profile.value.role) {
+          return failure('invalid-state','The active account changed. Please sign in again.');
+        }
+        const updated=await service.updateDisplayName(displayName);
+        if (!updated.ok) {
+          if (isSessionExpired(updated.error)) return updated;
+          nameUnconfirmed=true;
+          return profile;
+        }
+        return updated.value.id===profile.value.id && updated.value.role===profile.value.role
+          ? updated : failure('invalid-state','The active account changed. Please sign in again.');
       });
       if (!result.ok) return { ok: false, created, error: result.error };
       confirmUser(result.value);
+      setRegistrationWarning(nameUnconfirmed);
       return { ok: true, user: result.value };
     },
     async logout() {
@@ -113,7 +151,10 @@ export function ApiApp({ baseUrl }: { baseUrl: string }) {
       setLogoutError(null);
       try {
         const result = await transport.changeSession(http => createApiAuthService(http).logout());
-        if (result.ok) setSession({ status: 'ready', user: null });
+        if (result.ok) {
+          setRegistrationWarning(false);
+          setSession({ status: 'ready', user: null });
+        }
         else setLogoutError(result.error);
         return result;
       } finally {
@@ -128,6 +169,7 @@ export function ApiApp({ baseUrl }: { baseUrl: string }) {
       <ToastProvider>
         {session.expired && <Feedback tone="info">Your session has expired. Please log in again.</Feedback>}
         {logoutError && <Feedback tone="error">Unable to sign out. {apiAuthErrorMessage(logoutError)}</Feedback>}
+        {user && registrationWarning && <Feedback tone="warning">Your account was created. We could not confirm your display name. Check My Account after signing in.</Feedback>}
         <RouterProvider router={router} />
       </ToastProvider>
     </RepositoryIntegrationProvider>

@@ -19,24 +19,58 @@ const me = (reads: WorkspaceReads) => reads.users.me();
 type Draft = { name: string; avatarDataUrl?: string | null; base: Revisioned<AccountView> };
 const roles = { student:'Student', teacher:'Teacher / Volunteer', admin:'Administrator' } as const;
 export function ApiProfilePage() {
-  const { user } = useAuth();
-  if (!user) return null;
+  const { user, updateDisplayName } = useAuth();
+  return user && <ApiProfileForm key={user.id} user={user} updateDisplayName={updateDisplayName}/>;
+}
+
+function ApiProfileForm({ user, updateDisplayName }: Pick<ReturnType<typeof useAuth>, 'updateDisplayName'> & { user: NonNullable<ReturnType<typeof useAuth>['user']> }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ tone: 'success'|'error'; message: string }>();
+  const [busy, setBusy] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+  const name = draft ?? user.name;
+  const valid = Boolean(name.trim()) && name.trim().length <= 100 && name.trim() !== user.name;
+  async function save() {
+    if (!updateDisplayName || !valid || pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setBusy(true);
+    setFeedback(undefined);
+    try {
+      const result = await updateDisplayName(name, controller.signal);
+      if (controller.signal.aborted) return;
+      if (result.ok) setDraft(null);
+      setFeedback(result.ok ? { tone:'success', message:'Profile saved.' } : { tone:'error', message:result.error.message });
+    } finally {
+      pending.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
   return <><h1 className="sr-only">My Account</h1><section className="profile-grid">
     <Card className="profile-details">
       <h2>Personal information</h2>
-      <div className="profile-form">
+      <p>Manage your name and profile photo.</p>
+      <form className="profile-form" onSubmit={event=>{event.preventDefault();void save();}}>
         <div className="profile-summary profile-photo-summary">
           <div className="profile-avatar-wrap"><AccountAvatar className="profile-initials" name={user.name} avatarUrl={user.profile?.avatarUrl}/></div>
           <div className="profile-identity"><small className="profile-role">{roles[user.role]}</small><h3 className="profile-name">{user.name}</h3><p>{user.email} <span aria-hidden="true">·</span> <span className="profile-status">{user.status}</span></p></div>
-          <div className="profile-photo-action"><Button size="sm" className="profile-photo-button" variant="outline" disabled>Choose photo</Button></div>
+          <div className="profile-photo-action"><Button size="sm" className="profile-photo-button" variant="outline" disabled>Choose photo</Button>
+            {user.profile?.avatarUrl && <Button size="sm" variant="outline" disabled>Remove photo</Button>}</div>
         </div>
         <div className="profile-fields">
-          <Input label="Display name" value={user.name} readOnly/>
-          <Input label="Email address" value={user.email ?? ''} readOnly/>
+          <Input label="Display name" value={name} required maxLength={100} autoComplete="name" disabled={busy || !updateDisplayName}
+            onChange={event=>{setDraft(event.target.value);setFeedback(undefined);}}/>
+          <Input label="Email address" value={user.email ?? ''} readOnly helperText="Email address cannot be changed here."/>
         </div>
-        <Feedback tone="info">Profile editing is not integrated in API mode yet.</Feedback>
-        <div className="profile-actions"><Button disabled>Save changes</Button></div>
-      </div>
+        <Feedback tone="info">Changing your profile photo is unavailable in API mode.</Feedback>
+        {feedback && <Feedback tone={feedback.tone}>{feedback.message}</Feedback>}
+        <div className="profile-actions">
+          <Button type="submit" busy={busy} disabled={busy || !valid || !updateDisplayName}>Save changes</Button>
+          {draft!==null && <Button type="button" variant="outline" disabled={busy}
+            onClick={()=>{setDraft(null);setFeedback(undefined);}}>Cancel</Button>}
+        </div>
+      </form>
     </Card>
     <AccountSecurityPanel api/>
   </section></>;

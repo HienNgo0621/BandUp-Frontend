@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatElapsed } from '../components/exam/ExamRoomFrame';
 import { ResultLayout } from '../components/exam/ResultLayout';
+import { PracticeResultSummary } from '../components/exam/PracticeResultSummary';
 import { Button } from '../components/ui/Button';
 import { Feedback } from '../components/ui/Feedback';
 import type { ReadingReview, ReadingReviewMark } from '../services/domain/contracts';
@@ -25,8 +26,8 @@ function toMark(question: AttemptQuestion, result: QuestionResult): ReadingRevie
   };
 }
 
-export function ApiPracticeResult({ attempt, repository, title }: {
-  attempt: SubmittedAttempt; repository: PracticeAttemptRepository; title?: string;
+export function ApiPracticeResult({ attempt, repository, title, catalogueId }: {
+  attempt: SubmittedAttempt; repository: PracticeAttemptRepository; title?: string; catalogueId?: string;
 }) {
   const [detail, setDetail] = useState(false);
   const [saved, setSaved] = useState<AttemptAnnotation[]>(attempt.annotations);
@@ -82,20 +83,27 @@ export function ApiPracticeResult({ attempt, repository, title }: {
       feedback: <>{feedback}{changed&&<Button busy={busy} onClick={()=>void saveAnnotations()}>Save annotations</Button>}</>, actions: null,
     }}/>;
   if (detail) return panel;
+  const retake = attempt.mode === 'SECTION' ? `?section=${attempt.sections[0].id}`
+    : catalogueId ? `?view=tests&test=${catalogueId}` : '?view=tests';
+  const counts = { correct: 0, incorrect: 0, unanswered: 0 };
+  for (const section of review.sections) {
+    for (const group of section.groups) {
+      for (const question of group.questions) counts[question.status] += 1;
+    }
+  }
   return <ResultLayout><div className="bu-reading-result">
     <h1 className="bu-r-title">Practice result: {name} <span className="bu-r-skill">{attempt.skill}</span></h1>
-    <div className="bu-r-summary" aria-label="Backend result"><div className="bu-r-overview">
-      <div><span>Score</span><strong>{attempt.score}/{attempt.maxScore}</strong></div>
-      {attempt.band !== null&&<div><span>Band</span><strong>{attempt.band}</strong></div>}
-      <div><span>Elapsed time</span><strong>{formatElapsed(attempt.durationSeconds)}</strong></div>
-      <div><span>Submitted</span><time dateTime={new Date(attempt.submittedAt).toISOString()}>{new Date(attempt.submittedAt).toLocaleString()}</time></div>
-    </div></div>
-    <p className="bu-review-note">Review shows the current published content alongside the saved Backend result.</p>
+    <PracticeResultSummary label="Backend result" score={`${attempt.score}/${attempt.maxScore}`}
+      accuracy={attempt.maxScore ? `${(attempt.score / attempt.maxScore * 100).toFixed(1)}%` : '—'}
+      elapsed={formatElapsed(attempt.durationSeconds)} band={attempt.band !== null ? { label: 'Band', value: attempt.band } : undefined} counts={counts}/>
+    <p className="bu-review-note">Submitted <time dateTime={new Date(attempt.submittedAt).toISOString()}>{new Date(attempt.submittedAt).toLocaleString()}</time>.
+      Review shows the current published content alongside the saved Backend result.</p>
     {baseline.unplaced.length>0&&<p>{baseline.unplaced.length} saved annotations are linked to text that cannot be located in this review.</p>}
     {panel}
     <div className="bu-r-actions">
       <Link className="btn b4" to={{ pathname: studentPracticePath(attempt.skill), search: attempt.mode==='TEST'?'?view=tests':'' }}>Back to practice</Link>
       <Link className="btn b4" to="/workspace/student/history">Learning History</Link>
+      <Link className="btn b4" to={{ pathname:studentPracticePath(attempt.skill), search:retake }}>Try again</Link>
     </div>
   </div></ResultLayout>;
 }

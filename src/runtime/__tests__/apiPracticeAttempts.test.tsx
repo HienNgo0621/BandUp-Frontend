@@ -211,7 +211,7 @@ describe('API practice attempts through the real router',()=>{
       throw new Error('Unexpected request');
     });
     await start('/workspace/student/history');
-    expect(await screen.findByRole('table',{name:'Submitted practice attempts'})).toBeVisible();
+    expect(await screen.findByRole('table',{name:`Attempts for ${historyItemDto.target.title}`})).toBeVisible();
     fireEvent.click(screen.getByRole('button',{name:'Next page'}));
     expect(await screen.findByText('Page 2 of 2')).toBeVisible();
     fireEvent.click(screen.getByRole('link',{name:'View result'}));

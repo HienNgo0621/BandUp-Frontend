@@ -16,6 +16,7 @@ const refresh = '/api/v1/auth/refresh';
 const login = '/api/v1/auth/login';
 const logout = '/api/v1/auth/logout';
 const register = '/api/v1/auth/register';
+const attemptHistory = '/api/v1/practice/attempts?page=1&pageSize=20';
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
 const error = (status: number, code: string, message = code) => json({ error: { code, message, details: [] } }, status);
 const expired = () => error(401, 'UNAUTHENTICATED');
@@ -40,6 +41,10 @@ async function start(path: string) {
 
 function noSession() {
   fetchApi.mockResolvedValueOnce(expired()).mockResolvedValueOnce(expired());
+}
+
+function emptyStudentHistory() {
+  fetchApi.mockResolvedValueOnce(profile()).mockResolvedValueOnce(json({ items:[],page:1,pageSize:20,total:0 })).mockResolvedValueOnce(profile());
 }
 
 async function navigate(path: string) {
@@ -86,7 +91,7 @@ afterEach(() => {
 });
 
 describe('API runtime composition', () => {
-  it('checks the session before redirecting a guest, ignores stored mock identity and keeps deferred routes gated', async () => {
+  it('checks the session before redirecting a guest and renders Writing without using stored mock identity', async () => {
     window.sessionStorage.setItem(STORAGE_KEYS.session, JSON.stringify({ userId: 'mock-admin', role: 'admin', issuedAt: Date.now() }));
     window.sessionStorage.setItem('bandup_dev_v2_session', JSON.stringify({ userId: 'mock-admin', role: 'admin', issuedAt: Date.now() }));
     window.sessionStorage.setItem('ep_uid', 'mock-admin');
@@ -102,8 +107,10 @@ describe('API runtime composition', () => {
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeVisible();
     expect(router.state.location.pathname).toBe('/login');
     expect(paths()).toEqual([me, refresh]);
+    fetchApi.mockResolvedValueOnce(json({items:[],page:1,pageSize:12,total:0}));
     await navigate('/practice/writing');
-    expect(screen.getByText(/practice is not integrated/i)).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Writing Practice' })).toBeVisible();
+    expect(await screen.findByText('No exercises match these filters.')).toBeVisible();
     expect(screen.queryByText('Hotel Booking')).toBeNull();
     expect(read).not.toHaveBeenCalled();
     expect(write).not.toHaveBeenCalled();
@@ -178,13 +185,18 @@ describe('API runtime composition', () => {
 
   it('registers with only the documented fields and then logs in', async () => {
     noSession();
-    fetchApi.mockResolvedValueOnce(json(student, 201)).mockResolvedValueOnce(json(student)).mockResolvedValueOnce(profile());
+    fetchApi.mockResolvedValueOnce(json(student, 201)).mockResolvedValueOnce(json(student)).mockResolvedValueOnce(profile())
+      .mockResolvedValueOnce(profile(student,'Sample Learner'));
+    emptyStudentHistory();
     await start('/register/student');
     await submitRegistration();
     await waitFor(() => expect(router.state.location.pathname).toBe('/workspace/student'));
-    expect(paths()).toEqual([me, refresh, register, login, me]);
+    expect(await screen.findByText('No submitted attempts on this page.')).toBeVisible();
+    expect(paths()).toEqual([me, refresh, register, login, me, me, me, attemptHistory, me]);
     expect(fetchApi.mock.calls[2][1].body).toBe(JSON.stringify({ email: student.email, password }));
-    expect(screen.queryByText('Sample Learner')).toBeNull();
+    expect(fetchApi.mock.calls[5][1]).toMatchObject({method:'PATCH',body:JSON.stringify({displayName:'Sample Learner'})});
+    fireEvent.click(screen.getByRole('button',{name:'Account menu'}));
+    expect(await screen.findByText('Sample Learner')).toBeVisible();
   });
 
   it('shows duplicate email and does not continue to login', async () => {
@@ -214,11 +226,22 @@ describe('API runtime composition', () => {
     [{ ...teacher, role: 'ADMIN' }, '/workspace/admin/question-bank'],
   ] as const)('restores $role and allows only the matching workspace', async (account, expectedPath) => {
     fetchApi.mockResolvedValueOnce(profile(account));
+    if (account.role === 'ADMIN') fetchApi.mockResolvedValueOnce(profile(account))
+      .mockResolvedValueOnce(json({ items:[],page:1,pageSize:20,total:0 })).mockResolvedValueOnce(profile(account));
+    if (account.role === 'STUDENT') emptyStudentHistory();
     await start('/workspace/admin/question-bank');
     await waitFor(() => expect(router.state.location.pathname).toBe(expectedPath));
-    const expectedTitle = account.role === 'ADMIN' ? 'Question Bank' : 'Workspace';
+    const expectedTitle = account.role === 'ADMIN' ? 'Question Bank' : account.role === 'STUDENT' ? 'Welcome back, API' : 'Teacher / Volunteer Home';
     expect(await screen.findByRole('heading', { name: expectedTitle })).toBeVisible();
-    expect(paths()).toEqual([me]);
+    if (account.role === 'ADMIN') {
+      expect(await screen.findByText('No matching tests.')).toBeVisible();
+      expect(paths()).toEqual([me,me,'/api/v1/admin/practice-tests?page=1&pageSize=20',me]);
+    } else if (account.role === 'STUDENT') {
+      expect(screen.getByRole('heading', { name: 'Target bands' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Edit targets' })).toBeDisabled();
+      expect(await screen.findByText('No submitted attempts on this page.')).toBeVisible();
+      expect(paths()).toEqual([me, me, attemptHistory, me]);
+    } else expect(paths()).toEqual([me]);
   });
 
   it('restores a protected page after the access cookie is refreshed', async () => {
@@ -248,7 +271,8 @@ describe('API runtime composition', () => {
   it('keeps the account on failed logout, waits for confirmation, and isolates the next account', async () => {
     const confirmation = delayedResponse();
     fetchApi.mockResolvedValueOnce(profile()).mockResolvedValueOnce(error(403, 'ORIGIN_NOT_ALLOWED'))
-      .mockReturnValueOnce(confirmation.pending).mockResolvedValueOnce(json(teacher)).mockResolvedValueOnce(profile(teacher, 'API Teacher'));
+      .mockReturnValueOnce(confirmation.pending).mockResolvedValueOnce(json({items:[],page:1,pageSize:20,total:0}))
+      .mockResolvedValueOnce(json(teacher)).mockResolvedValueOnce(profile(teacher, 'API Teacher'));
     await start('/workspace/student/account');
     expect(await screen.findByRole('heading', { name: 'API Learner' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Account menu' }));
@@ -261,12 +285,13 @@ describe('API runtime composition', () => {
     expect(screen.getByLabelText('Email address')).toHaveValue(student.email);
     confirmation.respond(message());
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    expect(await screen.findByText('No Listening exercises are currently available.')).toBeVisible();
     await navigate('/workspace/teacher/account');
     await submitLogin(teacher.email);
     expect(await screen.findByRole('heading', { name: 'API Teacher' })).toBeVisible();
     expect(screen.getByLabelText('Email address')).toHaveValue(teacher.email);
     expect(screen.queryByText('API Learner')).toBeNull();
-    expect(paths()).toEqual([me, logout, logout, login, me]);
+    expect(paths()).toEqual([me, logout, logout, '/api/v1/practice/sections?page=1&pageSize=20&skill=LISTENING', login, me]);
   });
 
   it('keeps account recovery visible without sending an unsupported API request', async () => {

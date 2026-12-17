@@ -46,6 +46,7 @@ function LegacyStudentHome() {
 }
 function RepositoryNotes() {
   const q = useRepositoryQuery(notes);
+  if (q.state.status === 'error' && q.state.error.code === 'unsupported') return <NotesView notes={[]} unavailable/>;
   return q.state.status === 'ready' ? <NotesView notes={q.state.value.data}/>
     : <ReadState name="Notes" states={[q.state]} retry={() => { void q.refresh(); }}/>;
 }
@@ -96,7 +97,9 @@ function RepositoryStudyPlan() {
     </>}/>;
 }
 function RepositoryTeacherHome() {
+  const apiMode = Boolean(useRepositoryAccess().apiTransport);
   const g = useRepositoryQuery(grades); const forum = useRepositoryQuery(posts);
+  if (apiMode) return <TeacherDashboard grades={[]} posts={[]} unavailable/>;
   if (g.state.status !== 'ready' || forum.state.status !== 'ready') return <ReadState name="Teacher / Volunteer Home" states={[g.state, forum.state]}
     retry={() => { void g.refresh(); void forum.refresh(); }}/>
   // There is no approved submission-list repository in the accepted contract.
@@ -105,11 +108,16 @@ function RepositoryTeacherHome() {
 }
 function RepositoryGradingHistory() {
   const q = useRepositoryQuery(grades);
+  if (q.state.status === 'error' && q.state.error.code === 'unsupported') return <GradingHistoryView grades={[]} unavailable/>;
   return q.state.status === 'ready' ? <GradingHistoryView grades={q.state.value.data}/>
     : <ReadState name="Grading History" states={[q.state]} retry={() => { void q.refresh(); }}/>;
 }
 function RepositoryNotifications() {
   const q = useRepositoryQuery(notifications);
+  if (q.state.status === 'error' && q.state.error.code === 'unsupported') return <>
+    <Heading name="Notifications" text="Updates about your learning and community activity." action={<Button variant="outline" disabled>Mark all as read</Button>}/>
+    <Empty>Notifications are unavailable in API mode.</Empty>
+  </>;
   if (q.state.status !== 'ready') return <ReadState name="Notifications" states={[q.state]} retry={() => { void q.refresh(); }}/>
   return <><Heading name="Notifications" text="Updates about your learning and community activity."/>
     {q.state.value.data.length ? <section className="workspace-card-list">{q.state.value.data.map((item) => <Card key={item.id}>

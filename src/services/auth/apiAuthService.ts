@@ -48,6 +48,11 @@ export function createApiAuthService(transport: HttpTransport) {
     register: (email: string, password: string) =>
       transport.request({ path: '/auth/register', method: 'POST', body: credentials(email, password), decode: decodeAuthUser }),
     me: (signal?: AbortSignal) => transport.request({ path: '/users/me', decode: decodeProfile, signal }),
+    updateDisplayName(displayName: string, signal?: AbortSignal) {
+      const name = displayName.trim();
+      if (!name || name.length > 100) return Promise.resolve(failure('validation', 'Enter a display name of up to 100 characters.'));
+      return transport.request({ path: '/users/me', method: 'PATCH', body: { displayName: name }, decode: decodeProfile, signal });
+    },
     logout: () => transport.request({ path: '/auth/logout', method: 'POST', decode: decodeAuthMessage }),
   };
 }

@@ -10,8 +10,8 @@ import { practiceUuid, type AttemptTarget } from '../services/domain/practiceAtt
 import { readPracticePointer, writePracticePointer, type PracticePointer } from '../services/storage/practiceAttemptDraft';
 import { apiAttemptLocation, studentPracticePath } from './practiceAttemptRoutes';
 
-export function ApiPracticeStart({ id, title, skill, questionCount, test }: {
-  id: string; title: string; skill: ObjectiveSkill; questionCount: number; test?: CatalogueTestDetail;
+export function ApiPracticeStart({ id, title, skill, questionCount, test, compact = false }: {
+  id: string; title: string; skill: ObjectiveSkill; questionCount: number; test?: CatalogueTestDetail; compact?: boolean;
 }) {
   const { user } = useAuth();
   const { practiceAttempts } = useRepositoryAccess();
@@ -25,8 +25,12 @@ export function ApiPracticeStart({ id, title, skill, questionCount, test }: {
   const locking = useRef(false);
   const active = useRef(false);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-  if (!user) return <Link className="btn b1" to="/login" state={{ from: { pathname: studentPracticePath(skill), search: location.search } }}>Log in to start</Link>;
-  if (user.role !== 'student' || !practiceAttempts) return <Feedback tone="info">Practice attempts are available for Student accounts.</Feedback>;
+  if (!user) return compact ? <Button size="sm" onClick={()=>window.dispatchEvent(new CustomEvent('guest-lock', {
+    detail: { title, verb: 'start this exercise' },
+  }))}>Start</Button> : <Link className="btn b1" to="/login" state={{ from: { pathname: studentPracticePath(skill), search: location.search } }}>Log in to start</Link>;
+  if (user.role !== 'student' || !practiceAttempts) return compact
+    ? <Button size="sm" disabled title="Practice attempts require a Student account">Start</Button>
+    : <Feedback tone="info">Practice attempts are available for Student accounts.</Feedback>;
   const userId = user.id;
   const min = skill === 'Reading' ? 50 : 30;
   const limits = test ? [50, 55, 60, 65, 70].map(value => value - 50 + min)
@@ -47,7 +51,7 @@ export function ApiPracticeStart({ id, title, skill, questionCount, test }: {
       const result = await practiceAttempts.start(target);
       if (result.ok) {
         remember({ attemptId: result.value.id });
-        if (active.current) navigate(apiAttemptLocation(skill, result.value.id), { state: { title } });
+        if (active.current) navigate(apiAttemptLocation(skill, result.value.id), { state: { title, catalogueId: id } });
       } else {
         if (result.error.code === 'validation' || [400, 401, 403, 404].includes(result.error.status ?? 0)) remember(null);
         if (active.current) setError(result.error.message);
@@ -57,11 +61,11 @@ export function ApiPracticeStart({ id, title, skill, questionCount, test }: {
     } finally { locking.current = false; if (active.current) setBusy(false); }
   }
 
-  return <div className="workspace-actions">
+  return <div className="workspace-actions" id={compact ? undefined : 'start-practice'}>
     {error && <Feedback tone="error">{error}</Feedback>}
     {busy ? <Button busy>Starting attempt…</Button> : pointer ? <>
       {'attemptId' in pointer
-        ? <Link className="btn b1" to={apiAttemptLocation(skill, pointer.attemptId)} state={{ title }}>Open saved attempt</Link>
+        ? <Link className="btn b1" to={apiAttemptLocation(skill, pointer.attemptId)} state={{ title, catalogueId: id }}>{compact ? 'Continue' : 'Open saved attempt'}</Link>
         : <Feedback tone="warning">The previous start has no confirmed attempt ID. History lists submitted attempts only.</Feedback>}
       <Button variant="outline" onClick={() => { remember(null); setError(undefined); }}>Choose a new attempt</Button>
       <small>Starting again replaces an unfinished attempt on the same activity.</small>
@@ -69,7 +73,7 @@ export function ApiPracticeStart({ id, title, skill, questionCount, test }: {
       {test && <label>Time limit <select className="inp" value={minutes} onChange={event => setMinutes(Number(event.target.value))}>
         {limits.map(value => <option key={value} value={value}>{value} minutes</option>)}
       </select></label>}
-      <Button disabled={!valid} onClick={() => void start()}>Start {test ? 'full test' : 'section'}</Button>
+      <Button size={compact ? 'sm' : undefined} disabled={!valid} onClick={() => void start()}>{compact ? 'Start' : `Start ${test ? 'full test' : 'section'}`}</Button>
       {!valid && <Feedback tone="info">This activity has no valid questions or time limit.</Feedback>}
     </>}
   </div>;

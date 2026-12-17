@@ -29,10 +29,12 @@ export function StudentRegistrationForm({ accounts, verification = false }: { ac
     e.preventDefault(); if (pending.current || user || created) return; setError(''); setBackendError(null);
     if (register && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Enter a valid email address.'); return; }
     if (!verification && password !== confirm) { setError('Passwords do not match.'); return; }
+    const displayName=[first.trim(),last.trim()].filter(Boolean).join(' ');
+    if (register && displayName.length>100) { setError('Enter a combined name of up to 100 characters.'); return; }
     pending.current = true; setBusy(true);
     try {
       if (register) {
-        const result = await register(email, password);
+        const result = await register(email, password, displayName);
         if (!result.ok) { setCreated(result.created); setBackendError(result.error); }
       } else if (accounts && verification) { await accounts.activate(email, password); navigate('/login', { replace: true }); }
       else if (accounts) { await accounts.register({ first, last, email, password }); navigate('/verify', { state: { email: email.trim().toLowerCase() }, replace: true }); }
@@ -49,7 +51,7 @@ export function StudentRegistrationForm({ accounts, verification = false }: { ac
       {error && <p className="auth-error" role="alert">{error}</p>}
       {backendError && <Feedback tone="error">{apiAuthErrorMessage(backendError)}</Feedback>}
       <Button type="submit" busy={busy}>{register ? 'Create account' : verification ? 'Activate test account' : 'Create test account'}</Button>
-      <p className="auth-smallprint">{register ? 'First and last names are optional and are not saved by the account service yet.' : verification ? 'Local activation only. This does not verify email ownership.' : 'Use sample details only. Your test account is saved in this browser; no email is sent.'}</p>
+      <p className="auth-smallprint">{register ? 'First and last names are optional. Together they form your display name.' : verification ? 'Local activation only. This does not verify email ownership.' : 'Use sample details only. Your test account is saved in this browser; no email is sent.'}</p>
     </form>}
     {!created && <div className="auth-link-row"><Link to="/login">{verification ? 'Back to log in' : 'Already have an account? Log in'}</Link>{!register && !verification && <Link to="/verify">Activate an existing test account</Link>}</div>}
     <Link className="text-link" to="/signup">Back to sign up</Link>

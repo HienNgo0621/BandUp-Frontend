@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { failure, type Result } from '../services/domain/contracts';
 
-export function useApiRead<T>(load: (signal: AbortSignal) => Promise<Result<T>>) {
+export function useApiRead<T>(load: (signal: AbortSignal) => Promise<Result<T>>, enabled = true) {
   const [retry, setRetry] = useState(0);
   const [settled, setSettled] = useState<{ load: typeof load; retry: number; result: Result<T> }>();
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     async function run() {
       let result: Result<T>;
@@ -14,9 +15,9 @@ export function useApiRead<T>(load: (signal: AbortSignal) => Promise<Result<T>>)
     }
     void run();
     return () => controller.abort();
-  }, [load, retry]);
+  }, [load, retry, enabled]);
   return {
-    result: settled?.load === load && settled.retry === retry ? settled.result : undefined,
+    result: enabled && settled?.load === load && settled.retry === retry ? settled.result : undefined,
     retry: () => setRetry(value => value + 1),
   };
 }

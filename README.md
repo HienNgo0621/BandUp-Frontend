@@ -59,7 +59,7 @@ BandUp IELTS Frontend là ứng dụng web giúp học viên luyện Reading và
 └── postcss.config.cjs
 ```
 
-Git theo dõi báo cáo Markdown trong `docs/integration/`. Tài liệu Backend cục bộ trong `docs/backend/` và tài liệu tham chiếu trong `reference/` được bỏ qua. Các test đơn vị và tích hợp nằm cạnh mã nguồn hoặc trong thư mục `__tests__`.
+Tài liệu tích hợp nằm trong `docs/integration/` và `docs/backend/`. Cấu hình Git hiện bỏ qua `docs/` và `reference/`, nên các tài liệu cục bộ có thể chưa có trong bản clone. Các test đơn vị và tích hợp nằm cạnh mã nguồn hoặc trong thư mục `__tests__`.
 
 ## Yêu cầu môi trường và cài đặt
 
@@ -85,7 +85,7 @@ Clone mới có thể chạy bằng giá trị mặc định trong mã nguồn. 
 | Chế độ | Lệnh | Địa chỉ | Khi nào dùng |
 | --- | --- | --- | --- |
 | Mock | `npm run dev` | `http://localhost:5190` | Phát triển giao diện và kiểm thử nghiệp vụ với dữ liệu mẫu lưu trong trình duyệt. |
-| API | `npm run dev:api` | `http://localhost:5190` | Kiểm thử tài khoản, phân quyền và danh mục luyện tập với Backend. |
+| API | `npm run dev:api` | `http://localhost:5190` | Kiểm thử tài khoản, luyện tập và Admin Question Bank với Backend. |
 | Legacy | `npm run dev:legacy` | `http://localhost:5173` | Kiểm thử luồng tài khoản và dữ liệu cục bộ của runtime cũ. |
 
 Mock Mode cũng chạy được ở `http://localhost:3000` bằng `npm run dev:3000`. Dữ liệu Mock được lưu riêng theo origin. Khi chuyển giữa Mock và API trên cổng 5190, dừng server đang chạy trước. Dùng đúng hostname `localhost` cho Mock Mode.
@@ -115,16 +115,21 @@ Các test xác thực API dùng fetch giả lập và chạy độc lập với 
 
 **Mock Mode.** Mở `/register/student`, tạo tài khoản bằng dữ liệu mẫu rồi kích hoạt cục bộ tại `/verify`. Sau khi đăng nhập, vào workspace Student để chọn Reading hoặc Listening, làm bài và xem kết quả.
 
-**API Mode.** Server Vite chuyển tiếp `/api` đến Backend tại `https://bandup-be.onrender.com`. Đăng ký công khai tạo tài khoản Student từ email và mật khẩu, sau đó frontend thực hiện đăng nhập riêng. Hai trường tên là tùy chọn và chưa được lưu ở Backend. Dùng tài khoản do Backend cấp để kiểm thử Teacher và Admin.
+**API Mode.** Server Vite chuyển tiếp `/api` đến Backend tại `https://bandup-be.onrender.com`. Sau khi đăng ký bằng email và mật khẩu, frontend đăng nhập riêng và dùng hai trường tên tùy chọn để cập nhật tên hiển thị. Dùng tài khoản do Backend cấp để kiểm thử Teacher và Admin.
 
 | Endpoint dưới `/api/v1` | Hành vi trên frontend |
 | --- | --- |
 | `POST /auth/register` | Tạo tài khoản Student. |
 | `POST /auth/login` | Đăng nhập bằng email và mật khẩu. Backend đặt cookie HttpOnly. |
-| `GET /users/me` | Đọc hồ sơ và role sau khi đăng nhập hoặc tải lại trang. My Account hiển thị hồ sơ chỉ đọc. |
+| `GET /users/me` | Đọc hồ sơ và role sau khi đăng nhập hoặc tải lại trang. |
+| `PATCH /users/me` | Cập nhật tên hiển thị từ My Account hoặc sau khi tạo tài khoản. |
 | `POST /auth/refresh` | Dùng chung một request refresh khi các request đồng thời nhận `401 UNAUTHENTICATED`. |
 | `POST /auth/logout` | Đăng xuất và xóa trạng thái người dùng trên frontend sau khi Backend xác nhận. |
 
 Khách mở workspace được đưa đến `/login`. Người dùng mở workspace thuộc role khác được đưa về workspace của mình. Xem checklist dành cho tài khoản Backend thật trong [báo cáo tích hợp Authentication](docs/integration/AUTH_INTEGRATION.md).
 
-Mở `/practice/reading` hoặc `/practice/listening` để xem **Sections** và **Full tests**. Tài khoản Student có thể bắt đầu bài từ chi tiết Catalogue, nộp để nhận điểm Backend và mở lại kết quả từ `/workspace/student/history`. Forum, Question Bank, quản lý tài khoản và các thao tác chỉnh sửa hồ sơ hoặc mật khẩu tiếp tục ở trạng thái chưa tích hợp. [Practice Catalogue](docs/integration/PRACTICE_CATALOG_INTEGRATION.md) · [Practice Attempt & Results](docs/integration/PRACTICE_ATTEMPT_INTEGRATION.md)
+Mở `/practice/reading` hoặc `/practice/listening` để xem **Sections** và **Full tests**. Tài khoản Student có thể bắt đầu bài từ chi tiết Catalogue, nộp để nhận điểm Backend và mở lại kết quả từ `/workspace/student/history`. [Practice Catalogue](docs/integration/PRACTICE_CATALOG_INTEGRATION.md) · [Practice Attempt & Results](docs/integration/PRACTICE_ATTEMPT_INTEGRATION.md)
+
+Tại `/workspace/admin/question-bank`, Admin quản lý đề Reading/Listening và các section Writing/Speaking độc lập. API Mode hỗ trợ tải ảnh/audio và xem trước, sửa lỗi ô Excel. Thao tác áp dụng cả workbook vào bản nháp đang chờ contract. [Excel và Media](docs/integration/IMPORT_MEDIA_INTEGRATION.md)
+
+Trong API Mode, My Account lưu tên hiển thị. Catalogue Writing/Speaking đọc prompt, còn Forum hỗ trợ đọc bài nộp, bình luận và vote theo quyền. Đổi mật khẩu, quản lý tài khoản và luồng nộp Writing/Speaking còn các phần cần Backend hỗ trợ. [Báo cáo tích hợp](docs/integration/FINAL_INTEGRATION_REPORT.md)

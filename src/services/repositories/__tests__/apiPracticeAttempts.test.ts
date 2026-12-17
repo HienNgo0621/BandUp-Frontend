@@ -51,7 +51,7 @@ describe('API practice attempt adapter', () => {
     ['MATCHING_HEADINGS', {}, { options: [{ key:'i',text:'One' },{ key:'ii',text:'Two' }], allowReuse:false }, 'ii', { key: 'ii' }],
     ['MATCHING_INFORMATION', {}, { options: [{ key:'i',text:'One' },{ key:'ii',text:'Two' }], allowReuse:true }, 'ii', { key: 'ii' }],
     ['MATCHING_FEATURES', {}, { options: [{ key:'i',text:'One' },{ key:'ii',text:'Two' }], allowReuse:true }, 'ii', { key: 'ii' }],
-    ['MAP_DIAGRAM', {}, { options: [{ key:'i',text:'One' },{ key:'ii',text:'Two' }], allowReuse:true }, 'ii', { key: 'ii' }],
+    ['MAP_DIAGRAM', {}, { options: [{ key:'i' },{ key:'ii',text:'Two' }], allowReuse:true }, 'ii', { key: 'ii' }],
     ['GAP_FILLING', {}, null, 'river', { text: 'river' }],
   ])('projects %s answer metadata without exposing the answer key', (questionType, questionData, sharedOptions, value, answer) => {
     const attempt = activeDto({ ...activeAttemptDto, content: { sections: [{ ...attemptSectionDto, groups: [{

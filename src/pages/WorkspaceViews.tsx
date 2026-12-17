@@ -31,11 +31,11 @@ export function StudentHomeView({ name, history, notesCount, unreadCount, plan, 
         : <Empty>No unfinished study tasks are scheduled.</Empty>}</Card></section>
   </>;
 }
-export function NotesView({ notes }: { notes: LearningNote[] }) {
+export function NotesView({ notes, unavailable = false }: { notes: LearningNote[]; unavailable?: boolean }) {
   return <><Heading name="Notes" text="Your saved vocabulary, grammar, and learning notes."/>
     {notes.length ? <section className="workspace-card-list">{notes.map((note) => <Card key={note.id}>
       <span className="status-badge">{note.type}</span><h2>{note.heading}</h2><p>{note.meaning}</p>{note.example && <small>{note.example}</small>}
-    </Card>)}</section> : <Empty>You have no saved notes yet.</Empty>}</>;
+    </Card>)}</section> : <Empty>{unavailable?'Saved notes are unavailable in API mode.':'You have no saved notes yet.'}</Empty>}</>;
 }
 export function HistoryView({ history }: { history: LearningHistory[] }) {
   return <><Heading name="Learning History" text="Review completed and in-progress activities."/>
@@ -68,9 +68,9 @@ export function TeacherHomeView({ queue, grades, discussionCount }: {
         <span><b>Band {item.bandScore.toFixed(1)} feedback</b><small>{workspaceDate(item.createdAt)}</small></span></li>)}</ul>
         : <Empty>Your submitted feedback will appear here.</Empty>}</Card></section></>;
 }
-export function GradingHistoryView({ grades }: { grades: GradingRecord[] }) {
+export function GradingHistoryView({ grades, unavailable = false }: { grades: GradingRecord[]; unavailable?: boolean }) {
   return <><Heading name="Grading History" text="A record of feedback you have provided to learners."/>
     {grades.length ? <section className="workspace-card-list">{grades.map((item) => <Card key={item.id}>
       <h2>Band {item.bandScore.toFixed(1)}</h2><p>{item.feedback || 'Feedback record saved.'}</p></Card>)}</section>
-      : <Empty>Your grading history will appear after you submit feedback.</Empty>}</>;
+      : <Empty>{unavailable?'Grading history is unavailable in API mode.':'Your grading history will appear after you submit feedback.'}</Empty>}</>;
 }

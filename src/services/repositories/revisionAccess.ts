@@ -7,6 +7,9 @@ import { createMockRepositories, type MockRepositoryOptions } from './mockReposi
 import type { HttpTransport } from '../http/httpTransport';
 import type { PracticeCatalogueRepository } from '../domain/practiceCatalogue';
 import type { PracticeAttemptRepository } from '../domain/practiceAttempt';
+import type { AdminQuestionBankRepository } from '../domain/adminQuestionBank';
+import type { ApiMediaUploads } from './apiMediaUploads';
+import type { AdminForumRepository, ApiForumRepository } from './apiForum';
 
 /** Data and mock revision describe one validated read, not latest-at-return data. */
 export interface Revisioned<T> { data: T; revision: number }
@@ -32,6 +35,10 @@ export interface RepositoryAccess {
   apiTransport?: HttpTransport;
   practiceCatalogue?: PracticeCatalogueRepository;
   practiceAttempts?: PracticeAttemptRepository;
+  adminQuestionBank?: AdminQuestionBankRepository;
+  mediaUploads?: ApiMediaUploads;
+  apiForum?: ApiForumRepository;
+  adminForum?: AdminForumRepository;
 }
 export type RepositoryAccessFactory = (resolvePrincipal: () => Principal | null, isCurrent?: () => boolean) => RepositoryAccess;
 

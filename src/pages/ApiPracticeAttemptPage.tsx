@@ -7,7 +7,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useApiRead } from '../hooks/useApiRead';
 import { failure, type DomainError } from '../services/domain/contracts';
 import type { ObjectiveSkill } from '../services/domain/objectivePractice';
-import { practiceAnswerEntries, type ActiveAttempt, type PracticeAttemptRepository, type SubmittedAttempt } from '../services/domain/practiceAttempt';
+import { practiceAnswerEntries, practiceUuid, type ActiveAttempt, type PracticeAttemptRepository, type SubmittedAttempt } from '../services/domain/practiceAttempt';
 import { readPracticeDraft, writePracticeDraft, type PracticeDraft } from '../services/storage/practiceAttemptDraft';
 import { ReadingSplitPane } from './ReadingSplitPane';
 import { ApiAttemptAnswer } from './ApiAttemptAnswer';
@@ -19,13 +19,14 @@ export function ApiPracticeAttemptPage({ id, skill }: { id: string; skill: Objec
   const { practiceAttempts } = useRepositoryAccess();
   const { user } = useAuth();
   const location = useLocation();
-  const title = (location.state as { title?: unknown } | null)?.title;
+  const { title, catalogueId } = (location.state as { title?: unknown; catalogueId?: unknown } | null) ?? {};
   if (!practiceAttempts || user?.role !== 'student') return <Feedback tone="error">Practice attempts require a Student account.</Feedback>;
-  return <AttemptRoute key={`${skill}:${id}`} id={id} skill={skill} userId={user.id} repository={practiceAttempts} title={typeof title === 'string' ? title : undefined}/>;
+  return <AttemptRoute key={`${skill}:${id}`} id={id} skill={skill} userId={user.id} repository={practiceAttempts}
+    title={typeof title === 'string' ? title : undefined} catalogueId={typeof catalogueId==='string'&&practiceUuid.test(catalogueId)?catalogueId:undefined}/>;
 }
 
-function AttemptRoute({ id, skill, userId, repository, title }: {
-  id: string; skill: ObjectiveSkill; userId: string; repository: PracticeAttemptRepository; title?: string;
+function AttemptRoute({ id, skill, userId, repository, title, catalogueId }: {
+  id: string; skill: ObjectiveSkill; userId: string; repository: PracticeAttemptRepository; title?: string; catalogueId?: string;
 }) {
   const [submitted, setSubmitted] = useState<SubmittedAttempt>();
   const load = useCallback(async (signal: AbortSignal) => {
@@ -39,7 +40,7 @@ function AttemptRoute({ id, skill, userId, repository, title }: {
   };
   const completed = submitted ?? (result?.ok && result.value.status === 'SUBMITTED' ? result.value : undefined);
   useEffect(() => { if (completed) writePracticeDraft(userId, completed.id, null); }, [completed, userId]);
-  if (completed) return <ApiPracticeResult attempt={completed} repository={repository} title={title}/>;
+  if (completed) return <ApiPracticeResult attempt={completed} repository={repository} title={title} catalogueId={catalogueId}/>;
   if (!result) return <Feedback tone="info">Loading practice attempt…</Feedback>;
   if (!result.ok) return <div className="public-container reading-library-page">
     <Feedback tone="error">{result.error.message}</Feedback>
@@ -142,14 +143,16 @@ function ActiveRoom({ attempt, repository, userId, title, complete }: {
   });
   const locked = busy !== null || expiry || needsCheck;
   const feedback = <>
-    <p role="status">{stored ? 'Answers are kept as a draft in this tab until submission.' : 'Browser storage is unavailable. Keep this page open to retain your draft.'}</p>
+    {(!stored || draft.answers.length > 0 || draft.marks.length > 0) && <p role="status">
+      {stored ? 'Answers are kept as a draft in this tab until submission.' : 'Browser storage is unavailable. Keep this page open to retain your draft.'}
+    </p>}
     {expiry && <p>Time is up. Answers are locked.</p>}
     {busy && <p role="status">{busy === 'submit' ? 'Submitting practice…' : 'Checking submission status…'}</p>}
     {error && <Feedback tone="error">{error}</Feedback>}
     {needsCheck && <Button variant="outline" disabled={busy!==null} onClick={()=>void check()}>Check attempt status</Button>}
   </>;
   const submitDisabled = busy !== null || needsCheck;
-  return <ReadingSplitPane skill={attempt.skill} sections={attempt.sections} values={values} disabled={locked} onChange={edit}
+  return <div className="bu-reading-session"><ReadingSplitPane skill={attempt.skill} sections={attempt.sections} values={values} disabled={locked} onChange={edit}
     title={title ?? (attempt.mode === 'TEST' ? 'Full test' : attempt.sections[0].title)} startedAt={attempt.startedAt} countdown={seconds}
     feedback={feedback} submissionDisabled={submitDisabled}
     renderAnswer={id=>{ const row = groups.get(id)!; return <ApiAttemptAnswer {...row} values={values} disabled={locked} set={edit}/>; }}
@@ -163,5 +166,5 @@ function ActiveRoom({ attempt, repository, userId, title, complete }: {
       <Button disabled={submitDisabled} onClick={()=>void submit()}>Confirm submission</Button>
       <Button variant="outline" onClick={()=>setConfirm(false)}>Back</Button>
     </> : null} onCancelConfirmation={()=>setConfirm(false)}
-  />;
+  /></div>;
 }

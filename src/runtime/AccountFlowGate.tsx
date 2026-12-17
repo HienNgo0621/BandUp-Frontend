@@ -53,6 +53,8 @@ export function AccountFlowGate({ children }: { children: ReactNode }) {
   if (register) {
     const apiPath = pathname.toLowerCase();
     if (apiPath === '/register/student') return <StudentRegistrationForm key={pathname}/>;
+    if (apiPath === '/apply') return <TeacherApplicationDraft key={pathname} apiMode/>;
+    if (apiPath === '/application-status') return <ApplicantStatusPage/>;
     if (apiPath === '/forgot-password') return <AuthLayout eyebrow="Account recovery" title="Forgot your password?" description="Enter the email address for your account.">
       <form className="auth-form" onSubmit={event => event.preventDefault()}>
         <Input label="Email address" type="email" autoComplete="email" required disabled/>
@@ -61,8 +63,15 @@ export function AccountFlowGate({ children }: { children: ReactNode }) {
         <p className="auth-smallprint"><Link to="/login">Back to log in</Link></p>
       </form>
     </AuthLayout>;
-    return <AuthLayout eyebrow="Email verification" title="Email verification" description="Student accounts can sign in immediately after registration.">
+    return <AuthLayout eyebrow="Email verification" title="Verify your email" description="Student accounts can sign in immediately after registration.">
+      <Feedback tone="info">Email activation is unavailable in API mode.</Feedback>
+      <div className="auth-form">
+        <Input label="Email address" type="email" disabled/>
+        <PasswordField label="Password" disabled/>
+        <Button type="button" disabled>Activate account</Button>
+      </div>
       <Link className="btn b1" to="/login">Back to log in</Link>
+      <Link className="text-link" to="/signup">Back to sign up</Link>
     </AuthLayout>;
   }
   if (developmentRequested() && user) return <Navigate to={ROLE_BASE_PATH[user.role]} replace/>;

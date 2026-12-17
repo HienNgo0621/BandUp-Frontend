@@ -78,7 +78,7 @@ describe('API Practice Catalogue through application routes', () => {
     expect(screen.queryByText('Hotel Booking')).toBeNull();
     fireEvent.click(screen.getByRole('link', { name: 'Full tests' }));
     const testLink = await screen.findByRole('link', { name: 'View details for Synthetic test' });
-    expect(screen.queryByLabelText('Question type')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Question type' })).toBeNull();
     fireEvent.click(testLink);
     expect(await screen.findByText(/Default 60 min/)).toBeVisible();
     expect(document.querySelector(`img[src="${coverImageUrl}"]`)).toBeInTheDocument();
@@ -104,11 +104,11 @@ describe('API Practice Catalogue through application routes', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Passage 2' }));
     expect(await screen.findByText('Page 1 of 2')).toBeVisible();
     expect(paths()).toContain(`${sections}?page=1&pageSize=20&skill=READING&part=2`);
-    fireEvent.change(screen.getByLabelText('Question type'), { target: { value: 'GAP_FILLING' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Question type' }), { target: { value: 'GAP_FILLING' } });
     expect(await screen.findByText('25 activities')).toBeVisible();
     expect(paths()).toContain(`${sections}?page=1&pageSize=20&skill=READING&part=2&questionType=GAP_FILLING`);
     expect(screen.queryByRole('radio', { name: 'Passage 4' })).toBeNull();
-    expect(screen.queryByText('Source')).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Source' })).toBeDisabled();
   });
 
   it('shows loading, network error, retry, and a genuine empty result without mock content', async () => {
@@ -136,6 +136,7 @@ describe('API Practice Catalogue through application routes', () => {
     const older = deferred();
     const leaving = deferred();
     respondToCatalogue(url => {
+      if (url.pathname==='/api/v1/forum/sections') return catalogueJson(cataloguePage([]));
       if (!url.searchParams.has('q')) return older.pending;
       if (url.searchParams.get('q') === 'leave') return leaving.pending;
       return catalogueJson(cataloguePage([{ ...sectionDto, title: 'Filtered passage' }]));
@@ -155,7 +156,8 @@ describe('API Practice Catalogue through application routes', () => {
     await act(async () => { await router.navigate('/practice/speaking'); });
     expect(leavingSignal?.aborted).toBe(true);
     await act(async () => { leaving.resolve(catalogueJson(cataloguePage([sectionDto]))); });
-    expect(screen.getByText('Practice is not integrated in API mode yet.')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Speaking Practice' })).toBeVisible();
+    expect(await screen.findByText('No exercises match these filters.')).toBeVisible();
     expect(screen.queryByText(sectionDto.title)).toBeNull();
   });
 

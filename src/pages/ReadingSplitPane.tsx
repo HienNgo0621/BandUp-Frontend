@@ -3,7 +3,7 @@ import {ListeningAudio, RemotePracticeAudio} from '../components/exam/ListeningA
 import type {ObjectiveSkill} from '../services/domain/objectivePractice';
 import { useEffect, useRef, useState, useId, type CSSProperties, type ReactNode, type KeyboardEvent, type PointerEvent } from 'react';
 import type { PracticeSectionView, ReadingReviewMark } from '../services/domain/contracts';
-import { Button } from '../components/ui/Button';
+import { PracticeChoiceAnswers, PracticeTextAnswer } from '../components/exam/PracticeAnswerControls';
 import '../styles/reading-room.css';
 import { StructuredQuestionGroup } from '../components/exam/StructuredQuestionGroup';
 import { safeHtml } from '../services/domain/questionAuthoring';
@@ -143,11 +143,10 @@ export function ReadingSplitPane({ skill='Reading', sections, values, disabled, 
                 ref={node => { if (node) questionNodes.current.set(question.id, node); else questionNodes.current.delete(question.id); }} onFocus={() => setActiveQuestion(question.id)}>
                 <legend><span>{question.number}.</span><ExamText id={`question:${question.id}`} text={question.prompt}/></legend>
                 {!mark&&<button type="button" className="exam-flag" aria-label={`Flag question ${question.number}`} aria-pressed={flags.has(question.id)} onClick={()=>setFlags(old=>{const next=new Set(old);if(next.has(question.id))next.delete(question.id);else next.add(question.id);return next;})}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill={flags.has(question.id)?'currentColor':'none'} stroke="currentColor" strokeWidth={1.8}><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>}
-                {renderAnswer ? renderAnswer(question.id) : question.options ? <div className="bu-reading-options">
-                  {question.options.map(option => <label key={option} className="bu-reading-option" data-selected={value===option}><input type="radio" name={`${uid}-${question.id}`} checked={value === option} disabled={disabled}
-                    onChange={() => onChange(question.id, option)}/><span>{option}</span></label>)}
-                  {!mark&&<Button variant="outline" size="sm" disabled={!value} onClick={() => onChange(question.id, '')}>Clear answer</Button>}
-                </div> : <label className="bu-reading-answer-label">Answer {question.number}<input className="inp bu-reading-answer" value={value} disabled={disabled} onChange={event => onChange(question.id, event.target.value)}/></label>}
+                {renderAnswer ? renderAnswer(question.id) : question.options ? <PracticeChoiceAnswers
+                  choices={question.options.map(option=>({key:option,label:option,checked:value===option,disabled}))}
+                  select={option=>onChange(question.id,option)} clear={!mark ? { action:()=>onChange(question.id,''), disabled:!value } : undefined}/>
+                  : <PracticeTextAnswer number={question.number} value={value} disabled={disabled} change={answer=>onChange(question.id,answer)}/>}
                 {mark&&<div className="bu-review-explain"><button type="button" onClick={()=>onExplanation?.(mark)}>Explanation</button></div>}
               </fieldset>;
             })}

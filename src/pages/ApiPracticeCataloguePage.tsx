@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ReadingActivityCard } from '../components/public/ReadingActivityCard';
 import { ReadingLibraryFrame } from '../components/public/ReadingLibraryLayout';
@@ -6,6 +6,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Feedback } from '../components/ui/Feedback';
 import { Icon } from '../components/ui/Icon';
+import { Modal } from '../components/ui/Modal';
 import { useRepositoryAccess } from '../contexts/RepositoryIntegrationContext';
 import { useApiRead } from '../hooks/useApiRead';
 import { ApiPracticeStart } from './ApiPracticeStart';
@@ -106,13 +107,13 @@ function CatalogueList({ skill, catalogue }: { skill: ObjectiveSkill; catalogue:
     else next.set('page', String(index));
     return toSearch(next);
   }
-  const headingAction = <nav className="workspace-actions" aria-label="Catalogue view">
+  const viewLinks = <nav className="workspace-actions" aria-label="Catalogue view">
     <Link className={`btn ${kind === 'sections' ? 'b1' : 'b4'}`} aria-current={kind === 'sections' ? 'page' : undefined} to={{ search: switchList('sections') }}>Sections</Link>
     <Link className={`btn ${kind === 'tests' ? 'b1' : 'b4'}`} aria-current={kind === 'tests' ? 'page' : undefined} to={{ search: switchList('tests') }}>Full tests</Link>
     {user?.role === 'student' && <Link className="btn b4" to="/workspace/student/history">Learning History</Link>}
   </nav>;
 
-  return <ReadingLibraryFrame skill={skill} headingAction={headingAction} filters={<>
+  return <ReadingLibraryFrame skill={skill} filters={<>
     <label className="reading-filter-search"><span className="sr-only">Search activities</span><input className="inp" type="search" placeholder="Search activities" maxLength={100} value={search} onChange={event=>filterBy('q', event.target.value)}/></label>
     {kind === 'sections' && <>
       <fieldset><legend>{skill === 'Reading' ? 'Passage' : 'Part'}</legend>
@@ -121,21 +122,25 @@ function CatalogueList({ skill, catalogue }: { skill: ObjectiveSkill; catalogue:
           <span>{index ? cataloguePartLabel(skill, index) : skill === 'Reading' ? 'All passages' : 'All parts'}</span>
         </label>)}
       </fieldset>
-      <label htmlFor="catalogue-question-type">Question type</label>
-      <select className="inp" id="catalogue-question-type" value={questionType ?? ''} onChange={event=>filterBy('questionType', event.target.value)}>
-        <option value="">All question types</option>
-        {Object.entries(catalogueQuestionTypes).map(([value, label])=><option key={value} value={value}>{label}</option>)}
-      </select>
+      <fieldset><legend>Question type</legend>
+        <select className="inp" aria-label="Question type" value={questionType ?? ''} onChange={event=>filterBy('questionType',event.target.value)}>
+          <option value="">All question types</option>
+          {Object.entries(catalogueQuestionTypes).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+        </select>
+      </fieldset>
     </>}
+    <fieldset><legend>Source</legend>
+      <select className="inp" aria-label="Source" disabled><option>Source filter unavailable</option></select>
+    </fieldset>
     {filtered && <Button variant="outline" size="sm" onClick={resetFilters}>Reset filters</Button>}
   </>}>
     {expanded => {
-      if (!result) return <Feedback tone="info">Loading practice activities…</Feedback>;
-      if (!result.ok) return <CatalogueError error={result.error} retry={retry}/>;
+      if (!result) return <>{viewLinks}<Feedback tone="info">Loading practice activities…</Feedback></>;
+      if (!result.ok) return <>{viewLinks}<CatalogueError error={result.error} retry={retry}/></>;
       const { items, page: current, pageSize, total } = result.value;
       const lastPage = Math.max(1, Math.ceil(total / pageSize));
       return <>
-        <div className="reading-library-count"><span role="status">{total} {total === 1 ? 'activity' : 'activities'}</span>{!expanded && filtered && <small>Filters applied</small>}</div>
+        <div className="reading-library-count"><div><span role="status">{total} {total === 1 ? 'activity' : 'activities'}</span>{!expanded && filtered && <small> · Filters applied</small>}</div>{viewLinks}</div>
         {items.length > 0 ? <div className="reading-library-grid">{items.map(entry => <CatalogueCard
           key={entry.id} entry={entry} to={detailLink(params, kind === 'tests' ? 'test' : 'section', entry.id)}/>)}</div>
           : <div className="reading-library-empty"><Icon name="book-open" size={26}/>
@@ -152,14 +157,24 @@ function CatalogueList({ skill, catalogue }: { skill: ObjectiveSkill; catalogue:
 }
 
 function CatalogueCard({ entry, to }: { entry: CatalogueEntry; to: string }) {
+  const { user } = useAuth();
+  const [history, setHistory] = useState(false);
   const label = 'part' in entry
     ? entry.part === null ? 'Standalone section' : cataloguePartLabel(entry.skill, entry.part)
     : 'Full test';
   return <ReadingActivityCard title={entry.title} skill={entry.skill} coverUrl={entry.coverUrl} label={label}
     metadata={[`${entry.questionCount} questions`, ('topic' in entry ? entry.topic : entry.test?.title) ?? '']}
     questionTypes={'questionTypes' in entry ? entry.questionTypes.map(type => catalogueQuestionTypes[type]) : undefined}>
-    <Link className="btn b1" aria-label={`View details for ${entry.title}`} to={{ search: to }}>View details</Link>
-    <LastAttempt entry={entry}/>
+    {'part' in entry ? <ApiPracticeStart compact skill={entry.skill} id={entry.id} title={entry.title} questionCount={entry.questionCount}/>
+      : <Link className="btn b1" to={{ search: to, hash: '#start-practice' }}>Start full test</Link>}
+    <Link className="btn b4" aria-label={`View details for ${entry.title}`} to={{ search: to }}>View details</Link>
+    {user?.role==='student' && entry.lastAttempt && <>
+      <Button size="sm" variant="outline" onClick={()=>setHistory(true)}>History</Button>
+      <Modal open={history} onClose={()=>setHistory(false)} title="Saved attempts and results" size="sm">
+        <div className="bu-card-history-modal"><LastAttempt entry={entry}/><Link to="/workspace/student/history">Learning History</Link></div>
+      </Modal>
+    </>}
+    {!history && <LastAttempt entry={entry}/>}
   </ReadingActivityCard>;
 }
 
@@ -168,7 +183,7 @@ function LastAttempt({ entry }: { entry: CatalogueEntry }) {
   const result = entry.lastAttempt;
   if (!result) return null;
   return <small className="reading-card-history">Last submitted · {'band' in result ? `Band ${result.band}` : `${result.score}/${result.maxScore}`} · <time dateTime={result.submittedAt}>{result.submittedAt.slice(0, 10)}</time>
-    {user?.role === 'student' && <> · <Link to={apiAttemptLocation(entry.skill, result.id)} state={{ title: entry.title }}>View result</Link></>}
+    {user?.role === 'student' && <> · <Link to={apiAttemptLocation(entry.skill, result.id)} state={{ title: entry.title, catalogueId: entry.id }}>View result</Link></>}
   </small>;
 }
 

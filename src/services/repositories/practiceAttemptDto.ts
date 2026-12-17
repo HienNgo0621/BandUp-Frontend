@@ -73,12 +73,12 @@ const groupLabels: Record<CatalogueQuestionType, QuestionType> = {
   OTHER: 'Other',
 };
 
-function choices(value: unknown): PracticeChoice[] {
+function choices(value: unknown, textOptional = false): PracticeChoice[] {
   const entries = array(value, option => {
     const dto = object(option);
     const key = text(dto.key);
     if (!key || key.length > 10) throw new Error();
-    return { key, text: text(dto.text) };
+    return { key, text: textOptional && dto.text === undefined ? '' : text(dto.text) };
   });
   if (entries.length < 2 || new Set(entries.map(entry => entry.key)).size !== entries.length) throw new Error();
   return entries;
@@ -141,7 +141,7 @@ function content(value: unknown, reviewed: boolean) {
         if (!isCatalogueQuestionType(questionType)) throw new Error();
         const shared = questionType.startsWith('MATCHING_') || questionType === 'MAP_DIAGRAM' ? object(group.sharedOptions) : null;
         if (shared && typeof shared.allowReuse !== 'boolean') throw new Error();
-        const options = shared ? choices(shared.options) : [];
+        const options = shared ? choices(shared.options, questionType === 'MAP_DIAGRAM') : [];
         const questions = array(group.questions, (value): AttemptQuestion => {
           const question = object(value);
           const item = {
