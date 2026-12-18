@@ -11,13 +11,13 @@ vi.mock('../NotificationMenu', () => ({ NotificationMenu: () => <button>Notifica
 
 function renderHeader() { return render(<MemoryRouter><PublicHeader/></MemoryRouter>); }
 describe('compact public navigation', () => {
-  it('links Forum directly and keeps Mock Tests under Practice only', () => {
+  it('links Forum directly and hides paused Mock Tests', () => {
     renderHeader(); const nav = screen.getByRole('navigation', { name: 'Main navigation' });
     expect(within(nav).getByRole('link', { name: 'Forum' })).toHaveAttribute('href','/forum');
     expect(within(nav).queryByRole('button', { name: 'Community' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'Mock Tests' })).not.toBeInTheDocument();
     fireEvent.click(within(nav).getByRole('button', { name: 'Practice' }));
-    expect(within(nav).getByRole('link', { name: 'Mock Tests' })).toHaveAttribute('href','/mocks');
+    expect(within(nav).queryByRole('link', { name: 'Mock Tests' })).not.toBeInTheDocument();
   });
   it('closes the Practice dropdown on Escape and returns focus', () => {
     renderHeader(); const nav=screen.getByRole('navigation',{name:'Main navigation'});
@@ -59,10 +59,10 @@ describe('v10 authenticated shell', () => {
     expect(within(sidebar).getByRole('link',{name:'Forum'})).toHaveAttribute('href','/workspace/teacher/forum');
     expect(screen.queryByRole('banner')).not.toBeInTheDocument();
   });
-  it('keeps Mock Tests inside the Student Practice dropdown', () => {
+  it('hides paused Mock Tests from the Student Practice dropdown', () => {
     renderShell('student'); const top=screen.getByRole('banner');
     expect(within(top).queryByRole('link',{name:'Mock Tests'})).not.toBeInTheDocument();
     fireEvent.click(within(top).getByRole('button',{name:'Practice'}));
-    expect(within(top).getByRole('link',{name:'Mock Tests'})).toHaveAttribute('href','/workspace/student/mocks');
+    expect(within(top).queryByRole('link',{name:'Mock Tests'})).not.toBeInTheDocument();
   });
 });

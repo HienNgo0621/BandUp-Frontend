@@ -126,7 +126,7 @@ export function PlaceholderPage({
             <Link to="/practice/reading">Reading</Link>
             <Link to="/practice/writing">Writing</Link>
             <Link to="/practice/speaking">Speaking</Link>
-            <Link to="/mocks">Mock Tests</Link>
+            <Link to="/practice/reading">Reading practice</Link>
             <Link to="/forum">Forum</Link>
             <Link to="/about">About</Link>
           </div>

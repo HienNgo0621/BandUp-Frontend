@@ -1,3 +1,4 @@
+import {subjectiveParts,parsePracticeAnswers,readLocalPractice,buildPracticeReview,practiceReviewSnapshot,validMediaReference} from '../domain/subjectivePractice';
 import {parseTargets} from '../domain/learningTargets';
 import {isObjectiveSkill,estimatedListeningBand} from '../domain/objectivePractice';
 import {getLocalMedia as getCoverMedia,mediaKind as coverMediaKind} from '../domain/questionMedia';
@@ -23,8 +24,8 @@ import { accountView, ownAccountView, applicationView, attemptView, contentSumma
 
 export type MockOperation = 'users.me' | 'users.managed' | 'users.updateProfile' | 'users.setStatus' |
   'learning.notes' | 'learning.plan' | 'learning.history' | 'learning.setTaskDone' | 'learning.targets' | 'learning.saveTargets' |
-  'attempts.get' | 'attempts.catalog' | 'attempts.session' | 'attempts.start' | 'attempts.saveAnswers' | 'attempts.submit' | 'content.published' | 'content.managed' | 'content.getAuthoring' | 'content.saveAuthoring' | 'content.saveMockDraft' | 'content.lifecycle' |
-  'attempts.analysis' | 'forum.reports' | 'forum.reviewReport' | 'forum.likeComment' | 'forum.manageOwn' | 'forum.interact' | 'forum.list' | 'forum.get' | 'forum.comments' | 'forum.addComment' | 'forum.create' | 'forum.setVisibility' | 'grading.mine' | 'grading.forSubmission' |
+  'attempts.get' | 'attempts.catalog' | 'attempts.session' | 'attempts.start' | 'attempts.saveAnswers' | 'attempts.submit' | 'content.subjectiveParts' | 'content.published' | 'content.managed' | 'content.getAuthoring' | 'content.saveAuthoring' | 'content.saveMockDraft' | 'content.lifecycle' |
+  'attempts.analysis' | 'forum.reports' | 'forum.reviewReport' | 'forum.likeComment' | 'forum.manageOwn' | 'forum.managePractice' | 'forum.interact' | 'forum.list' | 'forum.get' | 'forum.comments' | 'forum.addComment' | 'forum.create' | 'forum.setVisibility' | 'grading.mine' | 'grading.forSubmission' | 'grading.gradePractice' |
   'notifications.mine' | 'notifications.markRead' | 'notifications.markAllRead' | 'applications.pendingReview' | 'applications.decide';
 export interface MockRepositoryOptions {
   storage: Pick<SnapshotPersistence, 'read' | 'compareAndSwap' | 'subscribe'>;
@@ -129,7 +130,41 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
   }
   function moderationView(snapshot:DomainSnapshot){return snapshot.forumReports.map(r=>{const post=snapshot.forumPosts.find(p=>p.id===r.postId&&p.visibility==='PUBLIC');return {id:r.id,reason:post?r.reason:'Content unavailable',status:r.status,createdAt:r.createdAt,...(post?{title:post.title,body:post.body}:{}),canHide:post?.status==='published'};});}
   function commentView(snapshot:DomainSnapshot,c:DomainSnapshot['forumComments'][number],p:Principal|null){const reactions=new Set(c.reactionUserIds??[]);return {id:c.id,authorName:snapshot.users.find(u=>u.id===c.authorId)?.name??'Unknown author',body:c.body,parentId:c.parentId,createdAt:c.createdAt,reactionCount:reactions.size,viewerLiked:!!p&&reactions.has(p.userId)};}
-  function feedView(snapshot:DomainSnapshot,post:DomainSnapshot['forumPosts'][number],p:Principal|null){const view=postView(post);const submission=post.submissionId?snapshot.submissions.find(s=>s.id===post.submissionId&&s.studentId===post.authorId&&canReadForumVisibility(p?.role??'guest',p?.userId??null,s.studentId,s.visibility)):undefined;return {...view,authorName:view.authorName??snapshot.users.find(u=>u.id===post.authorId)?.name,viewerLiked:!!p&&!!post.reactionUserIds?.includes(p.userId),graded:!!submission&&submission.status==='graded'&&snapshot.grading.some(g=>g.submissionId===submission.id)};}
+  function ownedPractice(snapshot:DomainSnapshot,post:DomainSnapshot['forumPosts'][number],p:Principal|null){
+    if(!p||p.role!=='student'||post.authorId!==p.userId||post.ownerId!==p.userId||post.status!=='published'||!post.submissionId||!post.visibility||snapshot.users.find(u=>u.id===p.userId)?.status!=='active')return;
+    const linked=snapshot.submissions.filter(s=>s.relatedForumPostId===post.id);
+    if(linked.length!==1)return;const submission=linked[0];
+    if(submission.id!==post.submissionId||submission.ownerId!==p.userId||submission.studentId!==p.userId||submission.visibility!==post.visibility||submission.status!=='posted'||snapshot.grading.some(g=>g.submissionId===submission.id)||snapshot.forumPosts.some(x=>x.id!==post.id&&x.submissionId===submission.id)||snapshot.forumReports.some(r=>r.postId===post.id&&r.status==='open'))return;
+    if(submission.skill!=='Writing'&&submission.skill!=='Speaking')return;
+    const answers=readLocalPractice(submission.content);if(!answers)return;
+    // Old local posts have no stored prompts; hydrate from the still-published original section when available.
+    const original=submission.taskId?subjectiveParts(snapshot,submission.skill).find(x=>x.id===submission.taskId):undefined;
+    return {submission,answers:answers.map(a=>({...a,prompt:a.prompt??original?.questions.find(q=>q.id===a.questionId)?.prompt}))};
+  }
+  function linkedPractice(snapshot:DomainSnapshot,post:DomainSnapshot['forumPosts'][number]){
+    if(!post.submissionId)return;const links=snapshot.submissions.filter(s=>s.relatedForumPostId===post.id);
+    if(links.length!==1)return;const s=links[0];if(s.id!==post.submissionId||s.studentId!==post.authorId||s.ownerId!==post.authorId||s.visibility!==post.visibility||!['posted','graded'].includes(s.status)||snapshot.forumPosts.some(x=>x.id!==post.id&&x.submissionId===s.id))return;
+    const review=buildPracticeReview(snapshot,s);if(review)return {submission:s,review};
+  }
+  function reviewable(snapshot:DomainSnapshot,post:DomainSnapshot['forumPosts'][number],p:Principal|null){
+    const linked=linkedPractice(snapshot,post);
+    return p?.role==='teacher'&&snapshot.users.some(u=>u.id===p.userId&&u.status==='active')&&canReadForumPost(p.role,p.userId,post)&&linked?.submission.status==='posted'&&!snapshot.grading.some(g=>g.submissionId===linked.submission.id)&&!snapshot.forumReports.some(r=>r.postId===post.id&&r.status==='open')?linked:undefined;
+  }
+  async function verifiedImages(refs:unknown):Promise<boolean>{
+    if(!Array.isArray(refs)||refs.length>4||new Set(refs).size!==refs.length||!refs.every(validMediaReference))return false;
+    try{for(const ref of refs){const media=await getCoverMedia(ref);if(!media||coverMediaKind(media.mime)!=='image'||!(media.bytes instanceof Blob)||media.bytes.size<1||media.bytes.size>5*1024*1024)return false;}return true;}catch{return false;}
+  }
+  function feedView(snapshot:DomainSnapshot,post:DomainSnapshot['forumPosts'][number],p:Principal|null){
+   const view=postView(post),visible=canReadForumPost(p?.role??'guest',p?.userId??null,post),linked=visible?linkedPractice(snapshot,post):undefined;
+   const submission=post.submissionId?snapshot.submissions.find(s=>s.id===post.submissionId&&s.studentId===post.authorId&&canReadForumVisibility(p?.role??'guest',p?.userId??null,s.studentId,s.visibility)):undefined;
+   const own=ownedPractice(snapshot,post,p),grade=linked&&snapshot.grading.find(g=>g.submissionId===linked.submission.id&&(p?.userId===post.authorId||p?.userId===g.teacherId));
+   return {...view,...(own?{practiceOwner:{visibility:post.visibility!,...(own.submission.skill==='Writing'&&own.answers.every(a=>typeof a.text==='string'&&typeof a.prompt==='string')?{editableAnswers:own.answers}: {})}}:{}), authorName:view.authorName??snapshot.users.find(u=>u.id===post.authorId)?.name,viewerLiked:!!p&&!!post.reactionUserIds?.includes(p.userId),...(parsePracticeAnswers(submission?.content).length?{practiceAnswers:parsePracticeAnswers(submission?.content)}:{}),...(linked?{practiceReview:linked.review}:{}),...(reviewable(snapshot,post,p)?{reviewable:true}:{}),...(grade?{practiceGrade:{bandScore:grade.bandScore,feedback:grade.feedback,rubricScores:grade.rubricScores,teacherName:snapshot.users.find(u=>u.id===grade.teacherId)?.name??'Teacher'}}:{}),graded:!!submission&&submission.status==='graded'&&snapshot.grading.some(g=>g.submissionId===submission.id)};
+  }
+  function historyLink(snapshot:DomainSnapshot,h:DomainSnapshot['practiceHistory'][number]){
+    if(!['Writing','Speaking'].includes(h.skill))return historyView(h);
+    const matches=snapshot.submissions.filter(s=>s.studentId===h.userId&&s.ownerId===h.ownerId&&(h.submissionId?s.id===h.submissionId:s.title===h.title&&s.createdAt===h.timestamp&&s.skill===h.skill));
+    const s=matches.length===1&&['posted','graded'].includes(matches[0].status)?matches[0]:undefined;const post=s?.relatedForumPostId?snapshot.forumPosts.find(p=>p.id===s.relatedForumPostId&&p.submissionId===s.id&&p.authorId===h.userId&&p.ownerId===h.ownerId&&p.status==='published'&&p.visibility===s.visibility):undefined;const grade=s&&snapshot.grading.find(g=>g.submissionId===s.id);return {...historyView({...h,...(s?{submissionId:s.id,exerciseId:s.taskId}:{}),...(grade?{score:grade.bandScore}:{})}),...(post?{submissionPostId:post.id}:{})};
+  }
   return {
     users: {
       managed: () => read('users.managed', ['admin'], ({ snapshot }) => ok(snapshot.users.map(accountView))),
@@ -173,7 +208,7 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
       plan: () => read('learning.plan', ['student'], ({ snapshot, principal: p }) => ok(Object.fromEntries(Object.entries(snapshot.studyPlan).flatMap(([day, tasks]) => {
         const owned = tasks.filter((t) => t.ownerId === p?.userId).map(taskView); return owned.length ? [[day, owned]] : [];
       })))),
-      history: () => read('learning.history', ['student'], ({ snapshot, principal: p }) => ok(snapshot.practiceHistory.filter((h) => h.ownerId === p?.userId).map(historyView))),
+      history: () => read('learning.history', ['student'], ({ snapshot, principal: p }) => ok(snapshot.practiceHistory.filter((h) => h.ownerId === p?.userId).map(h=>historyLink(snapshot,h)))),
       setTaskDone: async (taskId, done, write) => {
         const context = await load('learning.setTaskDone', ['student']); if (!context.ok) return context;
         if (!id(taskId) || typeof done !== 'boolean') return invalid();
@@ -291,7 +326,7 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
         return save(context.value, revision.value, attemptView(finalized), true, intent);
       },
     },
-    content: { managed: () => read('content.managed', ['admin'], ({ snapshot }) => ok(snapshot.questionBank.map(q => ({ ...contentSummary(q), lifecycle:lifecycleOf(q), attemptCount:snapshot.attempts.filter(a=>a.questionSetId===q.id).length, mockReferences:mockReferenceCount(snapshot,q.id), ...(q.authoring ? { authoringAvailable: true } : {}), ...(q.status === 'Draft' && q.skill === 'Mock Test' && q.mockDefinition ? { mockDraft: {id:q.id,title:q.title,components:q.mockDefinition.components} } : {}), ...(isObjectiveSkill(q.skill) ? { readingReady: readingSections(q).ok } : {}) })))),
+    content: { managed: () => read('content.managed', ['admin'], ({ snapshot }) => ok(snapshot.questionBank.map(q => ({ ...contentSummary(q), ...(q.authoring?{sectionNumbers:q.authoring.test.sections.map(s=>s.part_number)}:q.sections?.length?{sectionNumbers:q.sections.map((_,i)=>i+1)}:{}), lifecycle:lifecycleOf(q), attemptCount:snapshot.attempts.filter(a=>a.questionSetId===q.id).length, mockReferences:mockReferenceCount(snapshot,q.id), ...(q.authoring ? { authoringAvailable: true } : {}), ...(q.status === 'Draft' && q.skill === 'Mock Test' && q.mockDefinition ? { mockDraft: {id:q.id,title:q.title,components:q.mockDefinition.components} } : {}), ...(isObjectiveSkill(q.skill) ? { readingReady: readingSections(q).ok } : {}) })))),
       lifecycle: async (input,write) => {
         const context=await load('content.lifecycle',['admin']);if(!context.ok)return context;
         if(!options.enableMutationWorkflows)return notSupported();
@@ -361,6 +396,7 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
         snapshot.questionBank = previous ? snapshot.questionBank.map(q => q.id === row.id ? row : q) : [...snapshot.questionBank,row];
         return save(context.value,write,test,true,JSON.stringify(['question-authoring',parsed,publish]));
       },
+      subjectiveParts: (skill) => read('content.subjectiveParts',undefined,({snapshot})=>skill==='Writing'||skill==='Speaking'?ok(subjectiveParts(snapshot,skill)):invalid(),true),
       published: () => read('content.published', undefined,
       ({ snapshot }) => ok(snapshot.questionBank.filter((q) => q.status === 'Published').flatMap(q => {
         const summary = contentSummary(q);
@@ -368,11 +404,27 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
         const sections = readingSections(q);
         if(!sections.ok)return [{...summary,readingReady:false}];
         const full={...summary,readingReady:true,...readingFilterMetadata(sections.value)};
-        return [full,...partPracticeOptions(q).flatMap(p=>{const selected=sections.value.filter(s=>s.id===p.partId);return selected.length?[{...summary,id:p.id,title:p.title,readingReady:true,...readingFilterMetadata(selected)}]:[];})];
+        return [...(q.authoring?.test.standalonePart!==undefined?[]:[full]),...partPracticeOptions(q).flatMap(p=>{const selected=sections.value.filter(s=>s.id===p.partId);return selected.length?[{...summary,id:p.id,title:p.title,readingReady:true,...readingFilterMetadata(selected)}]:[];})];
       })), true) },
       forum: {
       likeComment:async(postId,commentId,liked,write)=>{if(!options.enableMutationWorkflows)return notSupported();const context=await load('forum.likeComment',['student','teacher']);if(!context.ok)return context;const {snapshot,principal:p}=context.value;if(!p||snapshot.users.find(u=>u.id===p.userId)?.status!=='active')return denied();if(!id(postId)||!id(commentId)||typeof liked!=='boolean')return invalid();const post=snapshot.forumPosts.find(x=>x.id===postId&&canReadForumPost(p.role,p.userId,x));if(!post)return missing();const c=snapshot.forumComments.find(x=>x.id===commentId&&x.postId===postId&&!x.hidden);if(!c||c.parentId&&!snapshot.forumComments.some(x=>x.id===c.parentId&&x.postId===postId&&!x.hidden&&!x.parentId))return missing();const ids=new Set(c.reactionUserIds??[]),dirty=ids.has(p.userId)!==liked;if(dirty){if(liked)ids.add(p.userId);else ids.delete(p.userId);c.reactionUserIds=[...ids];}return save(context.value,write,commentView(snapshot,c,p),dirty,JSON.stringify(['forum.likeComment',postId,commentId,liked]));},
-      manageOwn:async(postId,input,write)=>{if(!options.enableMutationWorkflows)return notSupported();const context=await load('forum.manageOwn',['student','teacher']);if(!context.ok)return context;const {snapshot,principal:p}=context.value;if(!p||snapshot.users.find(u=>u.id===p.userId)?.status!=='active')return denied();if(!id(postId)||!input||!['edit','delete'].includes(input.kind))return invalid();const post=snapshot.forumPosts.find(x=>x.id===postId&&x.authorId===p.userId&&x.ownerId===p.userId&&x.status==='published');if(!post)return missing();if(post.submissionId||snapshot.submissions.some(s=>s.relatedForumPostId===postId))return failure('unsupported','Linked assessment posts cannot be edited or deleted here.');let dirty=false;if(input.kind==='delete'){post.status='deleted';dirty=true;}else{if(snapshot.forumReports.some(r=>r.postId===postId&&r.status==='open'))return failure('unsupported','A reported post cannot be edited until review is complete.');if(typeof input.title!=='string'||typeof input.body!=='string'||!Array.isArray(input.tags)||input.tags.some(t=>typeof t!=='string'))return invalid();const title=input.title.trim(),body=input.body.trim(),tags=[...new Set(input.tags.map(t=>t.trim()).filter(Boolean))];if(!title||title.length>160||!body||body.length>12000||tags.length>8||tags.some(t=>t.length>40))return invalid();dirty=title!==post.title||body!==post.body||JSON.stringify(tags)!==JSON.stringify(post.tags);if(dirty){post.title=title;post.body=body;post.tags=tags;}}if(dirty)post.updatedAt=Date.now();return save(context.value,write,feedView(snapshot,post,p),dirty,JSON.stringify(['forum.manageOwn',postId,input]));},
+      managePractice:async(postId,input,write)=>{
+        if(!options.enableMutationWorkflows)return notSupported();const context=await load('forum.managePractice',['student']);if(!context.ok)return context;
+        const {snapshot,principal:p}=context.value;if(!p||!id(postId)||!input||!['edit','visibility','delete'].includes(input.kind))return invalid();
+        const post=snapshot.forumPosts.find(x=>x.id===postId&&x.authorId===p.userId);if(!post)return missing();
+        const own=ownedPractice(snapshot,post,p);if(!own)return failure('unsupported','This linked practice submission is not editable.');
+        const {submission,answers}=own;
+        if(input.kind==='delete'){post.status='deleted';submission.status='deleted';}
+        else if(input.kind==='visibility'){if(!['PUBLIC','TEACHER_ONLY','ONLY_ME'].includes(input.visibility))return invalid();post.visibility=input.visibility;submission.visibility=input.visibility;}
+        else{
+          if(input.kind!=='edit'||submission.skill!=='Writing'||!Array.isArray(input.answers)||input.answers.length!==answers.length||answers.some(a=>typeof a.prompt!=='string'||typeof a.text!=='string'))return invalid();
+          const changed=[];for(const original of answers){const matches=input.answers.filter(a=>a?.questionId===original.questionId);if(matches.length!==1||typeof matches[0].text!=='string'||!matches[0].text.trim()||matches[0].text.length>10000)return invalid();changed.push({...original,text:matches[0].text.trim()});}
+          const body=changed.map(a=>a.prompt+'\n'+a.text).join('\n\n');if(body.length>12000)return failure('validation','Combined answers exceed 12,000 characters.');post.body=body;submission.content=JSON.stringify({...JSON.parse(submission.content??'{}'),kind:'bandup-local-practice',answers:changed});
+        }
+        post.updatedAt=Date.now();submission.updatedAt=post.updatedAt;
+        return save(context.value,write,feedView(snapshot,post,p),true,JSON.stringify(['forum.managePractice',postId,input]));
+      },
+      manageOwn:async(postId,input,write)=>{if(!options.enableMutationWorkflows)return notSupported();const context=await load('forum.manageOwn',['student','teacher']);if(!context.ok)return context;const {snapshot,principal:p}=context.value;if(!p||snapshot.users.find(u=>u.id===p.userId)?.status!=='active')return denied();if(!id(postId)||!input||!['edit','delete'].includes(input.kind))return invalid();const post=snapshot.forumPosts.find(x=>x.id===postId&&x.authorId===p.userId&&x.ownerId===p.userId&&x.status==='published');if(!post)return missing();if(post.submissionId||snapshot.submissions.some(s=>s.relatedForumPostId===postId))return failure('unsupported','Linked assessment posts cannot be edited or deleted here.');let dirty=false;if(input.kind==='delete'){post.status='deleted';dirty=true;}else{if(snapshot.forumReports.some(r=>r.postId===postId&&r.status==='open'))return failure('unsupported','A reported post cannot be edited until review is complete.');if(typeof input.title!=='string'||typeof input.body!=='string'||!Array.isArray(input.tags)||input.tags.some(t=>typeof t!=='string'))return invalid();const title=input.title.trim(),body=input.body.trim(),tags=[...new Set(input.tags.map(t=>t.trim()).filter(Boolean))];if(input.imageRefs!==undefined&&!await verifiedImages(input.imageRefs))return failure('validation','Choose up to four valid local images.');if(!title||title.length>160||!body||body.length>12000||tags.length>8||tags.some(t=>t.length>40))return invalid();dirty=title!==post.title||body!==post.body||JSON.stringify(tags)!==JSON.stringify(post.tags)||(input.imageRefs!==undefined&&JSON.stringify(input.imageRefs)!==JSON.stringify(post.imageRefs??[]));if(dirty){post.title=title;post.body=body;post.tags=tags;if(input.imageRefs!==undefined)post.imageRefs=[...input.imageRefs];}}if(dirty)post.updatedAt=Date.now();return save(context.value,write,feedView(snapshot,post,p),dirty,JSON.stringify(['forum.manageOwn',postId,input]));},
       reports:()=>read('forum.reports',['admin'],({snapshot})=>ok(moderationView(snapshot))),
       reviewReport:async(reportId,decision,write)=>{if(!options.enableMutationWorkflows)return notSupported();const context=await load('forum.reviewReport',['admin']);if(!context.ok)return context;const {snapshot,principal:p}=context.value;if(!p||snapshot.users.find(u=>u.id===p.userId)?.status!=='active')return denied();if(!id(reportId)||!['dismiss','hide'].includes(decision))return invalid();const report=snapshot.forumReports.find(r=>r.id===reportId);if(!report)return missing();if(report.status!=='open')return failure('conflict','This report has already been reviewed.');const now=Date.now();if(decision==='dismiss'){report.status='dismissed';report.updatedAt=now;}else{const post=snapshot.forumPosts.find(x=>x.id===report.postId&&x.visibility==='PUBLIC'&&x.status==='published');if(!post)return missing();post.status='hidden';post.updatedAt=now;for(const r of snapshot.forumReports){if(r.postId===post.id&&r.status==='open'){r.status='resolved';r.updatedAt=now;}}}return save(context.value,write,moderationView(snapshot),true,JSON.stringify(['forum.reviewReport',reportId,decision]));},
       interact:async(postId,input,write)=>{if(!options.enableMutationWorkflows)return notSupported();const context=await load('forum.interact',['student','teacher']);if(!context.ok)return context;const {snapshot,principal:p}=context.value;if(!p||snapshot.users.find(u=>u.id===p.userId)?.status!=='active')return denied();if(!id(postId)||!input||!['like','share','report'].includes(input.kind)||(input.kind==='like'&&typeof input.liked!=='boolean'))return invalid();const post=snapshot.forumPosts.find(x=>x.id===postId&&canReadForumPost(p.role,p.userId,x));if(!post)return missing();let dirty=false;if(input.kind==='like'){const ids=new Set(post.reactionUserIds??[]);const old=ids.has(p.userId);if(old!==input.liked){const base=Math.max(0,(post.reactionCount??0)-ids.size);if(input.liked)ids.add(p.userId);else ids.delete(p.userId);post.reactionUserIds=[...ids];post.reactionCount=base+ids.size;dirty=true;}}else if(input.kind==='share'){if(post.visibility!=='PUBLIC')return denied();post.shareCount=(post.shareCount??0)+1;dirty=true;}else {if(post.visibility!=='PUBLIC'||post.authorId===p.userId)return denied();if(!snapshot.forumReports.some(r=>r.postId===postId&&r.reporterId===p.userId&&r.status==='open')){const now=Date.now();snapshot.forumReports.push({id:'report:'+crypto.randomUUID(),postId,reporterId:p.userId,reason:'Community review requested',detail:'',status:'open',createdAt:now,updatedAt:now});dirty=true;}}return save(context.value,write,feedView(snapshot,post,p),dirty,JSON.stringify(['forum.interact',postId,input.kind,input.liked]));},
@@ -383,7 +435,7 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
       get: (postId) => read('forum.get', undefined, ({ snapshot, principal: p }) => {
         if (!id(postId)) return invalid();
         const post = snapshot.forumPosts.find((row) => row.id === postId && canReadForumPost(p?.role ?? 'guest', p?.userId ?? null, row));
-        return post ? ok(postView(post)) : missing();
+        return post ? ok(post.submissionId?feedView(snapshot,post,p):postView(post)) : missing();
       }, true),
       create: async (input, write) => {
         if(!options.enableMutationWorkflows)return notSupported();
@@ -393,8 +445,34 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
         if(!input||typeof input.title!=='string'||typeof input.body!=='string'||!['Writing','Speaking','Other'].includes(input.skill)||!['PUBLIC','TEACHER_ONLY','ONLY_ME'].includes(input.visibility)||!Array.isArray(input.tags)||input.tags.some(t=>typeof t!=='string'))return invalid();
         const title=input.title.trim(),body=input.body.trim(),tags=[...new Set(input.tags.map(t=>t.trim()).filter(Boolean))];
         if(!title||title.length>160||!body||body.length>12000||tags.length>8||tags.some(t=>t.length>40))return failure('validation','Enter a title and content, and at most eight tags of 40 characters each.');
-        const now=Date.now();const post:DomainSnapshot['forumPosts'][number]={id:'forum:'+crypto.randomUUID(),ownerId:p.userId,authorId:p.userId,authorName:actor.name,title,body,...(input.skill==='Other'?{}:{skill:input.skill}),tags,visibility:input.visibility,status:'published',createdAt:now,updatedAt:now};
-        snapshot.forumPosts.push(post);return save(context.value,write,postView(post),true,JSON.stringify(['forum.create',title,body,input.skill,tags,input.visibility]));
+        if(input.imageRefs!==undefined&&!await verifiedImages(input.imageRefs))return failure('validation','Choose up to four valid local images.');
+        const now=Date.now();const post:DomainSnapshot['forumPosts'][number]={id:'forum:'+crypto.randomUUID(),ownerId:p.userId,authorId:p.userId,authorName:actor.name,title,body,...(input.skill==='Other'?{}:{skill:input.skill}),tags,...(input.imageRefs?.length?{imageRefs:[...input.imageRefs]}:{}),visibility:input.visibility,status:'published',createdAt:now,updatedAt:now};
+        if(input.practice){
+          const practice=input.practice;
+          if(p.role!=='student'||input.skill==='Other'||!Array.isArray(practice.answers)||!Number.isInteger(practice.durationSeconds)||practice.durationSeconds<0||practice.durationSeconds>86400)return invalid();
+          const exercise=subjectiveParts(snapshot,input.skill).find(x=>x.id===practice.partId);
+          if(!exercise||practice.answers.length!==exercise.questions.length)return failure('validation','The exercise changed. Reopen it and answer every question.');
+          const formatted:string[]=[]; const answers=[];
+          for(const question of exercise.questions){
+            const answer=practice.answers.find(a=>a?.questionId===question.id);
+            if(!answer)return failure('validation','Answer every question.');
+            if(input.skill==='Writing'){
+              if(typeof answer.text!=='string'||!answer.text.trim()||answer.text.length>10000)return invalid();
+              answers.push({questionId:question.id,prompt:question.prompt,context:question.context,imageRef:question.imageRef,text:answer.text.trim()});
+              formatted.push(question.prompt+'\n'+answer.text.trim());
+            }else{
+              if(typeof answer.audioRef!=='string'||!Number.isInteger(answer.seconds)||answer.seconds!<1||answer.seconds!>600)return invalid();
+              try{const media=await getCoverMedia(answer.audioRef);if(!media||coverMediaKind(media.mime)!=='audio'||media.bytes.size<1||media.bytes.size>3*1024*1024)return invalid();}catch{return failure('storage-unavailable','Audio could not be verified.');}
+              answers.push({questionId:question.id,prompt:question.prompt,context:question.context,imageRef:question.imageRef,audioRef:answer.audioRef,seconds:answer.seconds});
+              formatted.push(question.prompt+'\nAudio recording ('+answer.seconds+'s)');
+            }
+          }
+          post.body=formatted.join('\n\n');if(post.body.length>12000)return failure('validation','Combined answer exceeds 12,000 characters.');
+          const submissionId='submission:'+crypto.randomUUID();post.submissionId=submissionId;
+          snapshot.submissions.push({id:submissionId,ownerId:p.userId,studentId:p.userId,skill:input.skill,title:exercise.title,status:'posted',visibility:input.visibility,relatedForumPostId:post.id,taskId:exercise.id,content:JSON.stringify({kind:'bandup-local-practice',answers,review:practiceReviewSnapshot(exercise)}),durationSeconds:practice.durationSeconds,createdAt:now,updatedAt:now});
+          snapshot.practiceHistory.unshift({id:'history:'+crypto.randomUUID(),ownerId:p.userId,userId:p.userId,skill:input.skill,title:exercise.title,timestamp:now,durationSeconds:practice.durationSeconds,submissionId,exerciseId:exercise.id});
+        }
+        snapshot.forumPosts.push(post);return save(context.value,write,input.practice?feedView(snapshot,post,p):postView(post),true,JSON.stringify(['forum.create',title,body,input.skill,tags,input.visibility,input.imageRefs??[],...(input.practice?[input.practice]:[])]));
       },
       setVisibility: async (postId, visibility, write) => {
         if (!options.enableMutationWorkflows) return unsupported('forum.setVisibility', ['student', 'teacher', 'admin'], { collection: 'forumPosts', id: postId });
@@ -421,6 +499,20 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
       },
     },
     grading: {
+      gradePractice:async(postId,input,write)=>{
+        if(!options.enableMutationWorkflows)return notSupported();const context=await load('grading.gradePractice',['teacher']);if(!context.ok)return context;
+        const {snapshot,principal:p}=context.value;
+        const validBand=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=9&&Number.isInteger(v*2);
+        if(!p||!id(postId)||!input||!validBand(input.bandScore)||!Array.isArray(input.rubricScores)||input.rubricScores.length!==4||!input.rubricScores.every(validBand)||typeof input.feedback!=='string'||!input.feedback.trim()||input.feedback.length>6000)return invalid();
+        const post=snapshot.forumPosts.find(x=>x.id===postId),linked=post&&reviewable(snapshot,post,p);
+        if(!linked)return failure('conflict','This submission is not available for grading. Refresh the queue.');
+        const now=Date.now(),submission=linked.submission;
+        const grade={id:'grade:'+crypto.randomUUID(),ownerId:p.userId,teacherId:p.userId,submissionId:submission.id,bandScore:input.bandScore,rubricScores:[...input.rubricScores],feedback:input.feedback.trim(),createdAt:now,updatedAt:now};
+        snapshot.grading.push(grade);submission.status='graded';submission.updatedAt=now;
+        for(const h of snapshot.practiceHistory)if(h.ownerId===submission.ownerId&&h.submissionId===submission.id){h.score=grade.bandScore;h.updatedAt=now;}
+        snapshot.notifications.push({id:'notification:'+crypto.randomUUID(),recipientId:submission.studentId,content:'Your '+submission.skill+' practice has been graded: '+submission.title,createdAt:now,updatedAt:now,readBy:[],relatedRoute:'/workspace/student/forum?post='+encodeURIComponent(postId),relatedEntityId:postId});
+        return save(context.value,write,gradeView(grade),true,JSON.stringify(['grading.gradePractice',postId,input]));
+      },
       mine: () => read('grading.mine', ['teacher'], ({ snapshot, principal: p }) => ok(snapshot.grading.filter((g) => g.ownerId === p?.userId).map(gradeView))),
       forSubmission: (submissionId) => read('grading.forSubmission', ['student', 'teacher'], ({ snapshot, principal: p }) => {
         if (!id(submissionId)) return invalid();

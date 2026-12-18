@@ -44,11 +44,11 @@ export const taskView = (t: OwnedStudyTask): OwnedStudyTask => ({
 });
 export const historyView = (h: OwnedHistory): OwnedHistory => ({
   id: h.id, ownerId: h.ownerId, userId: h.userId, title: h.title, skill: h.skill, timestamp: h.timestamp,
-  durationSeconds: h.durationSeconds, score: h.score, createdAt: h.createdAt, updatedAt: h.updatedAt,
+  durationSeconds: h.durationSeconds, score: h.score, submissionId:h.submissionId, exerciseId:h.exerciseId, createdAt: h.createdAt, updatedAt: h.updatedAt,
 });
 export const postView = (p: OwnedForumPost): OwnedForumPost => ({
   id: p.id, ownerId: p.ownerId, authorId: p.authorId, authorName: p.authorName, title: p.title, body: p.body,
-  skill: p.skill, topicId: p.topicId, topicKey: p.topicKey, tags: [...p.tags], visibility: p.visibility, status: p.status,
+  skill: p.skill, topicId: p.topicId, topicKey: p.topicKey, tags: [...p.tags], ...(p.imageRefs?{imageRefs:[...p.imageRefs]}:{}), visibility: p.visibility, status: p.status,
   submissionId: p.submissionId, reactionCount: p.reactionCount, commentCount: p.commentCount, shareCount: p.shareCount,
   createdAt: p.createdAt, updatedAt: p.updatedAt,
 });

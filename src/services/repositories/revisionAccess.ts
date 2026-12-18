@@ -17,7 +17,7 @@ export interface WorkspaceReads {
   users: RevisionedMethods<Pick<DomainRepositories['users'], 'me' | 'managed'>>;
   applications: RevisionedMethods<Pick<DomainRepositories['applications'], 'pendingReview'>>;
   learning: RevisionedMethods<Pick<DomainRepositories['learning'], 'notes' | 'plan' | 'history'>> & {targets?:()=>Promise<Result<Revisioned<LearningTargets>>>};
-  grading: RevisionedMethods<DomainRepositories['grading']>;
+  grading: RevisionedMethods<Pick<DomainRepositories['grading'],'mine'|'forSubmission'>>;
   notifications: RevisionedMethods<Pick<DomainRepositories['notifications'], 'mine'>>;
   forum: RevisionedMethods<Pick<DomainRepositories['forum'], 'list'>> & {reports?:()=>Promise<Result<Revisioned<import('../domain/contracts').ModerationItem[]>>>;comments?:(id:string)=>Promise<Result<Revisioned<ForumCommentView[]>>>};
 }

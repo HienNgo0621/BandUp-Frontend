@@ -1,3 +1,5 @@
+import {IconAction} from '../components/ui/IconAction';
+import {Icon} from '../components/ui/Icon';
 import {StatusBadge} from '../components/ui/DesignSystem';
 import { useState } from 'react';
 import { Card } from '../components/ui/Card';
@@ -43,9 +45,9 @@ export function RepositoryAccounts({ teachers }: { teachers: boolean }) {
       <Button variant="outline" onClick={() => { void q.refresh(); }}>Try again</Button></Card> : rows.length ? <div className="card bu-account-table"><div className="bu-workspace-table-scroll"><table className="bu-workspace-table"><thead><tr><th scope="col">Account</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>{rows.map((account)=><tr key={account.id}><td><h2>{account.name}</h2><p>{account.email??account.id}</p>
         {account.status === 'pending' && <small>Pending accounts require application review.</small>}
         {!['active', 'blocked', 'pending'].includes(account.status) && <small>This status change is unavailable.</small>}</td><td><span className="bu-account-status" data-status={account.status}>{account.status}</span></td><td>
-        <Button variant="outline" size="sm" disabled={mutation.pending || mutation.intent !== null || !['active', 'blocked'].includes(account.status)} onClick={() => {
+        <IconAction label={account.status === 'blocked' ? 'Restore access' : 'Block account'} icon={account.status==='blocked'?'shield-check':'lock'} tone={account.status==='blocked'?'success':'danger'} disabled={mutation.pending || mutation.intent !== null || !['active', 'blocked'].includes(account.status)} onClick={() => {
           if (q.state.status === 'ready') void mutation.run({ id: account.id, status: account.status === 'blocked' ? 'active' : 'blocked', base: q.state.value });
-        }}>{account.status === 'blocked' ? 'Restore access' : 'Block account'}</Button></td></tr>)}</tbody></table></div></div> : <Empty>{allRows.length?'No matching accounts.':'There are no accounts to show.'}</Empty>}
+        }}/></td></tr>)}</tbody></table></div></div> : <Empty>{allRows.length?'No matching accounts.':'There are no accounts to show.'}</Empty>}
   </>;
 }
 export function RepositoryApplications() {
@@ -76,7 +78,7 @@ export function RepositoryApplications() {
         <label>Decision reason<textarea className="inp" aria-label={`Decision reason for ${item.first} ${item.last}`} value={drafts.get(item.id)?.reason ?? ''} disabled={mutation.pending}
           onChange={(e) => { if (q.state.status === 'ready') { const base = q.state.value; const reason = e.target.value;
             setDrafts((all) => new Map(all).set(item.id, { reason, base: all.get(item.id)?.base ?? base })); } }}/></label>
-        <div className="workspace-actions">{(['approved', 'rejected'] as const).map((decision) => <Button key={decision} variant={decision === 'approved' ? 'primary' : 'destructive'}
+        <div className="workspace-actions">{(['approved', 'rejected'] as const).map((decision) => <Button key={decision} variant={decision === 'approved' ? 'primary' : 'destructive'} leftIcon={<Icon name={decision==='approved'?'check':'x'} size={16}/>}
           disabled={mutation.pending || mutation.error?.code === 'conflict' || (Boolean(service) && decision === 'rejected')} onClick={() => {
             if (q.state.status === 'ready') void mutation.run({ id: item.id, decision, ...(drafts.get(item.id) ?? { reason: '', base: q.state.value }) });
           }}>{decision === 'approved' ? 'Approve' : 'Decline'}</Button>)}</div>

@@ -1,3 +1,4 @@
+import {MockSubjectiveLibrary} from './MockSubjectivePractice';
 import {RepositoryForum} from './RepositoryForum';
 import {ModerationPage} from './ModerationPage';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -18,9 +19,10 @@ const title = (value: string) => value.split('-').map((word) => word[0].toUpperC
 const date = (value: number) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(value);
 export function WorkspacePage({ role }: { role: AppRole }) {
   const { pathname } = useLocation(); const part = pathname.split('/').at(-1) ?? ''; const base = `/workspace/${role}`;
-  const access = useOptionalRepositoryAccess(); const section = pathname === base ? '' : part;
-  if (access && section === 'forum') return <RepositoryForum/>;
+  const [query]=useSearchParams(); const access = useOptionalRepositoryAccess(); const section = pathname === base ? '' : part;
+  if (access && section === 'forum') return <RepositoryForum key={query.get('post')??'feed'} initialPostId={query.get('post')??undefined}/>;
   if (access && role === 'admin' && section === 'moderation') return <ModerationPage/>;
+  if (access?.runtimeEnabled && role==='student' && pathname.startsWith(base+'/practice/') && (section==='writing'||section==='speaking')) return <MockSubjectiveLibrary key={section} skill={section==='writing'?'Writing':'Speaking'}/>;
   if (access) {
 
     if (access.runtimeEnabled && role === 'student' && section === 'mocks') return <><Heading instructions name="Mock Tests" text="Timed mock exams are not available yet."/><Link className="btn b1" to="/workspace/student/practice/reading">Practise Reading</Link></>;

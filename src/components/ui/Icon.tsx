@@ -8,6 +8,13 @@ type IconProps = SVGProps<SVGSVGElement> & {
 };
 
 const PATHS: Record<IconName, string> = {
+  image:'M3 5h18v14H3zM8 10h.01M3 17l5-5 4 4 3-3 6 6',
+  trash:'M3 6h18M8 6V3h8v3m3 0-1 15H6L5 6m5 4v7m4-7v7',
+  eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  bookmark:'M6 3h12v18l-6-4-6 4z',
+  stop:'M6 6h12v12H6z',
+  lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
+  globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
   home: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-7h6v7',
   headphones: 'M3 14v-3a9 9 0 0 1 18 0v3M3 14h4v7H5a2 2 0 0 1-2-2v-5Zm18 0h-4v7h2a2 2 0 0 0 2-2v-5Z',
   'book-open': 'M12 7v14m0-14C10.5 5.8 8.5 5 6 5S2 5.8 2 7v12c0-1.2 2-2 4-2s4 .8 6 2m0-12c1.5-1.2 3.5-2 6-2s4 .8 4 2v12c0-1.2-2-2-4-2s-4 .8-6 2',

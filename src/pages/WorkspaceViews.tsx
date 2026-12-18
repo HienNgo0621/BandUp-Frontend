@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {PageHeader} from '../components/ui/DesignSystem';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -17,7 +18,7 @@ export function StudentHomeView({ name, history, notesCount, unreadCount, plan, 
   const recent = history.slice(0, 3); const tasks = Object.values(plan).flat().filter((task) => !task.done).slice(0, 3);
   return <>
     <Heading intro name={`Welcome back${name ? `, ${name.split(' ')[0]}` : ''}`} text="Pick up where you left off and keep building your IELTS confidence."
-      action={<Link className="btn b1" to={practiceLink?.to ?? "/workspace/student/mocks"}>{practiceLink?.label ?? "Explore mock tests"}</Link>}/>
+      action={<Link className="btn b1" to={practiceLink?.to ?? "/workspace/student/practice/reading"}>{practiceLink?.label ?? "Explore practice"}</Link>}/>
     <section className="workspace-stat-grid">
       <Card><b>{recent.length}</b><span>recent activities</span></Card>
       <Card><b>{notesCount}</b><span>saved notes</span></Card>
@@ -69,8 +70,12 @@ export function TeacherHomeView({ queue, grades, discussionCount }: {
         : <Empty>Your submitted feedback will appear here.</Empty>}</Card></section></>;
 }
 export function GradingHistoryView({ grades }: { grades: GradingRecord[] }) {
-  return <><Heading name="Grading History" text="A record of feedback you have provided to learners."/>
-    {grades.length ? <section className="workspace-card-list">{grades.map((item) => <Card key={item.id}>
-      <h2>Band {item.bandScore.toFixed(1)}</h2><p>{item.feedback || 'Feedback record saved.'}</p></Card>)}</section>
-      : <Empty>Your grading history will appear after you submit feedback.</Empty>}</>;
+  const [search,setSearch]=useState(''),[order,setOrder]=useState('newest');
+  const rows=grades.filter(g=>('Band '+g.bandScore.toFixed(1)+' '+g.feedback).toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>order==='newest'?b.createdAt-a.createdAt:a.createdAt-b.createdAt);
+  return <><Heading intro name="Grading History" text="A record of feedback you have provided to learners."/>
+  <div className="bu-queue-metrics"><div><small>Grading records</small><strong>{grades.length}</strong></div><div><small>Average band given</small><strong>{grades.length?(grades.reduce((n,g)=>n+g.bandScore,0)/grades.length).toFixed(1):'—'}</strong></div></div>
+  <div className="card bu-queue-filters"><label>Search feedback<input className="inp" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Band or feedback"/></label><label>Sort by<select className="inp" value={order} onChange={e=>setOrder(e.target.value)}><option value="newest">Newest</option><option value="oldest">Oldest</option></select></label></div>
+    {rows.length ? <section className="workspace-card-list">{rows.map((item) => <Card key={item.id} className="bu-grade-history-record">
+      <header><h2>Band {item.bandScore.toFixed(1)}</h2><small>{workspaceDate(item.createdAt)}</small></header><p>{item.feedback || 'Feedback record saved.'}</p>{item.rubricScores?.length===4&&<small>Criterion bands: {item.rubricScores.map(n=>n.toFixed(1)).join(' · ')}</small>}</Card>)}</section>
+      : <Empty>{grades.length?'No feedback records match your search.':'Your grading history will appear after you submit feedback.'}</Empty>}</>;
 }

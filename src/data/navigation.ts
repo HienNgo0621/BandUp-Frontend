@@ -1,3 +1,4 @@
+import {MOCK_TESTS_ENABLED} from './featureFlags';
 import type { AppRole } from '../types/common';
 import type { NavigationItem } from '../types/navigation';
 
@@ -6,7 +7,7 @@ export const PUBLIC_PRACTICE_ITEMS: NavigationItem[] = [
   { label: 'Reading', to: '/practice/reading', icon: 'book-open' },
   { label: 'Writing', to: '/practice/writing', icon: 'pen-line' },
   { label: 'Speaking', to: '/practice/speaking', icon: 'mic' },
-  { label: 'Mock Tests', to: '/mocks', icon: 'layers' },
+  ...(MOCK_TESTS_ENABLED ? [{ label: 'Mock Tests', to: '/mocks', icon: 'layers' as const }] : []),
 ];
 
 export const PUBLIC_COMMUNITY_ITEMS: NavigationItem[] = [
@@ -41,6 +42,7 @@ export const ROLE_NAVIGATION: Record<AppRole, NavigationItem[]> = {
   teacher: [
     { label: 'Home', to: ROLE_BASE_PATH.teacher, icon: 'home', end: true },
     { label: 'Forum', to: `${ROLE_BASE_PATH.teacher}/forum`, icon: 'message-circle' },
+    { label: 'Grading Queue', to: `${ROLE_BASE_PATH.teacher}/grading-queue`, icon: 'clipboard-list' },
     { label: 'Grading History', to: `${ROLE_BASE_PATH.teacher}/grading-history`, icon: 'clock' },
     { label: 'Notifications', to: `${ROLE_BASE_PATH.teacher}/notifications`, icon: 'bell' },
   ],

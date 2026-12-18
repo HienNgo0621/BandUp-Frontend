@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import {RainShadowDiagram} from '../components/exam/RainShadowDiagram';
+import {MockSubjectiveLibrary} from './MockSubjectivePractice';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Icon } from '../components/ui/Icon';
@@ -19,7 +21,7 @@ function useStartAction(skill: PracticeSkill | 'Mock Test') {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  return (title: string) => {
+  return (title: string, exercise?: string) => {
     if (!user) {
       window.dispatchEvent(new CustomEvent('guest-lock', { detail: { title, verb: skill === 'Mock Test' ? 'start this test' : 'start this exercise' } }));
       return;
@@ -29,20 +31,22 @@ function useStartAction(skill: PracticeSkill | 'Mock Test') {
       return;
     }
     const route = skill === 'Mock Test' ? 'mocks' : `practice/${skill.toLowerCase()}`;
-    navigate(`${ROLE_BASE_PATH.student}/${route}`);
+    navigate(`${ROLE_BASE_PATH.student}/${route}`+((skill==='Writing'||skill==='Speaking')&&exercise?'?exercise='+encodeURIComponent(exercise):''));
   };
 }
 
 export function PracticeLibraryPage({ skill }: { skill: PracticeSkill }) {
   const access=useOptionalRepositoryAccess();
-  return access?.runtimeEnabled && (skill==='Reading'||skill==='Listening') ? <RepositoryReadingLibrary key={skill} skill={skill}/> : <LegacyPracticeLibrary key={skill} skill={skill}/>;
+  return access?.runtimeEnabled ? (skill==='Reading'||skill==='Listening'?<RepositoryReadingLibrary key={skill} skill={skill}/>:<MockSubjectiveLibrary key={skill} skill={skill} publicView/>) : <LegacyPracticeLibrary key={skill} skill={skill}/>;
 }
 function LegacyPracticeLibrary({ skill }: { skill: PracticeSkill }) {
   const [filter, setFilter] = useState<PracticeFilterState>({ search: '', group: 'All', checked: {} });
   const [collapsed, setCollapsed] = useState(false);
   const start = useStartAction(skill);
   const definition = PRACTICE_FILTERS[skill];
-  const items = practiceItems[skill].filter((item) => {
+  const access=useOptionalRepositoryAccess(), [authored,setAuthored]=useState<PreviewItem[]>([]);
+  useEffect(()=>{if(!access?.runtimeEnabled||(skill!=='Writing'&&skill!=='Speaking'))return;let alive=true;void access.repositories.content.subjectiveParts?.(skill).then(result=>{if(alive&&result.ok)setAuthored(result.value.filter(p=>!practiceItems[skill].some(x=>x.id===p.id)).map(p=>({id:p.id,title:p.title,description:p.questions[0]?.prompt??'',meta:p.questions.length+' questions',tag:p.part,tags:[p.part,'Other Sources']})));}).catch(()=>{});return()=>{alive=false;};},[access,skill]);
+  const items = [...practiceItems[skill],...authored].filter((item) => {
     const textMatches = `${item.title} ${item.description} ${item.tags.join(' ')}`.toLowerCase().includes(filter.search.toLowerCase());
     const groupMatches = filter.group === 'All' || item.tags.includes(filter.group);
     const categoriesMatch = definition.filters.every((category) => {
@@ -63,7 +67,7 @@ function LegacyPracticeLibrary({ skill }: { skill: PracticeSkill }) {
     <div className="public-container guest-practice-page"><GuestAccessBanner />
       <div className="lib-wrap" data-fc={collapsed ? '1' : '0'}><PracticeFilters definition={definition} value={filter} onChange={setFilter} onCollapseChange={setCollapsed} />
         <div className="practice-results"><p className="practice-result-count" aria-live="polite">{items.length} {items.length === 1 ? 'exercise' : 'exercises'}</p>
-          {items.length ? <div className="cgrid">{items.map((item) => <PracticeCard key={item.id} skill={skill} item={item} sampleTo={`/sample/${skill.toLowerCase()}/${item.id}`} onPractice={() => start(item.title)} />)}</div> : <div className="empty"><b>No items match these filters.</b><button className="btn b4 mt-4" type="button" onClick={() => setFilter({ search: '', group: 'All', checked: {} })}>Clear all filters</button></div>}
+          {items.length ? <div className="cgrid">{items.map((item) => <PracticeCard key={item.id} skill={skill} item={item} sampleTo={`/sample/${skill.toLowerCase()}/${item.id}`} onPractice={() => start(item.title,item.id)} />)}</div> : <div className="empty"><b>No items match these filters.</b><button className="btn b4 mt-4" type="button" onClick={() => setFilter({ search: '', group: 'All', checked: {} })}>Clear all filters</button></div>}
         </div>
       </div>
     </div>
@@ -73,16 +77,14 @@ function LegacyPracticeLibrary({ skill }: { skill: PracticeSkill }) {
 export function MockTestsPage() {
   const start = useStartAction('Mock Test');
   const item: PreviewItem = { id: 'full-ielts', title: FULL_IELTS_MOCK_TEST.title, description: FULL_IELTS_MOCK_TEST.description, meta: `${FULL_IELTS_MOCK_TEST.duration} · ${FULL_IELTS_MOCK_TEST.questions}`, tag: FULL_IELTS_MOCK_TEST.tag, tags: ['Full Test'] };
-  return <><PageHeading details title="Mock Tests" description="A complete Listening paper followed by a complete Reading paper, in the prescribed IELTS order."/><div className="public-container guest-practice-page"><GuestAccessBanner /><div className="mock-test-layout"><PracticeCard skill="Mock Test" item={item} onPractice={() => start(item.title)} /><Card className="mock-structure"><h2>Test structure</h2><ol>{FULL_IELTS_MOCK_TEST.sections.map((section, index) => <li key={section.name}><b>{index + 1}</b><span><strong>{section.name} · {section.duration}</strong><small>{section.structure} ({section.questions})</small></span></li>)}</ol><p>{FULL_IELTS_MOCK_TEST.note}</p></Card></div></div></>;
+  return <><PageHeading details title="Mock Tests" description="A complete Listening paper followed by a complete Reading paper, in the prescribed IELTS order."/><div className="public-container guest-practice-page"><GuestAccessBanner /><div className="mock-test-layout"><PracticeCard skill="Mock Test" item={item} onPractice={() => start(item.title,item.id)} /><Card className="mock-structure"><h2>Test structure</h2><ol>{FULL_IELTS_MOCK_TEST.sections.map((section, index) => <li key={section.name}><b>{index + 1}</b><span><strong>{section.name} · {section.duration}</strong><small>{section.structure} ({section.questions})</small></span></li>)}</ol><p>{FULL_IELTS_MOCK_TEST.note}</p></Card></div></div></>;
 }
 
 function SimulatedAudio({ item }: { item: PreviewItem }) {
   return <section className="card sample-paper" aria-label="Audio unavailable"><h2>{item.id.startsWith('s')?'Sample recording':'Sample audio'}</h2><p>Audio is not available for this preview.</p></section>;
 }
 
-function RainShadowDiagram() {
-  return <svg className="rain-shadow-diagram" viewBox="0 0 320 150" role="img" aria-label="Simplified rain-shadow desert diagram"><rect width="320" height="150" rx="10" fill="#F6F8F9"/><rect y="118" width="90" height="32" fill="#9AD7E4"/><text x="8" y="138" fontSize="10" fill="#155A6A">SEA</text><path d="M90 118 L170 28 L250 118Z" fill="#94A1AD"/><rect x="250" y="118" width="70" height="32" fill="#fde68a"/><text x="256" y="138" fontSize="9" fill="#78350f">DESERT</text><path d="M30 100 Q80 90 120 70" fill="none" stroke="#ea580c" strokeWidth="2"/><text x="14" y="92" fontSize="9" fill="#36434F">1 Moist winds</text><text x="130" y="20" fontSize="9" fill="#36434F">2 Rain falls</text><text x="215" y="80" fontSize="9" fill="#36434F">3 Dry air</text></svg>;
-}
+export {RainShadowDiagram};
 
 export function SamplePreviewPage() {
   const { skill: slug, sampleId } = useParams<{ skill: string; sampleId: string }>();
@@ -97,7 +99,7 @@ export function SamplePreviewPage() {
   const start = () => {
     if (!user) { window.dispatchEvent(new CustomEvent('guest-lock', { detail: { title: item.title, verb: 'start this exercise' } })); return; }
     if (user.role !== 'student') { showToast('Practice is available in the Student workspace.', 'info'); return; }
-    navigate(`${ROLE_BASE_PATH.student}/practice/${skill.toLowerCase()}`);
+    navigate(`${ROLE_BASE_PATH.student}/practice/${skill.toLowerCase()}`+((skill==='Writing'||skill==='Speaking')?'?exercise='+encodeURIComponent(item.id):''));
   };
   const wordCount = item.sampleAnswer?.join(' ').trim().split(/\s+/).length ?? 0;
   return <>

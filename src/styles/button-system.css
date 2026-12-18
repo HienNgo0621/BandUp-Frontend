@@ -39,7 +39,7 @@ html body .bu-standard-button.btn.b5:not(:disabled):not([aria-disabled=true]):no
 html body .bu-standard-button.btn:focus-visible{outline:2px solid var(--color-focus-ring,#0F766E);outline-offset:3px}
 html body .bu-standard-button.btn:is(:disabled,[aria-disabled=true]):not(.exam-frame *):not(.exam-options *){background:#e5e7eb!important;color:#4b5563!important;border-color:#aab3b0!important;opacity:1!important;box-shadow:none!important;transform:none!important}
 html body .bu-standard-button.btn[aria-busy=true]{color:transparent!important}
-@media(prefers-color-scheme:dark){
+/* Automatic dark theme paused by owner. */ @media not all{
 html body .bu-standard-button.btn.b1:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *){background:#0F766E!important;color:#0F172A!important;border-color:#0F766E!important}
 html body .bu-standard-button.btn.b1:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):hover{background:#79c698!important;color:#0F172A!important}
 html body .bu-standard-button.btn.b1:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):active{background:#54a779!important;color:#0F172A!important}

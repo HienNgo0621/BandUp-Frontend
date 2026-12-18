@@ -193,7 +193,7 @@ aside.sb.sbc{width:68px}
 /* Make every focusable target practical on touch while retaining compact controls in dense tables. */
 button,a,[role=button]{scroll-margin:8px}
 @media(max-width:639px){.btn{min-height:44px}main .card.p-6{padding:1rem}}
-@media(prefers-color-scheme:dark){
+/* Automatic dark theme paused by owner. */ @media not all{
  :root{color-scheme:dark;--color-canvas:#091710;--color-page-bg:#091710;--color-surface:#0F172A;--color-surface-2:#163828;--color-surface-elevated:#163828;--color-sidebar:#0F172A;--color-brand:#0F766E;--color-primary:#0F766E;--color-primary-hover:#0F766E;--color-primary-active:#0F766E;--color-brand-soft:#163828;--color-brand-softer:#163828;--color-brand-line:#0F766E;--color-secondary:#047857;--color-secondary-strong:#047857;--color-secondary-soft:rgba(56,189,248,.15);--color-border:#0F766E;--color-border-strong:#047857;--color-control-border:#047857;--color-icon-muted:#ECFDF5;--color-text-primary:#FFFFFF;--color-text-strong:#FFFFFF;--color-text-body:#ECFDF5;--color-text-secondary:#ECFDF5;--color-text-muted:#ECFDF5;--color-ink:#FFFFFF;--color-focus-ring:#0F766E;--color-focus-ring-soft:rgba(91,181,131,.2);--color-success:#0F766E;--color-success-bg:rgba(91,181,131,.16);--color-success-line:rgba(91,181,131,.35);--color-warning:#FBBF24;--color-warning-bg:rgba(251,191,36,.15);--color-warning-line:rgba(251,191,36,.35);--color-danger:#FCA5A5;--color-danger-bg:rgba(248,113,113,.16);--color-danger-line:rgba(248,113,113,.35);--color-info:#38BDF8;--color-info-bg:rgba(56,189,248,.15);--color-info-line:rgba(56,189,248,.32);--color-disabled-bg:rgba(230,244,236,.08);--color-disabled-text:#94A89E;--chart-grid:#0F766E;--chart-axis:#ECFDF5;--blue-50:22 56 40;--blue-100:22 56 40;--blue-200:22 81 54;--blue-300:91 181 131;--blue-400:91 181 131;--blue-500:91 181 131;--blue-600:91 181 131;--blue-700:91 181 131;--blue-800:230 244 236;--blue-900:255 255 255;--blue-950:9 23 16;--slate-50:9 23 16;--slate-100:22 56 40;--slate-200:22 81 54;--slate-300:40 130 83;--slate-400:230 244 236;--slate-500:230 244 236;--slate-600:230 244 236;--slate-700:230 244 236;--slate-800:255 255 255;--slate-900:255 255 255}
  body{background:#091710;color:#ECFDF5}
  .bg-white{background-color:#0F172A!important}
@@ -228,7 +228,7 @@ button,a,[role=button]{scroll-margin:8px}
 @media(max-width:767px){.pc{min-height:316px}.pc-visual{height:96px;min-height:96px}.pc-body{min-height:220px;padding:14px}}
 
 
-@media(prefers-color-scheme:dark){
+/* Automatic dark theme paused by owner. */ @media not all{
   .mcard{border-color:var(--mc-line)!important}
   :root{
     --mc-students-bg:#163828;--mc-students-line:#0F766E;--mc-students-icon-bg:#0F766E;--mc-students-icon-fg:#0F172A;--mc-students-num:#FFFFFF;--mc-students-label:#ECFDF5;--mc-students-sub:#ECFDF5;

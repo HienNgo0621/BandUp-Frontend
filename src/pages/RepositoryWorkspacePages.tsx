@@ -1,4 +1,6 @@
+import {AccessControlPage,QualityMonitoringPage,WorkspaceHelpPage} from './WorkspaceSupportPages';
 import {LearningOverview} from './LearningOverview';
+import {TeacherGradingQueue} from './TeacherGradingQueue';
 import {TeacherDashboard} from './TeacherDashboard';
 import {AdminOverview} from './AdminOverview';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -25,9 +27,9 @@ const notifications = (r: WorkspaceReads) => r.notifications.mine();
 const posts = (r: WorkspaceReads) => r.forum.list();
 
 export function hasRepositoryWorkspace(role: AppRole, section: string, practiceEnabled = false, runtimeEnabled = false) {
-  if (runtimeEnabled && (section === 'settings' || section === 'account' || section === 'notifications' || (role === 'admin' && (section === '' || section === 'question-bank')) || (role === 'student' && (section === 'reading'||section === 'listening') && practiceEnabled))) return true;
+  if (runtimeEnabled && (section === 'help' || (role==='admin'&&['quality','access-control','help-management'].includes(section)) || section === 'settings' || section === 'account' || section === 'notifications' || (role === 'admin' && (section === '' || section === 'question-bank')) || (role === 'student' && (section === 'reading'||section === 'listening') && practiceEnabled))) return true;
   return role === 'student' ? (['', 'notes', 'study-plan', 'history', 'notifications'].includes(section) || ((section === 'mocks'||section==='progress') && practiceEnabled))
-    : role === 'teacher' ? ['', 'grading-history'].includes(section) : ['users', 'teachers', 'applications'].includes(section);
+    : role === 'teacher' ? ['', 'grading-history','grading-queue'].includes(section) : ['users', 'teachers', 'applications'].includes(section);
 }
 function ReadState({ name, states, retry }: { name: string; states: RepositoryQueryState<unknown>[]; retry: () => void }) {
   const failed = states.find((s) => s.status === 'error');
@@ -99,8 +101,8 @@ function RepositoryTeacherHome() {
   const g = useRepositoryQuery(grades); const forum = useRepositoryQuery(posts);
   if (g.state.status !== 'ready' || forum.state.status !== 'ready') return <ReadState name="Teacher / Volunteer Home" states={[g.state, forum.state]}
     retry={() => { void g.refresh(); void forum.refresh(); }}/>
-  // There is no approved submission-list repository in the accepted contract.
-  // Do not mix legacy snapshots into this isolated authoritative composition.
+  // In the local mock only, the visible forum projection supplies the grading queue.
+  // No legacy snapshots or live grading API are used.
   return <TeacherDashboard grades={g.state.value.data} posts={forum.state.value.data}/>;
 }
 function RepositoryGradingHistory() {
@@ -116,13 +118,17 @@ function RepositoryNotifications() {
       <b>{item.content}</b><small>{workspaceDate(item.createdAt)}</small></Card>)}</section> : <Empty>You are all caught up.</Empty>}</>;
 }
 export function RepositoryWorkspacePage({ role, section }: { role: AppRole; section: string }) {
+  if (section === 'help') return <WorkspaceHelpPage/>;
+  if (role==='admin'&&section==='quality') return <QualityMonitoringPage/>;
+  if (role==='admin'&&section==='access-control') return <AccessControlPage/>;
+  if (role==='admin'&&section==='help-management') return <WorkspaceHelpPage admin/>;
   if (section === 'settings') return <Navigate to={`/workspace/${role}/account`} replace/>;
   if (section === 'account') return <ProfilePage/>;
   if (section === 'notifications') return <RepositoryNotifications/>;
   if (role === 'admin' && section === '') return <AdminOverview/>;
   if (role === 'admin' && section === 'question-bank') return <QuestionBankInventory/>;
   if (role === 'admin') return section === 'applications' ? <RepositoryApplications/> : <RepositoryAccounts teachers={section === 'teachers'}/>;
-  if (role === 'teacher') return section === '' ? <RepositoryTeacherHome/> : <RepositoryGradingHistory/>;
+  if (role === 'teacher') return section === '' ? <RepositoryTeacherHome/> : section==='grading-queue'?<TeacherGradingQueue/>:<RepositoryGradingHistory/>;
   switch (section) {
     case 'listening': return <RepositoryPracticePage key="Listening" skill="Listening"/>;
     case 'reading':

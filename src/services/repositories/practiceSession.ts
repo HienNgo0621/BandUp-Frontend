@@ -98,7 +98,7 @@ export function readingCatalog(snapshot: DomainSnapshot, ownerId: string): Pract
   });
   const sets = eligible.flatMap(({set,sections})=>{
     const metadata={...(set.source===undefined?{}:{source:set.source}),...(set.skill==='Listening'?{skill:'Listening' as const}:{}),...(set.authoring?.test.coverRef?{coverRef:set.authoring.test.coverRef}:{})};
-    return [{id:set.id,title:set.title,...metadata,...readingFilterMetadata(sections)},...partPracticeOptions(set).flatMap(p=>{const selected=scopedSections(sections,p.partId);return selected.length?[{id:p.id,title:p.title,...metadata,...readingFilterMetadata(selected)}]:[];})];
+    return [...(set.authoring?.test.standalonePart!==undefined?[]:[{id:set.id,title:set.title,...metadata,...readingFilterMetadata(sections)}]),...partPracticeOptions(set).flatMap(p=>{const selected=scopedSections(sections,p.partId);return selected.length?[{id:p.id,title:p.title,...metadata,...readingFilterMetadata(selected)}]:[];})];
   });
   const attempts = snapshot.attempts.flatMap(a => {
     if (a.ownerId !== ownerId || !isObjectiveSkill(a.skill)) return [];

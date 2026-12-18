@@ -25,3 +25,6 @@ ReactDOM.createRoot(rootElement).render(
     <App />
   </React.StrictMode>,
 );
+
+import './styles/responsive-polish.css';
+import './styles/workflow-polish.css';

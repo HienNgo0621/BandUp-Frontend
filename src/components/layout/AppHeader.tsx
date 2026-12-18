@@ -46,10 +46,10 @@ export function AppHeader({ role, onOpenMobileNav }: { role: AppRole; onOpenMobi
     <div className="app-header-actions"><NotificationMenu role={role} presentation="header"/><div className="account-menu-wrap" ref={accountRef}>
       <button ref={accountButton} className="app-user-summary account-menu-trigger" type="button" aria-label="Account menu" aria-expanded={accountOpen} onClick={()=>{setAccountOpen(v=>!v);setPracticeOpen(false);}}><AccountAvatar className="app-user-avatar" name={user?.name || 'Member'} photo={user?.profile?.avatarDataUrl}/><Icon name="chevron-down" size={15}/></button>
       {accountOpen && <div className="account-menu card"><div className="bu-v10-account-identity"><strong>{user?.name}</strong><small>{user?.label ?? ROLE_LABELS[role]}</small></div><nav aria-label="Account navigation">
-        <NavLink to={`${base}/account`} onClick={()=>setAccountOpen(false)}>My Account</NavLink>
-        {accountLinks.map(item=><NavLink key={item.to} to={item.to} onClick={()=>setAccountOpen(false)}>{item.label}</NavLink>)}
-        <NavLink to={`${base}/help`} onClick={()=>setAccountOpen(false)}>Help Center</NavLink>
-        <button type="button" className="bu-v10-signout" onClick={()=>{setAccountOpen(false);logout();navigate('/');}}>Sign out</button>
+        <NavLink to={`${base}/account`} onClick={()=>setAccountOpen(false)}><Icon name="user" size={17}/> My Account</NavLink>
+        {accountLinks.map(item=><NavLink key={item.to} to={item.to} onClick={()=>setAccountOpen(false)}>{item.icon&&<Icon name={item.icon} size={17}/>} {item.label}</NavLink>)}
+        <NavLink to={`${base}/help`} onClick={()=>setAccountOpen(false)}><Icon name="help-circle" size={17}/> Help Center</NavLink>
+        <button type="button" className="bu-v10-signout" onClick={()=>{setAccountOpen(false);logout();navigate('/');}}><Icon name="log-out" size={17}/> Sign out</button>
       </nav></div>}
     </div></div>
   </div></header>;
