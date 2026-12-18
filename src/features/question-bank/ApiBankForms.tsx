@@ -72,7 +72,7 @@ export function BankMetadataForm({ kind, item, submit, busy }: BankFormProps & {
   </form>;
 }
 
-function PlainTextTools() {
+export function PlainTextTools() {
   return <div className="qb-rich-tools" aria-label="Text formatting" title="Rich formatting is unavailable in API mode">
     <button type="button" disabled aria-label="Bold"><b>B</b></button>
     <button type="button" disabled aria-label="Italic"><i>I</i></button>

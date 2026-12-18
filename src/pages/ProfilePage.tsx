@@ -24,6 +24,15 @@ function ProfileView({ children, security }: {children:ReactNode;security:ReactN
     {security}
   </section></>;
 }
+function ProfileSummary({ avatar, name, role, email, status, photoAction }: {
+  avatar:ReactNode; name:string; role:keyof typeof roles; email?:string|null; status:string; photoAction:ReactNode;
+}) {
+  return <div className="profile-summary profile-photo-summary">
+    <div className="profile-avatar-wrap">{avatar}</div>
+    <div className="profile-identity"><small className="profile-role">{roles[role]}</small><h3 className="profile-name">{name}</h3><p>{email??'Email not provided'} <span aria-hidden="true">·</span> <span className="profile-status">{status}</span></p></div>
+    <div className="profile-photo-action">{photoAction}</div>
+  </div>;
+}
 export function ApiProfilePage() {
   const { user, updateDisplayName } = useAuth();
   return user && <ApiProfileForm key={user.id} user={user} updateDisplayName={updateDisplayName}/>;
@@ -55,12 +64,11 @@ function ApiProfileForm({ user, updateDisplayName }: Pick<ReturnType<typeof useA
   }
   return <ProfileView security={<AccountSecurityPanel api/>}>
       <form className="profile-form" onSubmit={event=>{event.preventDefault();void save();}}>
-        <div className="profile-summary profile-photo-summary">
-          <div className="profile-avatar-wrap"><AccountAvatar className="profile-initials" name={user.name} avatarUrl={user.profile?.avatarUrl}/></div>
-          <div className="profile-identity"><small className="profile-role">{roles[user.role]}</small><h3 className="profile-name">{user.name}</h3><p>{user.email} <span aria-hidden="true">·</span> <span className="profile-status">{user.status}</span></p></div>
-          <div className="profile-photo-action"><Button size="sm" className="profile-photo-button" variant="outline" disabled>Choose photo</Button>
-            {user.profile?.avatarUrl && <Button size="sm" variant="outline" disabled>Remove photo</Button>}</div>
-        </div>
+        <ProfileSummary name={user.name} role={user.role} email={user.email} status={user.status}
+          avatar={<><AccountAvatar className="profile-initials" name={name} avatarUrl={user.profile?.avatarUrl}/>
+            {user.profile?.avatarUrl && <button type="button" className="profile-photo-reset" aria-label="Use default avatar" title="Removing your photo is unavailable in API mode" disabled><Icon name="x" size={13}/></button>}</>}
+          photoAction={<><Button size="sm" className="profile-photo-button" variant="outline" disabled>Choose photo</Button>
+            <small>Photo upload unavailable</small></>}/>
         <div className="profile-fields">
           <Input label="Display name" value={name} required maxLength={100} autoComplete="name" disabled={busy || !updateDisplayName}
             onChange={event=>{setDraft(event.target.value);setFeedback(undefined);}}/>
@@ -103,17 +111,14 @@ export function ProfilePage() {
   const changed=name.trim()!==account.name||(draft?.avatarDataUrl!==undefined&&(draft.avatarDataUrl??undefined)!==account.profile?.avatarDataUrl);
   return <ProfileView security={<AccountSecurityPanel key={account.id}/>} >
       <form className="profile-form" onSubmit={e=>{e.preventDefault();if(draft&&valid&&changed&&!locked&&!processing.current)void mutation.run(draft);}}>
-        <div className="profile-summary profile-photo-summary">
-          <div className="profile-avatar-wrap"><AccountAvatar className="profile-initials" name={name} photo={photo}/>
-            {photo&&<button type="button" className="profile-photo-reset" aria-label="Use default avatar" title="Use default avatar" disabled={locked} onClick={()=>{mutation.clear();setPhotoError('');setDraft(old=>({name:old?.name??account.name,base:old?.base??current,avatarDataUrl:null}));}}><Icon name="x" size={13}/></button>}
-          </div>
-          <div className="profile-identity"><small className="profile-role">{roles[account.role]}</small><h3 className="profile-name">{account.name}</h3><p>{account.email??'Email not provided'} <span aria-hidden="true">·</span> <span className="profile-status">{account.status}</span></p></div>
-          <div className="profile-photo-action">
+        <ProfileSummary name={account.name} role={account.role} email={account.email} status={account.status}
+          avatar={<><AccountAvatar className="profile-initials" name={name} photo={photo}/>
+            {photo&&<button type="button" className="profile-photo-reset" aria-label="Use default avatar" title="Use default avatar" disabled={locked} onClick={()=>{mutation.clear();setPhotoError('');setDraft(old=>({name:old?.name??account.name,base:old?.base??current,avatarDataUrl:null}));}}><Icon name="x" size={13}/></button>}</>}
+          photoAction={<>
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Profile photo file" disabled={locked} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file&&!locked)void choosePhoto(file,current);}}/>
             <Button size="sm" className="profile-photo-button" variant="outline" disabled={locked} busy={preparing} onClick={()=>fileInput.current?.click()}>Choose photo</Button>
             <small>JPG, PNG, WebP · max 5 MB</small>
-          </div>
-        </div>
+          </>}/>
         {photoError&&<Feedback tone="error">{photoError}</Feedback>}
         <div className="profile-fields"><Input label="Display name" required value={name} disabled={locked} autoComplete="name" onChange={e=>{const value=e.target.value;mutation.clear();setDraft(old=>({...old,name:value,base:old?.base??current}));}}/>
         <Input label="Email address" value={account.email??''} placeholder="Not provided" readOnly helperText="Email address cannot be changed here."/></div>

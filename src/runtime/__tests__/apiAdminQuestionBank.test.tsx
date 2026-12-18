@@ -184,9 +184,11 @@ describe('Admin Question Bank through workspace routes',()=>{
     fireEvent.click(within(tabs).getByRole('button',{name:/Part 2/}));
     expect(await screen.findByDisplayValue('Second part content')).toBeVisible();
     fireEvent.click(screen.getByRole('button',{name:'Edit part content'}));
-    const modal=await screen.findByRole('dialog',{name:'Edit section'});
-    fireEvent.change(within(modal).getByLabelText('Passage or context'),{target:{value:'Updated part content'}});
-    fireEvent.click(within(modal).getByRole('button',{name:'Save changes'}));
+    const editor=await screen.findByRole('region',{name:'Edit section'});
+    expect(editor.closest('.qb-context')).toBeInTheDocument();
+    expect(within(tabs).getByRole('button',{name:/Part 1/})).toBeDisabled();
+    fireEvent.change(within(editor).getByLabelText('Passage or context'),{target:{value:'Updated part content'}});
+    fireEvent.click(within(editor).getByRole('button',{name:'Save changes'}));
     await waitFor(()=>expect(screen.getByLabelText('Context content')).toHaveValue('Updated part content'));
     expect(within(screen.getByRole('navigation',{name:'Test parts'})).getByRole('button',{name:/Part 2/})).toHaveAttribute('aria-pressed','true');
     expect(router.state.location.search).toBe(`?test=${bankTestId}`);

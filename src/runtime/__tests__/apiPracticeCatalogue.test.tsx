@@ -94,6 +94,23 @@ describe('API Practice Catalogue through application routes', () => {
     expect(paths().some(path => path.includes('/attempts'))).toBe(false);
   });
 
+  it('keeps the compact start control in the shared card and resets full-test facets without clearing search', async () => {
+    respondToCatalogue(url => catalogueJson(url.pathname === tests ? cataloguePage([testDto]) : cataloguePage([sectionDto])));
+    await start(reading);
+    const passage = await screen.findByRole('heading', { name: sectionDto.title });
+    const card = passage.closest('article')!;
+    expect(within(card).getByText('Untimed')).toBeVisible();
+    expect(within(card).getByRole('button', { name: 'Start' }).parentElement).toHaveClass('reading-library-actions');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'synthetic' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Full test' }));
+    expect(await screen.findByRole('heading', { name: testDto.title })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+    expect(await screen.findByRole('heading', { name: sectionDto.title })).toBeVisible();
+    expect(screen.getByRole('radio', { name: 'All passages' })).toBeChecked();
+    expect(screen.getByRole('searchbox')).toHaveValue('synthetic');
+    expect(paths()).toContain(`${sections}?page=1&pageSize=20&skill=READING&q=synthetic`);
+  });
+
   it('uses server totals and resets the page when Backend filters change', async () => {
     respondToCatalogue(url => catalogueJson(cataloguePage([sectionDto], Number(url.searchParams.get('page')), 25)));
     await start(reading);

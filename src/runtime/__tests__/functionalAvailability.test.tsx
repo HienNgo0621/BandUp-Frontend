@@ -85,6 +85,14 @@ describe('Functional availability through the API runtime',()=>{
     await start(route);
     expect(await screen.findByRole('heading',{name:title})).toBeVisible();
     expect(screen.getByRole('button',{name:action})).toBeDisabled();
+    if (title==='Mock Tests') {
+      const card=screen.getByRole('heading',{name:'Full IELTS Mock Test'}).closest('article')!;
+      expect(card).toHaveClass('reading-library-card');
+      expect(within(card).getByText('120 minutes')).toBeVisible();
+      expect(within(card).getByText('80 questions')).toBeVisible();
+      expect(within(card).getByText(/Combined timed mock tests are unavailable/)).toBeVisible();
+      expect(card.querySelector('.reading-library-actions')?.firstElementChild).toBe(screen.getByRole('button',{name:action}));
+    }
     if (title==='Sample preview') {
       expect(screen.getByRole('heading',{name:'Reading passage'})).toBeVisible();
       expect(screen.getByRole('heading',{name:'Sample questions'})).toBeVisible();
@@ -144,7 +152,10 @@ describe('Functional availability through the API runtime',()=>{
     respondAs('guest',true);
     await start('/practice/writing');
     const heading=await screen.findByRole('heading',{name:publicForumSection.title});
-    fireEvent.click(within(heading.closest('article')!).getByRole('link',{name:'View exercise'}));
+    const card=heading.closest('article')!;
+    expect(card).toHaveClass('reading-library-card');
+    expect(card.querySelector('.reading-library-actions')?.firstElementChild).toBe(within(card).getByRole('button',{name:'Start'}));
+    fireEvent.click(within(card).getByRole('link',{name:'View exercise'}));
     expect(await screen.findByText('Discuss transport choices.')).toBeVisible();
     expect(screen.getByRole('button',{name:'Start exercise'})).toBeDisabled();
     expect(writes()).toHaveLength(0);

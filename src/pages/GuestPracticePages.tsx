@@ -5,7 +5,7 @@ import { Button } from '../components/ui/Button';
 import { Icon } from '../components/ui/Icon';
 import { Feedback } from '../components/ui/Feedback';
 import { GuestAccessBanner } from '../components/public/GuestAccessBanner';
-import { PracticeCard } from '../components/public/PracticeCard';
+import { PracticeCard, PracticeCardView } from '../components/public/PracticeCard';
 import { PracticeFilters, type PracticeFilterState } from '../components/public/PracticeFilters';
 import { PageHeading } from './PublicPages';
 import { useAuth } from '../hooks/useAuth';
@@ -16,7 +16,6 @@ import { useToast } from '../components/ui/Toast';
 import { ROLE_BASE_PATH } from '../data/navigation';
 import { useApiRead } from '../hooks/useApiRead';
 import { failure } from '../services/domain/contracts';
-import { ReadingActivityCard } from '../components/public/ReadingActivityCard';
 import { RemotePracticeAudio } from '../components/exam/ListeningAudio';
 import { FULL_IELTS_MOCK_TEST, LISTENING_SAMPLE_CONTEXT, PRACTICE_FILTERS, PRACTICE_SAMPLE_INSTRUCTIONS, practiceItems, type PreviewItem, type PracticeSkill } from '../data/practiceContent';
 
@@ -97,11 +96,12 @@ function LegacyPracticeLibrary({ skill, unavailable }: { skill: PracticeSkill; u
             {!remote.result ? <Feedback tone="info">Loading exercises…</Feedback> : !remote.result.ok
               ? <><Feedback tone="error">{remote.result.error.message}</Feedback><Button variant="outline" onClick={remote.retry}>Retry</Button></>
               : <>
-                {serverItems.length>0 && <div className="cgrid">{serverItems.map(item=><ReadingActivityCard key={item.id} skill={skill} title={item.title} coverUrl={item.cover}
-                  label={`${skill==='Writing'?'Task':'Part'} ${item.part}`} metadata={[`${item.count} questions`,...(item.status==='INACTIVE'?['Archived']:[])]}>
-                  <Link className="btn b4" to={`/sample/${skill.toLowerCase()}/${item.id}`}>View exercise</Link>
-                  <Button size="sm" onClick={()=>start(item.title,`/sample/${skill.toLowerCase()}/${item.id}`)} disabled={item.status==='INACTIVE'}>Start</Button>
-                </ReadingActivityCard>)}</div>}
+                {serverItems.length>0 && <div className="cgrid">{serverItems.map(item=><PracticeCardView key={item.id}
+                  skill={skill} title={item.title} coverUrl={item.cover}
+                  tag={`${skill==='Writing'?'Task':'Part'} ${item.part}`}
+                  metadata={[`${item.count} questions`,...(item.status==='INACTIVE'?['Archived']:[])]}
+                  disabled={item.status==='INACTIVE'} onPractice={()=>start(item.title,`/sample/${skill.toLowerCase()}/${item.id}`)}
+                  secondary={<Link className="btn b4" to={`/sample/${skill.toLowerCase()}/${item.id}`}>View exercise</Link>}/>)}</div>}
                 {serverItems.length===0 && <div className="empty"><b>No exercises match these filters.</b>
                   <button className="btn b4 mt-4" type="button" onClick={()=>{setPage(1);setFilter({search:'',group:'All',checked:{}});}}>Clear all filters</button>
                 </div>}
@@ -122,7 +122,9 @@ export function MockTestsPage() {
   const apiMode = Boolean(useOptionalRepositoryAccess()?.apiTransport);
   const item: PreviewItem = { id: 'full-ielts', title: FULL_IELTS_MOCK_TEST.title, description: FULL_IELTS_MOCK_TEST.description, meta: `${FULL_IELTS_MOCK_TEST.duration} · ${FULL_IELTS_MOCK_TEST.questions}`, tag: FULL_IELTS_MOCK_TEST.tag, tags: ['Full Test'] };
   return <><PageHeading details title="Mock Tests" description="A complete Listening paper followed by a complete Reading paper, in the prescribed IELTS order."/><div className="public-container guest-practice-page"><GuestAccessBanner /><div className="mock-test-layout">{apiMode
-    ? <Card className="task-card"><h2>{FULL_IELTS_MOCK_TEST.title}</h2><Feedback tone="info">Combined timed mock tests are unavailable in API mode.</Feedback><Button disabled>Start test</Button></Card>
+    ? <PracticeCardView skill="Mock Test" title={item.title} tag={item.tag} metadata={item.meta.split(' · ')}
+        onPractice={()=>start(item.title)} disabled startLabel="Start test"
+        secondary={<small className="reading-card-history">Combined timed mock tests are unavailable in API mode.</small>}/>
     : <PracticeCard skill="Mock Test" item={item} onPractice={() => start(item.title)} />}<Card className="mock-structure"><h2>Test structure</h2><ol>{FULL_IELTS_MOCK_TEST.sections.map((section, index) => <li key={section.name}><b>{index + 1}</b><span><strong>{section.name} · {section.duration}</strong><small>{section.structure} ({section.questions})</small></span></li>)}</ol><p>{FULL_IELTS_MOCK_TEST.note}</p></Card></div></div></>;
 }
 

@@ -74,7 +74,8 @@ function CatalogueList({ skill, catalogue }: { skill: ObjectiveSkill; catalogue:
   const part = kind === 'sections' && Number.isInteger(requestedPart) && requestedPart >= 1 && requestedPart <= partCount ? requestedPart : undefined;
   const requestedType = params.get('questionType');
   const questionType = kind === 'sections' && isCatalogueQuestionType(requestedType) ? requestedType : undefined;
-  const filtered = Boolean(q || part || questionType);
+  const activeFilters = kind === 'tests' || Boolean(part || questionType);
+  const filtered = Boolean(q || activeFilters);
   const load = useCallback(async (signal: AbortSignal): Promise<Result<CataloguePage<CatalogueEntry>>> => {
     const result = kind === 'tests' ? await catalogue.listTests({ skill, page, q }, signal)
       : await catalogue.listSections({ skill, page, q, part, questionType }, signal);
@@ -98,7 +99,10 @@ function CatalogueList({ skill, catalogue }: { skill: ObjectiveSkill; catalogue:
     setParams(next, { replace: key === 'q' });
   }
   function resetFilters() {
-    setParams(kind === 'tests' ? { view: 'tests' } : {});
+    // Match the shared library: reset facet selections, not the search phrase.
+    const next = new URLSearchParams();
+    if (search) next.set('q', search);
+    setParams(next);
   }
   function pageLink(index: number) {
     const next = new URLSearchParams(params);
@@ -109,8 +113,11 @@ function CatalogueList({ skill, catalogue }: { skill: ObjectiveSkill; catalogue:
   return <ReadingLibraryFrame skill={skill} filters={<>
     <label className="reading-filter-search"><span className="sr-only">Search activities</span><input className="inp" type="search" placeholder="Search activities" maxLength={100} value={search} onChange={event=>filterBy('q', event.target.value)}/></label>
     <fieldset><legend>{skill === 'Reading' ? 'Passage' : 'Part'}</legend>
+        <label><input type="radio" name="catalogue-part" checked={kind==='sections' && !part} onChange={()=>{
+          const next=new URLSearchParams(switchList('sections'));next.delete('part');next.delete('page');setParams(next);
+        }}/><span>{skill==='Reading'?'All passages':'All parts'}</span></label>
         <label><input type="radio" name="catalogue-part" checked={kind==='tests'} onChange={()=>setParams(switchList('tests'))}/><span>Full test</span></label>
-        {Array.from({ length: partCount + 1 }, (_, index) => <label key={index}>
+        {Array.from({ length: partCount }, (_, i) => i+1).map(index => <label key={index}>
           <input type="radio" name="catalogue-part" checked={kind==='sections' && (part ?? 0) === index} onChange={()=>{
             const next=new URLSearchParams(switchList('sections'));
             if(index) next.set('part',String(index)); else next.delete('part');
@@ -125,7 +132,7 @@ function CatalogueList({ skill, catalogue }: { skill: ObjectiveSkill; catalogue:
       message={kind==='sections'?'Select one question type.':'Question type filtering is unavailable for full tests.'}/>
     <ReadingFilterOptions title="Source" options={[{value:'source',label:'Filter by source'}]} selected={[]}
       message="Source filtering is unavailable in API mode."/>
-    {filtered && <Button variant="outline" size="sm" onClick={resetFilters}>Reset filters</Button>}
+    {activeFilters && <Button variant="outline" size="sm" onClick={resetFilters}>Reset filters</Button>}
   </>}>
     {expanded => {
       if (!result) return <Feedback tone="info">Loading practice activities…</Feedback>;
@@ -156,7 +163,7 @@ function CatalogueCard({ entry, to }: { entry: CatalogueEntry; to: string }) {
     ? entry.part === null ? 'Standalone section' : cataloguePartLabel(entry.skill, entry.part)
     : 'Full test';
   return <ReadingActivityCard title={entry.title} skill={entry.skill} coverUrl={entry.coverUrl} label={label}
-    metadata={[`${entry.questionCount} questions`, ('topic' in entry ? entry.topic : entry.test?.title) ?? '']}
+    metadata={[`${entry.questionCount} questions`, 'part' in entry ? 'Untimed' : 'Timed']}
     questionTypes={'questionTypes' in entry ? entry.questionTypes.map(type => catalogueQuestionTypes[type]) : undefined}>
     {'part' in entry ? <ApiPracticeStart compact skill={entry.skill} id={entry.id} title={entry.title} questionCount={entry.questionCount}/>
       : <Link className="btn b1" to={{ search: to, hash: '#start-practice' }}>Start full test</Link>}

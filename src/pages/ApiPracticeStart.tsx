@@ -61,7 +61,7 @@ export function ApiPracticeStart({ id, title, skill, questionCount, test, compac
     } finally { locking.current = false; if (active.current) setBusy(false); }
   }
 
-  return <div className="workspace-actions" id={compact ? undefined : 'start-practice'}>
+  const actions = <>
     {error && <Feedback tone="error">{error}</Feedback>}
     {busy ? <Button busy>Starting attempt…</Button> : pointer ? <>
       {'attemptId' in pointer
@@ -76,5 +76,6 @@ export function ApiPracticeStart({ id, title, skill, questionCount, test, compac
       <Button size={compact ? 'sm' : undefined} disabled={!valid} onClick={() => void start()}>{compact ? 'Start' : `Start ${test ? 'full test' : 'section'}`}</Button>
       {!valid && <Feedback tone="info">This activity has no valid questions or time limit.</Feedback>}
     </>}
-  </div>;
+  </>;
+  return compact ? actions : <div className="workspace-actions" id="start-practice">{actions}</div>;
 }

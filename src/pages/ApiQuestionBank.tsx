@@ -84,8 +84,8 @@ function BankInventory({ repository,detail }: { repository:AdminQuestionBankRepo
     {actions.inline('create-test')}
   </section>;
   const navigation=<>
-    <Button variant={kind==='test'?'primary':'outline'} aria-pressed={kind==='test'} onClick={()=>change('bank','')}>Tests</Button>
-    <Button variant={kind==='section'?'primary':'outline'} aria-pressed={kind==='section'} onClick={()=>change('bank','sections')}>Sections</Button>
+    <Button variant={!forumBank&&kind==='test'?'primary':'outline'} aria-pressed={!forumBank&&kind==='test'} onClick={()=>change('bank','')}>Tests</Button>
+    <Button variant={!forumBank&&kind==='section'?'primary':'outline'} aria-pressed={!forumBank&&kind==='section'} onClick={()=>change('bank','sections')}>Sections</Button>
     {adminForum&&<Button variant={forumBank?'primary':'outline'} aria-pressed={Boolean(forumBank)} onClick={()=>change('bank','forum')}>Writing and Speaking sections</Button>}
   </>;
   const createMock=<Button variant="outline" onClick={()=>setMockDraft({id:crypto.randomUUID(),title:'',components:[]})}>+ Create mock test</Button>;
@@ -122,7 +122,7 @@ function BankInventory({ repository,detail }: { repository:AdminQuestionBankRepo
               <td>{bankSkillLabel(row.skill)}</td><td title="Question count is unavailable in this list">—</td>
               <td><StatusBadge status={row.deletedAt?'Deleted':row.status}/></td>
               <td title="Open the editor to see publication checks">—</td>
-              <td><div className="bu-life-actions"><Button size="sm" variant="outline" onClick={()=>detail(kind,row.id)} aria-label={`Open ${row.title}`}>View</Button></div></td>
+              <td><div className="bu-life-actions"><Button size="sm" variant="outline" onClick={()=>detail(kind,row.id)} aria-label={`Open ${row.title}`}>{row.status==='DRAFT'&&!row.deletedAt?'Edit draft':'View'}</Button></div></td>
             </tr>)}
         </QuestionBankTable>}
       <BankPagination page={result.value.page} total={result.value.total} pageSize={result.value.pageSize} change={page=>change('page',page===1?'':String(page))}/>

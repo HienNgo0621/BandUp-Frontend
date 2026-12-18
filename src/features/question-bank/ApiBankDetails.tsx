@@ -12,7 +12,7 @@ import {
 import { catalogueQuestionTypes, isCatalogueQuestionType, type CatalogueQuestionType } from '../../services/domain/practiceCatalogue';
 import type { JsonValue } from '../../types/common';
 import { BankCover, bankConfirm, BankIssue, BankLifecycle, BankPlacementForm, useBankDialog, type OpenBankDialog } from './ApiBankControls';
-import { BankGroupForm, BankMetadataForm, BankQuestionForm, bankSkillLabel } from './ApiBankForms';
+import { BankGroupForm, BankMetadataForm, BankQuestionForm, PlainTextTools, bankSkillLabel } from './ApiBankForms';
 import { Field } from './EditorFields';
 import { QuestionBankEditorHeader } from './QuestionBankEditorHeader';
 import { ApiBankEditorTools } from './ApiBankEditorTools';
@@ -117,14 +117,20 @@ function SectionContents({ section,open,detail,repository,inline,withinTest=fals
   const ids = section.groups.map(group=>group.id);
   const audio = section.audioUrl && bankMediaUrl(section.audioUrl);
   const parent = section.practiceTest;
+  const contextLocation = `edit-section:${section.id}`;
+  const contextEditor = inline(contextLocation);
+  const editContext = () => open('Edit section',props=><BankMetadataForm {...props} kind="section" item={section}/>,contextLocation);
   return <div className="qb-workspace">
     <fieldset className="qb-context">
       <h2>{section.skill==='READING'?'Reading passage':'Listening context'}</h2>
-      <Field name="Context content"><textarea rows={6} value={section.contentText ?? ''} readOnly/></Field>
-      <Button variant="outline" disabled={!editable} onClick={()=>open('Edit section',props=><BankMetadataForm {...props} kind="section" item={section}/>)}>Edit part content</Button>
+      {contextEditor || <>
+        <PlainTextTools/>
+        <Field name="Context content"><textarea rows={6} value={section.contentText ?? ''} readOnly/></Field>
+        <Button variant="outline" disabled={!editable} onClick={editContext}>Edit part content</Button>
+      </>}
       {audio && <div className="qb-media"><RemotePracticeAudio key={audio} url={audio}/></div>}
       {section.skill==='LISTENING' && <div className="qb-media">
-        <Button variant="outline" disabled={!editable} onClick={()=>open('Edit section',props=><BankMetadataForm {...props} kind="section" item={section}/>)}>Upload audio</Button>
+        <Button variant="outline" disabled={!editable || Boolean(contextEditor)} onClick={editContext}>Upload audio</Button>
         <details><summary>Part practice and transcript</summary>
           <Field name="Enable part practice"><input type="checkbox" disabled/></Field>
           <div className="qb-inline"><Field name="Audio start"><input type="number" disabled/></Field><Field name="Audio end"><input type="number" disabled/></Field></div>
