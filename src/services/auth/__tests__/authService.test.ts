@@ -33,7 +33,7 @@ describe('authentication and access policy', () => {
   });
   it('keeps private forum access restricted', () => {
     expect(canReadForumVisibility('admin', 'admin-id', 'student-id', 'ONLY_ME')).toBe(false);
-    expect(canReadForumVisibility('teacher', 'teacher-id', 'student-id', 'TEACHER_ONLY')).toBe(true);
+    expect(canReadForumVisibility('teacher', 'teacher-id', 'student-id', 'TEACHER_ONLY')).toBe(false);
     expect(canReadForumVisibility('guest', null, 'student-id', 'PUBLIC')).toBe(true);
   });
 });

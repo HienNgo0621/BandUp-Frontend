@@ -6,10 +6,9 @@ import { useAuth } from '../../hooks/useAuth';
 const groups:Record<'teacher'|'admin',{label:string;items:string[]}[]>= {
  admin:[
   {label:'Workspace',items:['Home']},
-  {label:'People',items:['Applications','Users','Teachers']},
+  {label:'People',items:['Users','Teachers']},
   {label:'Assessment',items:['Question Bank']},
   {label:'Community',items:['Forum','Moderation']},
-  {label:'Operations',items:['Quality Monitoring','Access Control']},
   {label:'Updates',items:['Notifications']}
  ],
  teacher:[

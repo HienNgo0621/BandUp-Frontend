@@ -18,7 +18,7 @@ const posts = [
   { ...seed.forumPosts[0], id: 'public-post', title: 'Public topic', body: 'Public body' },
   { ...seed.forumPosts[1], id: 'private-post', topicKey: 'writing', title: 'Private topic', body: 'Private body' },
   { ...seed.forumPosts[0], id: 'teacher-post', title: 'Teacher topic', body: 'Teacher body', visibility: 'TEACHER_ONLY' as const },
-  { ...seed.forumPosts[0], id: 'hidden-post', title: 'Hidden topic', body: 'Hidden body', status: 'hidden' as const },
+  { ...seed.forumPosts[0], id: 'hidden-post', title: 'Hidden topic', body: 'Hidden body', status: 'hidden' as const, updatedAt:Date.now() },
 ];
 const data = { ...seed, forumPosts: posts, submissions: [
   { id: 'private-submission', studentId: 's1', title: 'Private submission', visibility: 'ONLY_ME' as const,
@@ -82,7 +82,7 @@ describe('Forum routes enforce shared permissions — BU-001, PG-018/019/020', (
       </Providers>);
       expect(screen.queryByText('Private body')).not.toBeInTheDocument();
       expect(screen.getByText('Public body')).toBeInTheDocument();
-      if (role === 'teacher') expect(screen.getByText('Teacher body')).toBeInTheDocument();
+      expect(screen.queryByText('Teacher body')).not.toBeInTheDocument();
     });
   it('keeps authorized hidden content available to Admin moderation while denying private bodies', () => {
     render(<Providers user={users.find((user) => user.id === 'a1')!}>
@@ -96,7 +96,7 @@ describe('Forum routes enforce shared permissions — BU-001, PG-018/019/020', (
       <MemoryRouter initialEntries={['/workspace/teacher']}><WorkspacePage role="teacher"/></MemoryRouter>
     </Providers>);
     expect(screen.queryByText('Private submission')).not.toBeInTheDocument();
-    expect(screen.getByText('Shared submission')).toBeInTheDocument();
-    expect(screen.getByText('community discussions').previousElementSibling).toHaveTextContent('2');
+    expect(screen.queryByText('Shared submission')).not.toBeInTheDocument();
+    expect(screen.getByText('community discussions').previousElementSibling).toHaveTextContent('1');
   });
 });

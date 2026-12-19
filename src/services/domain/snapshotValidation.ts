@@ -43,7 +43,7 @@ const profile: Guard<UserProfile> = (v): v is UserProfile => profileFields(v) &&
 const timestamps = { createdAt: optional(number), updatedAt: optional(number) };
 const skill = oneOf('Reading', 'Listening', 'Writing', 'Speaking');
 const practiceSkill = oneOf('Reading', 'Listening', 'Writing', 'Speaking', 'Mock Test');
-const visibility = oneOf('PUBLIC', 'TEACHER_ONLY', 'ONLY_ME');
+const visibility = oneOf('PUBLIC', 'PRIVATE', 'TEACHER_ONLY', 'ONLY_ME');
 const strings = array(text);
 const question = shape<PracticeQuestion>({ id, number, prompt: text, options: optional(strings),
   answerKey: optional((v): v is string | string[] => text(v) || strings(v)), acceptedAnswers: optional(strings), explanation: optional(text), multiChoiceGroup: optional(id) });
@@ -52,7 +52,7 @@ const group = shape<QuestionGroup>({ id, type: oneOf('Multiple Choice', 'True / 
   startQuestionNumber: number, questions: array(question), instruction: optional(text), instructionHtml: optional((v): v is string => typeof v==='string' && v.length<=10000), content: optional(text), layout: optional(oneOf('matrix', 'match', 'inline', 'bank', 'flow', 'flow-bank', 'table', 'multi')), choiceBank: optional(strings), imageRef: optional((v): v is string => typeof v==='string'&&/^bandup-media:[\w-]{1,100}$/.test(v)) });
 const section = shape<PracticeSection>({ id, title: text, instructions: optional(text), content: optional(text), contentHtml:optional(text),audioRef:optional(text),audioStart:optional(number),audioEnd:optional(number),transcript:optional(text), groups: array(group) });
 const sections = array(section);
-const reference = shape<NonNullable<LearningNote['reference']>>({ kind: text, title: text, token: optional(text), question: optional(number) });
+const reference = shape<NonNullable<LearningNote['reference']>>({ kind: text, title: text, token: optional(text), question: optional(number), quote:optional(text) });
 const rubricScores = array(number);
 const answer = shape<ExamAnswer>({ questionId: id, updatedAt: number, value: (v): v is string | string[] => text(v) || strings(v) });
 const skillScores: Guard<Partial<Record<Skill, number>>> = (v): v is Partial<Record<Skill, number>> =>
@@ -74,7 +74,7 @@ export const guards = {
     status: oneOf('queued', 'accepted', 'in_review', 'posted', 'graded', 'draft', 'published', 'hidden', 'deleted', 'unknown'),
     visibility: optional(visibility), content: optional(text), durationSeconds: optional(number), relatedForumPostId: optional(id), taskId: optional(id), updatedAt: optional(number) }),
   forumPosts: shape<ForumPost>({ id, authorId: id, title: text, body: text, tags: strings, visibility,
-    status: oneOf('published', 'hidden', 'deleted', 'draft'), skill: optional(skill), authorName: optional(text),
+    status: oneOf('published', 'hidden', 'deleted', 'draft'), moderation: optional(shape({action:oneOf('warn','hide','delete'),reason:text,actorId:id,at:number})), skill: optional(skill), authorName: optional(text),
     imageRefs: optional(array((v): v is string=>typeof v==='string'&&/^bandup-media:[\w-]{1,100}$/.test(v))), topicId: optional(id), topicKey: optional(text), submissionId: optional(id), reactionUserIds: optional(array(id)), reactionCount: optional(number), commentCount: optional(number), shareCount: optional(number), ...timestamps }),
   practiceHistory: shape<LearningHistory>({ id, userId: id, skill: practiceSkill, title: text, timestamp: number,
     durationSeconds: optional(number), score: optional(number), submissionId: optional(id), exerciseId: optional(id), ...timestamps }),

@@ -28,5 +28,5 @@ export function AccountSecurityPanel() {
       {error&&<Feedback tone="error">{error}</Feedback>}<div className="profile-actions"><Button type="submit" busy={busy} disabled={!current||!next||!confirm}>Update password</Button><Button variant="outline" disabled={busy} onClick={reset}>Cancel</Button></div>
     </form>}
     {saved&&<Feedback tone="success">Password updated. Use your new password the next time you log in.</Feedback>}
-    <small className="account-security-meta"><Icon name="info" size={16}/> Local development account. Server-side session revocation and password recovery are not connected.</small></Card>;
+    <small className="account-security-meta"><Icon name="info" size={16}/> Password recovery and revoking sessions on other devices are not available.</small></Card>;
 }

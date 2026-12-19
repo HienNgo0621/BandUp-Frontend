@@ -133,7 +133,7 @@ describe('mock provider boundary and reads - BU-026, NFR-05/21, Q17', () => {
 describe('centralized Forum policy in repositories - FR-31/32/68/72', () => {
   it.each([
     [null, ['public']], [student(), ['public', 'private']], [student('b'), ['public', 'teacher']],
-    [teacher(), ['public', 'teacher']], [teacher('b'), ['public', 'teacher']], [admin, ['public']],
+    [teacher(), ['public']], [teacher('b'), ['public']], [admin, ['public']],
   ] as const)('filters list AND direct detail for %j', async (principal, suffixes) => {
     const { repos } = setup(principal); const ids = suffixes.map((s) => `fixture:post:${s}`);
     expect(value(await repos.forum.list()).map((p) => p.id)).toEqual(ids);

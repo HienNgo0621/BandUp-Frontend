@@ -14,3 +14,37 @@ it('uses the same blank parser for sentence, table, flow chart and word bank gro
  for(const type of ['SENTENCE_COMPLETION','TABLE_COMPLETION','FLOW_CHART_WORD_BANK','WORD_BANK_COMPLETION'] as const){const g=syncBlanks(newGroup(type),'{{blank}}\n{{blank}}');expect(g.questions).toHaveLength(2);expect(syncBlanks(g,'{{blank}}\n{{blank}}\n{{blank}}').questions[0].id).toBe(g.questions[0].id);}
  expect(typesFor('READING')).toContain('MATCHING_HEADINGS');expect(typesFor('LISTENING')).not.toContain('MATCHING_HEADINGS');expect(typesFor('WRITING')).toEqual(['ESSAY']);
 });
+
+import {newStandalonePart,newQuestion,isGapType,isSharedType,isFixedType,isMultiType,isImageType,fixedAnswers,layoutFor,type AuthorSkill,type AuthorType} from '../../domain/questionAuthoring';
+const supportedObjective:(readonly [AuthorSkill,AuthorType])[]=(['READING','LISTENING'] as const).flatMap(skill=>typesFor(skill).map(type=>[skill,type] as const));
+it.each(supportedObjective)('validates, projects without keys, and scores %s / %s',(skill,type)=>{
+ const test=newStandalonePart(skill);test.title='Coverage test';
+ const section=test.sections[0];section.context_content='Practice context.';
+ if(skill==='LISTENING'){section.media_url='bandup-media:audio';section.transcript='Answer transcript must not leak';}
+ let group=newGroup(type);group.instruction='Answer the question.';
+ if(isGapType(type))group=syncBlanks(group,type==='TABLE_COMPLETION'?'Column A | Column B\nItem | {{blank}}':'Complete {{blank}}.');
+ if(isImageType(type))group.image_ref='bandup-media:diagram';
+ if(isSharedType(type))group.shared_options=['Alpha','Beta','Gamma'];
+ if(isMultiType(type))group.questions=[newQuestion(),newQuestion()];
+ const selected=isFixedType(type)?fixedAnswers(type)[0]:'Alpha';
+ for(const q of group.questions){
+  q.question_text='Select the correct response.';
+  q.correct_answers=isMultiType(type)?['Alpha','Beta']:[selected];
+  q.explanation='Private scoring explanation';
+  if(type==='MULTIPLE_CHOICE'||type==='MATCHING')q.options=['Alpha','Beta'];
+ }
+ section.question_groups=[group];
+ const authored=reindex(test);
+ expect(validateTest(authored,true)).toEqual([]);
+ const stored=toQuestionBank({...authored,status:'PUBLISHED'},[],1,1);
+ const projected=readingSections(stored);
+ expect(projected.ok).toBe(true);
+ if(!projected.ok)throw Error(projected.error.message);
+ const visible=projected.value[0].groups[0];
+ expect(visible.layout).toBe(layoutFor(type));
+ expect(visible.questions).toHaveLength(group.questions.length);
+ expect(JSON.stringify(projected.value)).not.toMatch(/answerKey|acceptedAnswers|Private scoring explanation|Answer transcript must not leak|correct_answers|authoring/);
+ const keys=stored.sections![0].groups[0].questions;
+ expect(scoreObjective(keys,keys.map((q,i)=>({questionId:q.id,value:isMultiType(type)?['Alpha','Beta'][i]:selected,updatedAt:1})))).toMatchObject({ok:true,value:{correct:keys.length,incorrect:0,unanswered:0}});
+ if(isMultiType(type))expect(scoreObjective(keys,keys.map(q=>({questionId:q.id,value:'Alpha',updatedAt:1})))).toMatchObject({ok:true,value:{correct:1,incorrect:1}});
+});

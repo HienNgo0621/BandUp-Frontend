@@ -6,7 +6,7 @@ import { Icon } from '../components/ui/Icon';
 import { PracticeCard } from '../components/public/PracticeCard';
 import { ExploreSkills } from '../components/public/ExploreSkills';
 import { COMMUNITY_STORIES, HALL_OF_FAME_STATS, LANDING_IMPACT, PUBLIC_FEATURES, PUBLIC_VOLUNTEERS, VOLUNTEER_OF_THE_MONTH, VOLUNTEER_OF_THE_MONTH_TOTALS } from '../data/publicContent';
-import { helpArticles } from '../data/helpContent';
+import { useHelpArticles } from '../data/helpStore';
 import { practiceItems } from '../data/practiceContent';
 
 export function PageHeading({ eyebrow, title, description, details = false }: { eyebrow?: string; title: string; description: string; details?: boolean }) {
@@ -25,6 +25,7 @@ function VolunteerCard({ volunteer }: { volunteer: typeof PUBLIC_VOLUNTEERS[numb
 }
 
 export function LandingPage() {
+  const helpArticles=useHelpArticles();
   return <>
     <section className="landing-hero"><div className="public-container landing-hero-grid"><div><span className="public-pill">Free for everyone · Powered by volunteers</span><h1 className="serif">Free IELTS practice, made by a community that cares</h1><p className="landing-lead">BandUp IELTS is a non-profit project where volunteer teachers share their time and knowledge, so every learner can prepare for IELTS with confidence.</p><div className="public-actions"><Link className="btn b1" to="/signup">Join as a student</Link><Link className="btn b4" to="/apply">Volunteer with us</Link></div><p className="guest-browse">Always free. No ads. <Link to="/practice/listening">Browse exercises as a guest</Link></p></div><div className="landing-sample-wrap"><Card className="landing-sample"><div className="sample-meta"><span className="public-pill">Listening · Section 1</span><span>10 questions</span></div><h2>Hotel Booking</h2><p>Complete the form while you listen to a phone booking.</p><Link className="btn b4" to="/practice/listening">Browse Listening exercises <Icon name="arrow-right" size={16}/></Link></Card><aside className="landing-feedback"><span aria-hidden="true">♡</span><div><b>Example volunteer feedback</b><span>“Great structure! Watch your linking words.”</span></div></aside></div></div></section>
     <section className="impact-strip" aria-label="Illustrative community statistics"><p className="public-sample-label">Sample community statistics</p><dl className="public-container impact-grid">{LANDING_IMPACT.map(({ value, label }) => <div key={label}><dd>{value}</dd><dt>{label}</dt></div>)}</dl></section>
@@ -38,7 +39,7 @@ export function LandingPage() {
   </>;
 }
 
-export function AboutPage() {
+export function AboutPage({student=false}:{student?:boolean}={}) {
   const values = [
     { icon: 'sparkles', title: 'Free, always', description: 'No payments, no ads and no hidden costs for learners or volunteers.' },
     { icon: 'users', title: 'Community-powered', description: 'Built and kept alive by people who want to help.' },
@@ -48,13 +49,13 @@ export function AboutPage() {
   return <div className="about-experience public-container">
     <section className="about-story-card" aria-labelledby="about-story-title">
       <div className="about-story-copy"><h1 id="about-story-title">Our story</h1><p>BandUp IELTS is designed around a simple idea: motivated learners deserve access to helpful practice and feedback, regardless of their budget.</p><p>Our goal is to bring learners and volunteer teachers together to share practice materials, review Writing and Speaking, and make IELTS preparation more accessible.</p></div>
-      <aside className="about-mission"><span className="about-mission-icon"><Icon name="book-open" size={28}/></span><strong>Free IELTS preparation, for everyone.</strong><p>A good score should depend on effort and support, not on how much someone can afford to spend.</p><Link className="about-mission-link" to="/signup">Join our community <Icon name="arrow-right" size={17}/></Link></aside>
+      <aside className="about-mission"><span className="about-mission-icon"><Icon name="book-open" size={28}/></span><strong>Free IELTS preparation, for everyone.</strong><p>A good score should depend on effort and support, not on how much someone can afford to spend.</p><Link className="about-mission-link" to={student?"/workspace/student/forum":"/signup"}>{student?"Explore the community":"Join our community"} <Icon name="arrow-right" size={17}/></Link></aside>
     </section>
     <section className="about-section" aria-labelledby="about-values-title"><h2 id="about-values-title">What we stand for</h2><div className="about-values">{values.map(value=><Card key={value.title} className="about-value-card"><span className="about-value-icon"><Icon name={value.icon} size={22}/></span><h3>{value.title}</h3><p>{value.description}</p></Card>)}</div></section>
     <section className="about-section" aria-labelledby="about-help-title"><h2 id="about-help-title">Ways to help</h2><div className="about-help-grid">{[
-      ['Volunteer as a teacher','Help learners with Writing and Speaking.','/apply','Apply to volunteer'],
-      ['Share an exercise','Suggest passages, recordings or vocabulary decks.','/contact','Send a suggestion'],
-      ['Spread the word','Invite a friend preparing for IELTS.','/signup','Invite a learner'],
+      ['Volunteer as a teacher','Help learners with Writing and Speaking.',student?'/workspace/student/contact':'/apply',student?'Ask about volunteering':'Apply to volunteer'],
+      ['Share an exercise','Suggest passages, recordings or vocabulary decks.',student?'/workspace/student/contact':'/contact','Send a suggestion'],
+      ['Spread the word','Invite a friend preparing for IELTS.',student?'/workspace/student/forum':'/signup',student?'Visit the forum':'Invite a learner'],
     ].map(([title,description,to,label])=><Card key={title} className="about-help-card"><h3>{title}</h3><p>{description}</p><Link className="btn b4" to={to}>{label}<Icon name="arrow-right" size={16}/></Link></Card>)}</div></section>
     <section className="about-section" aria-labelledby="about-volunteers-title"><div className="about-section-heading"><h2 id="about-volunteers-title">Volunteer Hall of Fame</h2><span className="about-example-label">Sample content</span></div><p className="about-section-note">These profiles and figures come from the design reference. Actual volunteer activity is not connected yet.</p>
       <dl className="impact-grid volunteer-impact">{HALL_OF_FAME_STATS.map(({value,label})=><div key={label}><dd>{value}</dd><dt>{label}</dt></div>)}</dl>
@@ -67,6 +68,7 @@ export function AboutPage() {
 export { ContactPage } from './ContactPage';
 
 export function HelpCenterPage() {
+  const helpArticles=useHelpArticles();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
   const categories = ['All', ...new Set(helpArticles.map((article) => article.category))];

@@ -56,7 +56,7 @@ export function ProfilePage() {
           </div>
         </div>
         {photoError&&<Feedback tone="error">{photoError}</Feedback>}
-        <div className="profile-fields"><Input label="Display name" required value={name} disabled={locked} autoComplete="name" onChange={e=>{const value=e.target.value;mutation.clear();setDraft(old=>({...old,name:value,base:old?.base??current}));}}/>
+        <div className="profile-fields"><Input label="Display name" required error={!name.trim()?'Display name is required.':undefined} value={name} disabled={locked} autoComplete="name" onChange={e=>{const value=e.target.value;mutation.clear();setDraft(old=>({...old,name:value,base:old?.base??current}));}}/>
         <Input label="Email address" value={account.email??''} placeholder="Not provided" readOnly helperText="Email address cannot be changed here."/></div>
         {conflict&&<Feedback tone="error">Saved information changed. Reload before editing again.</Feedback>}
         {mutation.error&&<Feedback tone="error">{mutation.error.message}</Feedback>}

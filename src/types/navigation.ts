@@ -1,6 +1,7 @@
 import type { AppRole } from './common';
 
 export type IconName =
+  | 'mail'
   | 'image'
   | 'trash'
   | 'eye'

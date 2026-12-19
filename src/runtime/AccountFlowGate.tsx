@@ -33,7 +33,7 @@ export function AccountFlowPreview({ path }: { path: string }) {
     }
     setNotice(recovery ? 'The form is valid. No reset email was sent.' : 'The form is valid. No account was created or verification email sent.');
   }
-  return <AuthLayout eyebrow={recovery ? 'Account recovery' : 'Student registration'} title={recovery ? 'Forgot your password?' : 'Create a Student account'} description={recovery ? 'Enter an email address to check the recovery form.' : 'Enter sample details to check the registration form.'}>
+  return <AuthLayout eyebrow={recovery ? 'Account recovery' : 'Student registration'} title={recovery ? 'Forgot your password?' : 'Create a Student account'} description={recovery ? 'Enter an email address to check the recovery form.' : 'Account registration is currently unavailable.'}>
     <form className="auth-form" onSubmit={submit}>
       {!recovery && <div className="contact-fields"><Input label="First name" autoComplete="off" required/><Input label="Last name" autoComplete="off" required/></div>}
       <Input label="Email address" type="email" placeholder="you@example.com" autoComplete="off" required/>
@@ -41,7 +41,8 @@ export function AccountFlowPreview({ path }: { path: string }) {
       {error && <p className="auth-error" role="alert">{error}</p>}
       <Button type="submit">Validate form</Button>
       {notice && <p role="status" className="auth-notice">{notice}</p>}
-    </form><p className="auth-smallprint">Account service not connected. Use sample details only; no account or email will be created.</p><Link className="text-link" to={recovery ? '/login' : '/signup'}>{recovery ? 'Back to log in' : 'Back to sign up'}</Link>
+      {recovery&&notice&&<Link className="btn b4" to="/reset-password?preview=1">Preview reset form</Link>}
+    </form><p className="auth-smallprint">The account service is unavailable. No account or email will be created.</p><Link className="text-link" to={recovery ? '/login' : '/signup'}>{recovery ? 'Back to log in' : 'Back to sign up'}</Link>
   </AuthLayout>;
 }
 export function AccountFlowGate({ children }: { children: ReactNode }) {

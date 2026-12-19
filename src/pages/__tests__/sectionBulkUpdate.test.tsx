@@ -71,3 +71,58 @@ it('filters standalone sections by actual section number, with a separate full-t
  expect(screen.getByRole('button',{name:'+ Create section'})).toBeEnabled();
  }finally{view.unmount();h.storage.dispose();}
 });
+
+it('opens the title read-only and edits a published test in a protected new draft version',async()=>{
+ const fixture=createRepositoryFixture();fixture.attempts=[];
+ const t=newStandalonePart('WRITING',2);t.title='Published exercise';t.status='PUBLISHED';
+ fixture.questionBank=[toQuestionBank(t,[],1,1)];
+ const h=repositoryHarness(fixture),user=h.fixture.users.find(u=>u.role==='admin')!;
+ const router=createMemoryRouter([{path:'*',element:<QuestionBankInventory/>}]);
+ const view=render(<AuthContext.Provider value={{user,role:user.role,isAuthenticated:true,login:async()=>({ok:false,reason:'unavailable'}),logout:vi.fn()}}><RepositoryIntegrationProvider createAccess={h.createAccess}><RouterProvider router={router}/></RepositoryIntegrationProvider></AuthContext.Provider>);
+ try{
+  const title=await screen.findByRole('button',{name:'Published exercise'});
+  fireEvent.click(title);
+  expect(await screen.findByRole('dialog',{name:'Test preview'})).toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:'Publish'})).not.toBeInTheDocument();
+  expect(h.persisted().questionBank).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button',{name:'Close dialog'}));
+  await screen.findByRole('button',{name:'Published exercise'});
+  fireEvent.click(screen.getByRole('button',{name:'Edit test'}));
+  expect(await screen.findByRole('textbox',{name:/Section title/})).toBeEnabled();
+  const saved=h.persisted().questionBank;
+  expect(saved.find(x=>x.id===t.id)?.status).toBe('Published');
+  expect(saved.find(x=>x.id!==t.id)?.status).toBe('Draft');
+  expect(saved.find(x=>x.id!==t.id)?.lifecycle?.parentId).toBe(t.id);
+ }finally{view.unmount();h.storage.dispose();}
+});
+
+it('returns to Question Bank and confirms before leaving unsaved edits',()=>{
+ const h=repositoryHarness(),user=h.fixture.users.find(u=>u.role==='admin')!,close=vi.fn();
+ const t=newStandalonePart('READING',2);t.title='Back navigation';
+ const router=createMemoryRouter([{path:'*',element:<QuestionBankEditor initial={reindex(t)} revision={0} isNew={false} onClose={close} onSaved={vi.fn()}/>}]);
+ const view=render(<AuthContext.Provider value={{user,role:user.role,isAuthenticated:true,login:async()=>({ok:false,reason:'unavailable'}),logout:vi.fn()}}><RepositoryIntegrationProvider createAccess={h.createAccess}><RouterProvider router={router}/></RepositoryIntegrationProvider></AuthContext.Provider>);
+ try{
+  const back=screen.getByRole('button',{name:'Question Bank'});
+  expect(back).toBeEnabled();fireEvent.click(back);expect(close).toHaveBeenCalledTimes(1);
+  fireEvent.change(screen.getByRole('textbox',{name:/Section title/}),{target:{value:'Unsaved title'}});
+  fireEvent.click(back);
+  const dialog=screen.getByRole('dialog',{name:'Leave the editor?'});
+  fireEvent.click(within(dialog).getByRole('button',{name:'Keep editing'}));expect(close).toHaveBeenCalledTimes(1);
+  fireEvent.click(back);fireEvent.click(within(screen.getByRole('dialog',{name:'Leave the editor?'})).getByRole('button',{name:'Leave editor'}));expect(close).toHaveBeenCalledTimes(2);
+ }finally{view.unmount();h.storage.dispose();}
+});
+
+it('opens a valid Question Bank preview directly from the overview link without entering edit mode',async()=>{
+ const fixture=createRepositoryFixture(),user=fixture.users.find(u=>u.role==='admin')!;fixture.attempts=[];
+ const t=newStandalonePart('READING',2);t.title='Direct assessment preview';t.sections[0].context_content='A passage.';
+ const group=newGroup('SHORT_ANSWER');group.instruction='Answer the question.';group.questions[0].question_text='First prompt';group.questions[0].correct_answers=['A'];t.sections[0].question_groups=[group];
+ fixture.questionBank=[toQuestionBank(reindex(t),[],1,1)];
+ const h=repositoryHarness(fixture);
+ const router=createMemoryRouter([{path:'*',element:<QuestionBankInventory/>}],{initialEntries:['/workspace/admin/question-bank?preview='+encodeURIComponent(t.id)]});
+ const view=render(<AuthContext.Provider value={{user,role:user.role,isAuthenticated:true,login:async()=>({ok:false,reason:'unavailable'}),logout:vi.fn()}}><RepositoryIntegrationProvider createAccess={h.createAccess}><RouterProvider router={router}/></RepositoryIntegrationProvider></AuthContext.Provider>);
+ try{
+ const dialog=await screen.findByRole('dialog',{name:'Test preview'});
+ expect(within(dialog).getByText('Direct assessment preview')).toBeInTheDocument();
+ expect(h.memory.writes).toBe(0);
+ }finally{view.unmount();h.storage.dispose();}
+});

@@ -63,7 +63,7 @@ export function createDevelopmentAccounts({ storage, readSnapshot, credentials, 
       // hash. It cannot sign in without a corresponding linked domain account.
       // Never delete it on ambiguous commit, and never put it in a snapshot journal.
       credentials.setItem(credentialKey(id), digest);
-      if (credentials.getItem(credentialKey(id)) !== digest) throw new Error('The development credential could not be saved.');
+      if (credentials.getItem(credentialKey(id)) !== digest) throw new Error('The account credential could not be saved.');
       snapshot.users.push({ id, name: `${first} ${last}`, email, role: 'student', status: 'pending', label: 'Learner', profile: { shortName: first, joinedAt: createdAt }, createdAt });
       snapshot.registrations.push({ id, first, last, email, status: 'pending_verification', createdAt });
       await commit(snapshot);

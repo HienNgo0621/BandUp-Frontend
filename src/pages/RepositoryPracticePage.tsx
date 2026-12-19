@@ -148,7 +148,7 @@ function Session({ id, close, open }: { id: string; close: () => void; open:(id:
   const submitDisabled=mutation.pending || mutation.intent !== null || confirm !== null || conflict || !ready || q.state.status !== 'ready';
   const requestSubmit=()=>{if(!submitDisabled&&ready){setExitConfirm(false);setConfirm(ready);}};
   return <div className="bu-reading-session">
-    <ReadingSplitPane skill={data.attempt.skill==='Listening'?'Listening':'Reading'} title={data.title} sections={data.sections} values={values} disabled={busy} onChange={edit} submissionDisabled={submitDisabled} onSubmitRequest={requestSubmit} startedAt={data.attempt.startedAt} onCancelConfirmation={cancelConfirm} confirmationTitle={exitConfirm?'Leave practice?':'Submit your practice?'}
+    <ReadingSplitPane noteToken={data.attempt.id} skill={data.attempt.skill==='Listening'?'Listening':'Reading'} title={data.title} sections={data.sections} values={values} disabled={busy} onChange={edit} submissionDisabled={submitDisabled} onSubmitRequest={requestSubmit} startedAt={data.attempt.startedAt} onCancelConfirmation={cancelConfirm} confirmationTitle={exitConfirm?'Leave practice?':'Submit your practice?'}
       feedback={<>{draft && <p role="status">Unsaved changes · Answers will be saved when you confirm submission or leave.</p>}{q.state.status === 'loading' && <p role="status">Refreshing saved answers…</p>}{feedback}</>}
       actions={<div className="workspace-actions" style={{ flexWrap: 'wrap' }}>
       <Button disabled={submitDisabled} onClick={requestSubmit}>Submit practice</Button>

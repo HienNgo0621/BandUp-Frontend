@@ -1,3 +1,6 @@
+import {Icon} from '../components/ui/Icon';
+import {IconAction} from '../components/ui/IconAction';
+import {CompactSelect} from '../components/ui/CompactSelect';
 import {useState} from 'react';
 import {PageHeader} from '../components/ui/DesignSystem';
 import type { ReactNode } from 'react';
@@ -69,13 +72,16 @@ export function TeacherHomeView({ queue, grades, discussionCount }: {
         <span><b>Band {item.bandScore.toFixed(1)} feedback</b><small>{workspaceDate(item.createdAt)}</small></span></li>)}</ul>
         : <Empty>Your submitted feedback will appear here.</Empty>}</Card></section></>;
 }
-export function GradingHistoryView({ grades }: { grades: GradingRecord[] }) {
+export function GradingHistoryView({ grades,onEdit }: { grades: (GradingRecord & {submissionPostId?:string;submissionTitle?:string;gradeEditable?:boolean;ownFeedbackEditable?:boolean})[];onEdit?:(id:string)=>void }) {
   const [search,setSearch]=useState(''),[order,setOrder]=useState('newest');
-  const rows=grades.filter(g=>('Band '+g.bandScore.toFixed(1)+' '+g.feedback).toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>order==='newest'?b.createdAt-a.createdAt:a.createdAt-b.createdAt);
+  const rows=grades.filter(g=>('Band '+g.bandScore.toFixed(1)+' '+g.feedback+' '+(g.submissionTitle??'')).toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>order==='newest'?b.createdAt-a.createdAt:a.createdAt-b.createdAt);
   return <><Heading intro name="Grading History" text="A record of feedback you have provided to learners."/>
-  <div className="bu-queue-metrics"><div><small>Grading records</small><strong>{grades.length}</strong></div><div><small>Average band given</small><strong>{grades.length?(grades.reduce((n,g)=>n+g.bandScore,0)/grades.length).toFixed(1):'—'}</strong></div></div>
-  <div className="card bu-queue-filters"><label>Search feedback<input className="inp" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Band or feedback"/></label><label>Sort by<select className="inp" value={order} onChange={e=>setOrder(e.target.value)}><option value="newest">Newest</option><option value="oldest">Oldest</option></select></label></div>
+  <div className="bu-queue-metrics bu-grade-history-metrics"><div><small>Grading records</small><strong>{grades.length}</strong></div><div><small>Average band given</small><strong>{grades.length?(grades.reduce((n,g)=>n+g.bandScore,0)/grades.length).toFixed(1):'—'}</strong></div></div>
+  <div className="card bu-queue-filters"><label>Search feedback<input className="inp" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Band or feedback"/></label><label>Sort by<CompactSelect className="inp" value={order} onChange={e=>setOrder(e.target.value)}><option value="newest">Newest</option><option value="oldest">Oldest</option></CompactSelect></label></div>
     {rows.length ? <section className="workspace-card-list">{rows.map((item) => <Card key={item.id} className="bu-grade-history-record">
-      <header><h2>Band {item.bandScore.toFixed(1)}</h2><small>{workspaceDate(item.createdAt)}</small></header><p>{item.feedback || 'Feedback record saved.'}</p>{item.rubricScores?.length===4&&<small>Criterion bands: {item.rubricScores.map(n=>n.toFixed(1)).join(' · ')}</small>}</Card>)}</section>
+      <header className="bu-grade-record-head"><Icon name="file-text" size={20}/><h2>{item.submissionPostId?<Link className="bu-grade-title-link" to={'/workspace/teacher/forum?post='+encodeURIComponent(item.submissionPostId)}>{item.submissionTitle??'Submission feedback'}</Link>:item.submissionTitle??'Submission feedback'}</h2><small><Icon name="calendar" size={16}/>{workspaceDate(item.createdAt)}</small></header>
+      <p className="bu-grade-record-feedback">{item.feedback || 'Feedback record saved.'}</p>
+      <div className="bu-grade-record-meta"><strong>Band {item.bandScore.toFixed(1)}</strong>{item.rubricScores?.length===4&&<span className="bu-grade-criterion">Criterion: {item.rubricScores.map(n=>n.toFixed(1)).join(' · ')}</span>}{item.ownFeedbackEditable&&onEdit&&<IconAction iconOnly label="Edit grade" icon="pen-line" onClick={()=>onEdit(item.id)}/>}</div>
+      {!item.submissionPostId&&<small className="bu-grade-record-note"><Icon name="info" size={16}/>This discussion is no longer visible. Feedback history is retained.</small>}</Card>)}</section>
       : <Empty>{grades.length?'No feedback records match your search.':'Your grading history will appear after you submit feedback.'}</Empty>}</>;
 }

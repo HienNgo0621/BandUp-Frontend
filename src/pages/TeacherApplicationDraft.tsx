@@ -4,6 +4,7 @@ import type { DevelopmentApplications } from '../runtime/developmentApplications
 import { AuthLayout } from '../components/layout/AuthLayout';
 import { Feedback } from '../components/ui/Feedback';
 import { Input } from '../components/ui/Input';
+import { Icon } from '../components/ui/Icon';
 import { PasswordField } from '../components/ui/PasswordField';
 import { Button } from '../components/ui/Button';
 import { EvidencePicker } from '../components/auth/EvidencePicker';
@@ -15,9 +16,9 @@ export function TeacherApplicationDraft({ store = applicationDraftStore, applica
   const [busy, setBusy] = useState(true); const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [unavailable, setUnavailable] = useState(false);
   const mounted = useRef(false); const pending = useRef(true);
   useEffect(() => { let current = true; mounted.current = true; pending.current = true; setBusy(true);
-    void store.load().then(value => { if (current && value) { setDraft(value); setNotice('Local draft restored. Passwords are never saved.'); } }, () => { if (current) { setError('The local draft could not be read. Reload before saving.'); setUnavailable(true); } }).finally(() => { if (current) { pending.current = false; setBusy(false); } });
+    void store.load().then(value => { if (current && value) { setDraft(value); setNotice('Previous form entries restored. Enter your password again.'); } }, () => { if (current) { setError('The local draft could not be read. Reload before saving.'); setUnavailable(true); } }).finally(() => { if (current) { pending.current = false; setBusy(false); } });
     return () => { current = false; mounted.current = false; }; }, [store]);
-  const field = (name: 'first' | 'last' | 'email' | 'qualification', value: string) => { setNotice(''); setDraft(old => ({ ...old, [name]: value })); };
+  const field = (name: 'first' | 'last' | 'email' | 'qualification' | 'phone' | 'ieltsBand' | 'certificateType' | 'experience', value: string) => { setNotice(''); setDraft(old => ({ ...old, [name]: value })); };
   async function save(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault(); if (pending.current || unavailable) return;
     setError(''); setNotice('');
@@ -33,15 +34,18 @@ export function TeacherApplicationDraft({ store = applicationDraftStore, applica
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!applications || pending.current || unavailable) return;
     setError(''); setNotice('');
+    const missing=[...(!draft.first.trim()?['First name']:[]),...(!draft.last.trim()?['Last name']:[]),...(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())?['Valid email address']:[]),...(!password?['Password']:[]),...(!confirm?['Confirm password']:[]),...(!draft.qualification.trim()?['Qualifications']:[]),...(!draft.files.length?['Certificate or evidence']:[])];
+    if(missing.length){setError('Complete: '+missing.join(', ')+'.');return;}
+    if(draft.ieltsBand?.trim()&&(!/^(?:[0-8](?:\.0|\.5)?|9(?:\.0)?)$/.test(draft.ieltsBand.trim()))){setError('IELTS band must be from 0 to 9 in half-band increments.');return;}
     if (password !== confirm || password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) { setError('Enter matching passwords with at least 8 characters, a letter and a number.'); return; }
     if (!draft.files.length) { setError('Attach at least one certificate or evidence file.'); return; }
     pending.current = true; setBusy(true);
     try {
       await applications.submit(draft, password);
-      if (mounted.current) { setPassword(''); setConfirm(''); setNotice('Application submitted for local review. Check your status.'); }
+      if (mounted.current) { setPassword(''); setConfirm(''); setNotice('Application submitted for review. You can check its status when you sign in.'); }
       if (!mounted.current) return;
       try { await store.clear(); if (mounted.current) navigate('/login?view=application-status', { state: { applicationEmail: draft.email.trim(), applicationSubmitted: true }, replace: true }); }
-      catch { if (mounted.current) setNotice('Application submitted. The editable local draft could not be removed. Clear it separately and check your status.'); }
+      catch { if (mounted.current) setNotice('Application submitted. Previous form entries could not be cleared; check your status from the sign-in page.'); }
     } catch (err) { if (mounted.current) setError(err instanceof Error ? err.message : 'Application could not be submitted. Check its status before retrying.'); }
     finally { pending.current = false; if (mounted.current) setBusy(false); }
   }
@@ -52,18 +56,20 @@ export function TeacherApplicationDraft({ store = applicationDraftStore, applica
     finally { pending.current = false; if (mounted.current) setBusy(false); }
   }
   return <AuthLayout eyebrow="Volunteer with us" title="Volunteer as a teacher" description="Tell us about your experience and supporting qualifications.">
-    <form className="auth-form application-draft-form" onSubmit={applications ? submit : save}>
+    <form className="auth-form application-draft-form" noValidate onSubmit={applications ? submit : save}>
       <div className="contact-fields"><Input label="First name" autoComplete="given-name" required value={draft.first} onChange={e=>field('first',e.target.value)} disabled={busy}/><Input label="Last name" autoComplete="family-name" required value={draft.last} onChange={e=>field('last',e.target.value)} disabled={busy}/></div>
-      <Input label="Email address" type="email" autoComplete="email" required value={draft.email} onChange={e=>field('email',e.target.value)} disabled={busy}/>
+      <Input leadingIcon={<Icon name="mail" size={17}/>} label="Email address" type="email" autoComplete="email" required value={draft.email} onChange={e=>field('email',e.target.value)} disabled={busy}/>
       <div className="contact-fields"><PasswordField label="Password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} disabled={busy}/><PasswordField label="Confirm password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} disabled={busy}/></div>
-      <p className="auth-smallprint">{applications ? "A password is required to submit. Drafts never store passwords." : "Passwords are optional for a local draft and are not stored."}</p>
+      <p className="auth-smallprint">{applications ? "At least 8 characters, including a letter and a number." : "Passwords are optional for a local draft and are not stored."}</p>
       <Input label="Qualifications" placeholder="IELTS score or TEFL/CELTA" required value={draft.qualification} onChange={e=>field('qualification',e.target.value)} disabled={busy}/>
+      <div className="contact-fields"><Input label="Contact phone (optional)" type="tel" maxLength={40} value={draft.phone??''} onChange={e=>field('phone',e.target.value)} disabled={busy}/><Input label="IELTS band (optional)" inputMode="decimal" placeholder="e.g. 8.0" value={draft.ieltsBand??''} onChange={e=>field('ieltsBand',e.target.value)} disabled={busy}/></div>
+      <Input label="Certificate type (optional)" placeholder="IELTS, CELTA, TEFL..." maxLength={120} value={draft.certificateType??''} onChange={e=>field('certificateType',e.target.value)} disabled={busy}/>
+      <label className="input-label">Teaching experience (optional)<textarea className="inp" rows={3} maxLength={1000} value={draft.experience??''} onChange={e=>field('experience',e.target.value)} disabled={busy}/></label>
       <EvidencePicker files={draft.files} disabled={busy || unavailable} onChange={files=>{setDraft(old=>({...old,files}));setNotice('');}}/>
       {error && <Feedback tone="error">{error}</Feedback>}
-      {applications ? <><Button type="submit" busy={busy} disabled={unavailable}>Submit application</Button><Button type="button" variant="outline" disabled={busy || unavailable} onClick={()=>void save()}>Save application draft</Button></> : <Button type="submit" busy={busy} disabled={unavailable}>Save application draft</Button>}
-      <Button variant="outline" disabled={busy || unavailable} onClick={()=>void clear()}>Clear local draft</Button>
+      {applications ? <Button type="submit" busy={busy} disabled={unavailable}>Submit application</Button> : <><Button type="submit" busy={busy} disabled={unavailable}>Save application draft</Button><Button variant="outline" disabled={busy || unavailable} onClick={()=>void clear()}>Clear local draft</Button></>}
       {notice && <Feedback tone="info">{notice}</Feedback>}
-      <p className="auth-smallprint">{applications ? "Development only: applications and evidence stay in this browser. Use sample files only. No email is sent." : "For development only: files and draft details stay in this browser. Use sample details; clear the draft before closing the tab. Submission, applicant verification and server upload require the account service."}</p>
-    </form>{applications && <Link className="text-link" to="/login?view=application-status">Check application status</Link>}<Link className="text-link" to="/signup">Back to sign up</Link>
+      <p className="auth-smallprint">{applications ? "Applications and attachments are stored on this device. Avoid submitting sensitive documents. No email is sent." : "Application submission is currently unavailable. Form entries remain on this device."}</p>
+    </form><Link className="text-link" to="/signup">Back to sign up</Link>
   </AuthLayout>;
 }

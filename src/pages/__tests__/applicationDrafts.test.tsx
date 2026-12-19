@@ -77,11 +77,11 @@ describe('FIX-01B4-01 opaque application draft keys', () => {
     const expected = structuredClone(before); expected.revision = 20; expected.users[3].status = 'active';
     Object.assign(expected.applications[0], { status: 'approved', decisionReason: '', decidedBy: before.users[0].id, decidedAt: when });
     expected.notifications.push({ id: 'application-approved:__proto__', recipientId: before.users[3].id,
-      content: 'Your Teacher / Volunteer application has been approved. Email delivery is unavailable in this mock.',
+      content: 'Your Teacher / Volunteer application has been approved. Email delivery is unavailable.',
       createdAt: when!, readBy: [], relatedEntityId: '__proto__' });
     expect(actual).toEqual(expected);
     expect(await screen.findByText('There are no volunteer applications awaiting review.')).toBeInTheDocument();
-    expect(screen.getByText(/Email delivery is unavailable in this mock/)).toBeInTheDocument();
+    expect(screen.getByText(/Email delivery is unavailable/)).toBeInTheDocument();
     expect(screen.queryByText(/email (was |has been )?sent/i)).not.toBeInTheDocument();
     expect(screen.queryByText('PRIVATE PROOF')).not.toBeInTheDocument();
   });
@@ -195,15 +195,13 @@ describe('FIX-01B4-01 opaque application draft keys', () => {
     expect(h.persisted().notifications.filter((n) => n.relatedEntityId === '__proto__')).toHaveLength(1);
   });
 
-  it('retains required-reason validation and the unsupported rejection boundary for __proto__', async () => {
+  it('retains required-reason validation and safely rejects __proto__ with the applicant pending', async () => {
     const h = harness(); const before = h.persisted(); const view = open(h); await screen.findByRole('heading', { name: 'Candidate 0' });
     fireEvent.click(within(card()).getByRole('button', { name: 'Decline' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Check the supplied information');
     expect(view.calls.mock.calls[0]).toEqual(['__proto__', 'rejected', '', { expectedRevision: 19, operationId: expect.any(String) }]);
     fireEvent.change(reason(), { target: { value: 'Rejection requires an approved account policy' } });
     fireEvent.click(within(card()).getByRole('button', { name: 'Decline' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('account status after rejection needs an approved policy');
-    expect(reason()).toHaveValue('Rejection requires an approved account policy'); expect(h.persisted()).toEqual(before);
-    expect(screen.queryByText('Your changes have been saved.')).not.toBeInTheDocument();
+    await saved(); const after=h.persisted(); expect(after.revision).toBe(before.revision+1); expect(after.applications[0]).toMatchObject({status:'rejected',decisionReason:'Rejection requires an approved account policy'}); expect(after.users).toEqual(before.users); expect(after.notifications.filter(n=>n.relatedEntityId==='__proto__')).toHaveLength(1);
   });
 });

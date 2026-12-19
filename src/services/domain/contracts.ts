@@ -5,7 +5,7 @@ import type { User, UserProfile } from '../../types/user';
 import type { LearningHistory, LearningNote, StudyTask } from '../../types/learning';
 import type { ExamAnswer, ExamResult, ExamSession } from '../../types/exam';
 import type { Submission, SubmissionVisibility } from '../../types/submission';
-import type { ForumPost } from '../../types/forum';
+import type { ForumPost, PostModerationAction } from '../../types/forum';
 import type { GradingRecord } from '../../types/grading';
 import type { AppNotification } from '../../types/notification';
 import type { VolunteerApplication } from '../../types/application';
@@ -39,10 +39,13 @@ export type OwnedAttempt = Omit<ExamSession, 'status' | 'stage' | 'result'> & Ow
   { status: Exclude<ExamSession['status'], 'completed'>; stage: ExamSession['stage']; result?: ExamResult }
 );
 export type OwnedSubmission = Submission & OwnedRecord;
-export type OwnedForumPost = ForumPost & OwnedRecord & {viewerLiked?:boolean;graded?:boolean;practiceAnswers?:PracticeAnswer[];practiceReview?:PracticeReview;reviewable?:boolean;practiceGrade?:{bandScore:number;feedback:string;rubricScores?:number[];teacherName:string};practiceOwner?:{editableAnswers?:PracticeAnswer[];visibility:SubmissionVisibility}};
-export type OwnedGrade = GradingRecord & OwnedRecord;
+export type OwnedForumPost = ForumPost & OwnedRecord & {viewerLiked?:boolean;graded?:boolean;practiceAnswers?:PracticeAnswer[];practiceReview?:PracticeReview;reviewable?:boolean;gradeEditable?:boolean;practiceGrade?:{bandScore:number;feedback:string;rubricScores?:number[];teacherName:string};practiceOwner?:{editableAnswers?:PracticeAnswer[];visibility:SubmissionVisibility;canDelete?:boolean}};
+export type OwnedGrade = GradingRecord & OwnedRecord & {submissionPostId?:string;submissionTitle?:string;gradeEditable?:boolean;ownFeedbackEditable?:boolean;submissionSkill?:string};
 export type OwnedApplication = VolunteerApplication & OwnedRecord;
 export type AccountView = Omit<User, 'profile'> & { profile?: Pick<UserProfile, 'shortName' | 'label' | 'joinedAt' | 'avatarDataUrl'> };
+// Admin profile fields are deliberately separate from login identity and evidence.
+export interface ManagedProfileInput { name:string; shortName:string; phone:string; bio:string }
+export type ManagedAccountDetail = AccountView & { editable:ManagedProfileInput; qualification?:{ielts?:string;certificate?:string;applicationId?:string;applicationStatus?:VolunteerApplication['status'];description?:string;submittedAt?:number;decisionReason?:string}; learningTargets?:LearningTargets; activity:{attempts:number;submissions:number;grades:number;posts:number} };
 // Display metadata only: never include question prompts or answer keys.
 export interface ReadingFilterMetadata { questionTypes?: string[]; passages?: string[] }
 export interface ReadingCatalogItem extends ReadingFilterMetadata { id: string; title: string; coverRef?:string; skill?:import('../../types/common').Skill|'Mock Test'; source?: string; questionCount?: number }
@@ -57,11 +60,16 @@ export interface Commit<T> { value: T; revision: number }
 export type WriteResult<T> = Promise<Result<Commit<T>>>;
 export interface UserRepository {
   me(): Promise<Result<AccountView>>;
+  managedDetail?(userId:string):Promise<Result<ManagedAccountDetail>>;
+  updateManagedProfile?(userId:string,input:ManagedProfileInput,options:WriteOptions):WriteResult<ManagedAccountDetail>;
   managed(): Promise<Result<AccountView[]>>;
   updateProfile(input: Pick<User, 'name'> & { avatarDataUrl?: string | null }, options: WriteOptions): WriteResult<AccountView>;
   setStatus(userId: string, status: 'active' | 'blocked', options: WriteOptions): WriteResult<AccountView>;
 }
+export type NoteInput=Pick<LearningNote,'type'|'heading'|'meaning'|'example'|'source'|'reference'>;
+export type NoteMutation={kind:'create';note:NoteInput}|{kind:'edit';id:string;note:NoteInput}|{kind:'delete';id:string};
 export interface LearningRepository {
+  manageNote?(input:NoteMutation,options:WriteOptions):WriteResult<OwnedNote>;
   targets?():Promise<Result<LearningTargets>>;
   saveTargets?(input:LearningTargets,options:WriteOptions):WriteResult<LearningTargets>;
   notes(): Promise<Result<OwnedNote[]>>;
@@ -91,17 +99,21 @@ export interface AttemptRepository {
   submit(attemptId: string, options: WriteOptions, answers?:ExamAnswer[]): WriteResult<OwnedAttempt>;
 }
 export interface ContentRepository { subjectiveParts?(skill:SubjectiveSkill):Promise<Result<SubjectivePart[]>>; lifecycle?(request:LifecycleRequest,options:WriteOptions):WriteResult<LifecycleOutcome>; published(): Promise<Result<ContentSummary[]>>; managed?(): Promise<Result<ContentSummary[]>>; getAuthoring?(id: string): Promise<Result<AuthorTest>>; saveAuthoring?(test: AuthorTest, publish: boolean, options: WriteOptions): WriteResult<AuthorTest>; saveMockDraft?(draft: MockTestDraft, options: WriteOptions): WriteResult<MockTestDraft> }
-export type PracticeManagementInput={kind:'edit';answers:{questionId:string;text:string}[]}|{kind:'visibility';visibility:SubmissionVisibility}|{kind:'delete'};
+export type PracticeManagementInput={kind:'edit';answers:{questionId:string;text:string}[];visibility?:SubmissionVisibility;title?:string;tags?:string[]}|{kind:'metadata';title:string;tags:string[]}|{kind:'visibility';visibility:SubmissionVisibility}|{kind:'delete'};
 export interface ForumCreateInput {imageRefs?:string[];practice?:PracticeSubmission;title:string;body:string;skill:'Writing'|'Speaking'|'Other';tags:string[];visibility:SubmissionVisibility}
 export interface ForumCommentView {id:string;authorName:string;body:string;parentId?:string|null;createdAt?:number;reactionCount?:number;viewerLiked?:boolean}
-export interface ModerationItem {id:string; title?:string; body?:string; reason:string; status:'open'|'resolved'|'dismissed'; createdAt?:number; canHide:boolean}
+export interface ModerationItem {id:string; postId?:string; title?:string; body?:string; imageRefs?:string[]; reason:string; detail?:string; status:'open'|'resolved'|'dismissed'; createdAt?:number; canHide:boolean}
+export interface ModerationArchiveItem {postId:string;title:string;body:string;imageRefs?:string[];authorName?:string;visibility:'PUBLIC'|'PRIVATE';status:'hidden'|'deleted';removedAt:number;expiresAt:number;reason?:string}
+export interface PostModerationResult {postId:string;status:'published'|'hidden'|'deleted'}
 export interface ForumRepository {
+  moderatePost?(postId:string,input:{action:PostModerationAction;reason:string},options:WriteOptions):WriteResult<PostModerationResult>;
+  moderationArchive?():Promise<Result<ModerationArchiveItem[]>>;
   likeComment?(postId:string,commentId:string,liked:boolean,options:WriteOptions):WriteResult<ForumCommentView>;
   managePractice?(postId:string,input:PracticeManagementInput,options:WriteOptions):WriteResult<OwnedForumPost>;
-  manageOwn?(postId:string,input:{kind:'edit';title:string;body:string;tags:string[];imageRefs?:string[]}|{kind:'delete'},options:WriteOptions):WriteResult<OwnedForumPost>;
+  manageOwn?(postId:string,input:{kind:'edit';title:string;body:string;tags:string[];imageRefs?:string[]}|{kind:'visibility';visibility:SubmissionVisibility}|{kind:'delete'},options:WriteOptions):WriteResult<OwnedForumPost>;
   reports?():Promise<Result<ModerationItem[]>>;
   reviewReport?(id:string,decision:'dismiss'|'hide',options:WriteOptions):WriteResult<ModerationItem[]>;
-  interact?(postId:string,input:{kind:'like'|'share'|'report';liked?:boolean},options:WriteOptions):WriteResult<OwnedForumPost>;
+  interact?(postId:string,input:{kind:'like'|'share'|'report';liked?:boolean;reason?:string;detail?:string},options:WriteOptions):WriteResult<OwnedForumPost>;
   comments?(postId:string):Promise<Result<ForumCommentView[]>>;
   addComment?(postId:string,input:{body:string;parentId?:string|null},options:WriteOptions):WriteResult<ForumCommentView>;
   create?(input:ForumCreateInput, options:WriteOptions):WriteResult<OwnedForumPost>;
@@ -110,8 +122,9 @@ export interface ForumRepository {
   // Post and linked submission visibility must change in one commit.
   setVisibility(postId: string, visibility: SubmissionVisibility, options: WriteOptions): WriteResult<OwnedForumPost>;
 }
-export interface GradePracticeInput {bandScore:number;rubricScores:number[];feedback:string}
+export interface GradePracticeInput {editExisting?:boolean;bandScore:number;rubricScores:number[];feedback:string}
 export interface GradingRepository {
+  reviseOwnGrade?(gradeId:string,input:GradePracticeInput,options:WriteOptions):WriteResult<OwnedGrade>;
   gradePractice?(postId:string,input:GradePracticeInput,options:WriteOptions):WriteResult<OwnedGrade>;
   mine(): Promise<Result<OwnedGrade[]>>;
   forSubmission(submissionId: string): Promise<Result<OwnedGrade[]>>;
@@ -122,6 +135,7 @@ export interface NotificationRepository {
   markAllRead(options: WriteOptions): WriteResult<number>;
 }
 export interface ApplicationRepository {
+  managed?():Promise<Result<OwnedApplication[]>>;
   // Applicant identity/proof contract is pending; email and application ID alone
   // must not authorize a read. No invented applicant authentication flow here.
   pendingReview(): Promise<Result<VolunteerApplication[]>>;

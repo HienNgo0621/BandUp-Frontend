@@ -26,12 +26,12 @@ async function fixture() {
   return { storage,service,readSnapshot,adapter,evidence, setGuest:()=>{guest='guest:2';admin=null;}, setAdmin:()=>{guest=null;admin={userId:'fixture:admin',token:'admin:1'};}, setStudent:()=>{guest=null;admin={userId:'fixture:student:a',token:'student:1'};}, fail:()=>{failFiles=true;}, revoke:()=>{switchOnRead=true;} };
 }
 const password='Teacher123!';
-const draft=():ApplicationDraft=>({first:'Sample',last:'Teacher',email:'Applicant.New@example.test',qualification:'Sample qualification',files:[new File(['sample bytes'],'sample.pdf',{type:'application/pdf'})]});
+const draft=():ApplicationDraft=>({first:'Sample',last:'Teacher',email:'Applicant.New@example.test',qualification:'Sample qualification',phone:'+84 123456',ieltsBand:'8.5',certificateType:'IELTS',experience:'Teaching experience',files:[new File(['sample bytes'],'sample.pdf',{type:'application/pdf'})]});
 describe('local Teacher application lifecycle',()=>{
   it('persists actual pending linked account and evidence, protects status, approves via repository, restores approved Teacher only',async()=>{
     const f=await fixture(); try {
       const d=draft();await f.service.submit(d,password);let s=await f.readSnapshot(); const u=findDevUser(s,d.email)!;const app=linkedTeacherApplication(s,u)!;
-      expect(u.role).toBe('teacher');expect(u.status).toBe('pending');expect(app.ownerId).toBe(u.id);expect(app.id).not.toBe(u.id);expect(app.status).toBe('pending');expect(s.revision).toBe(1);expect(containsCredentials(s)).toBe(false);expect(JSON.stringify(s)).not.toContain(password);
+      expect(u.role).toBe('teacher');expect(u.status).toBe('pending');expect(u.profile?.details).toMatchObject({IELTS:'8.5',Certificate:'IELTS',bandupContactPhone:'+84 123456',bandupProfileBio:'Teaching experience'});expect(app.ownerId).toBe(u.id);expect(app.id).not.toBe(u.id);expect(app.status).toBe('pending');expect(s.revision).toBe(1);expect(containsCredentials(s)).toBe(false);expect(JSON.stringify(s)).not.toContain(password);
       expect(await matchesRegisteredPassword(u,password,f.adapter)).toBe(true);expect(await matchesRegisteredPassword(u,'BandUpDev2026!',f.adapter)).toBe(false);
       const session={userId:u.id,role:u.role,issuedAt:1};expect(sessionUser(s,session)).toBeNull();
       await expect(f.service.status(d.email,'wrong')).rejects.toThrow();expect(await f.service.status(d.email,password)).toMatchObject({status:'pending'});
