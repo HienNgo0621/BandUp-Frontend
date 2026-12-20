@@ -1,45 +1,82 @@
-import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { AuthLayout } from '../components/layout/AuthLayout';
 import { Button } from '../components/ui/Button';
-import { Card } from '../components/ui/Card';
+import { Feedback } from '../components/ui/Feedback';
 import { Input } from '../components/ui/Input';
-import { useToast } from '../components/ui/Toast';
+import { PasswordField } from '../components/ui/PasswordField';
+import { Icon } from '../components/ui/Icon';
 import { useAuth } from '../hooks/useAuth';
-import { demoUsers } from '../services/demo/seedData';
-import { ROLE_BASE_PATH, ROLE_LABELS } from '../data/navigation';
+import { loginDestination } from '../services/auth/loginDestination';
+import { useDevelopmentApplications } from '../runtime/DevelopmentApplicationContext';
+import type { ApplicationReceipt } from '../runtime/developmentApplications';
+import { ApplicationStatusCard } from '../components/auth/ApplicationStatusCard';
 
 export function LoginPage() {
   const { user, login } = useAuth();
-  const [identifier, setIdentifier] = useState('');
-  const [busy, setBusy] = useState(false);
-  const navigate = useNavigate();
+  const applications = useDevelopmentApplications();
   const location = useLocation();
-  const { showToast } = useToast();
-  if (user) return <Navigate to={ROLE_BASE_PATH[user.role]} replace />;
-  const finish = async (id: string) => {
-    setBusy(true);
-    const result = await login(id);
-    setBusy(false);
-    if (!result.ok) {
-      showToast(result.reason === 'blocked' ? 'This account has been blocked by an administrator.' : result.reason === 'not-found' ? 'No demo account matches that ID or email.' : 'This browser could not save the session.', 'error');
-      return;
-    }
-    const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
-    navigate(from || ROLE_BASE_PATH[result.user.role], { replace: true });
-  };
-  return <div className="placeholder-page"><div className="mx-auto max-w-xl"><Card className="p-6 md:p-8">
-    <span className="placeholder-section-label">BANDUP IELTS · DEMO</span><h1 className="serif placeholder-title">Log in</h1>
-    <p className="placeholder-description">Choose a demo account or enter its user ID or email. Demo accounts do not use passwords.</p>
-    <form className="mt-6 space-y-4" onSubmit={(event) => { event.preventDefault(); void finish(identifier); }}>
-      <Input label="User ID or email" value={identifier} onChange={(event) => setIdentifier(event.target.value)} autoComplete="username" required />
-      <Button type="submit" busy={busy}>Continue</Button>
+  const navigate = useNavigate();
+  const state = location.state as { from?: unknown; applicationEmail?: unknown; applicationSubmitted?: unknown } | null;
+  const [identifier, setIdentifier] = useState(() => applications && state?.applicationSubmitted === true && typeof state.applicationEmail === 'string' ? state.applicationEmail : '');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [receipt, setReceipt] = useState<ApplicationReceipt | null>(null);
+  const [busy, setBusy] = useState<'login' | 'status' | null>(null);
+  const [submitted, setSubmitted] = useState(() => !!applications && state?.applicationSubmitted === true);
+  const form = useRef<HTMLFormElement>(null);
+  const pending = useRef(false);
+  const active = useRef(false);
+  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const from = state?.from;
+  if (user) return <Navigate to={loginDestination(user.role, from)} replace/>;
+
+  function edited() { setReceipt(null); setError(''); setSubmitted(false); }
+  function start(kind: 'login' | 'status') {
+    if (pending.current) return false;
+    pending.current = true; setBusy(kind); setError(''); setReceipt(null); setSubmitted(false); return true;
+  }
+  function finish() { pending.current = false; if (active.current) setBusy(null); }
+  async function checkStatus() {
+    if (!applications || pending.current || !form.current?.reportValidity()) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim())) { setReceipt(null); setError('Enter the email address used in your teacher application.'); return; }
+    if (!start('status')) return;
+    try {
+      const value = await applications.status(identifier, password);
+      if (active.current) setReceipt(value);
+    } catch { if (active.current) setError('Unable to check your application. Check your email and password, or try again.'); }
+    finally { finish(); }
+  }
+  async function signIn() {
+    if (!start('login')) return;
+    try {
+      const result = await login(identifier, password);
+      if (!active.current) return;
+      if (result.ok) { navigate(loginDestination(result.user.role, from), { replace: true }); return; }
+      // Pending Student accounts keep their normal verification message. For a
+      // verified Teacher applicant, show their own receipt without another click.
+      if (result.reason === 'pending' && applications && identifier.includes('@')) {
+        try {
+          const value = await applications.status(identifier, password);
+          if (active.current) setReceipt(value);
+          return;
+        } catch { /* No applicant receipt: keep the ordinary pending message. */ }
+      }
+      if (active.current) setError(result.reason === 'blocked' ? 'This account has been blocked. Please contact support.' : result.reason === 'pending' ? 'Your account is not active yet. Complete verification or wait for the application decision.' : result.reason === 'unavailable' ? 'This browser could not save your session.' : 'The email or user ID and password do not match.');
+    } catch { if (active.current) setError('Unable to log in. Please try again.'); }
+    finally { finish(); }
+  }
+  const statusEntry = !!applications && new URLSearchParams(location.search).get('view') === 'application-status';
+  return <AuthLayout eyebrow="BandUp IELTS" title="Welcome back" description="Log in to continue your IELTS journey.">
+    {submitted ? <Feedback tone="success">Application received. Enter your password to check its status below.</Feedback> : statusEntry && !receipt && <p className="auth-smallprint">Applied as a teacher? Enter your application email and password, then select Check application status.</p>}
+    <form ref={form} className="auth-form" onSubmit={event=>{event.preventDefault();void signIn();}}>
+      <Input leadingIcon={<Icon name="user" size={17}/>} placeholder="Email or user ID" label="User ID or email" value={identifier} onChange={event=>{setIdentifier(event.target.value);edited();}} autoComplete="username" required disabled={busy!==null}/>
+      <PasswordField placeholder="Enter your password" label="Password" value={password} onChange={event=>{setPassword(event.target.value);edited();}} autoComplete="current-password" required disabled={busy!==null}/>
+      {error && <Feedback tone="error">{error}</Feedback>}
+      <Button type="submit" busy={busy==='login'} disabled={busy!==null}>Log in</Button>
     </form>
-    <div className="mt-7 border-t border-slate-200 pt-5"><h2 className="text-sm font-bold text-slate-900">Explore as a demo account</h2>
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">{demoUsers.filter((item) => ['s1', 'v1', 'v2', 'a1', 'sx7'].includes(item.id)).map((item) =>
-        <Button key={item.id} variant="outline" disabled={busy} onClick={() => void finish(item.id)}>
-          {ROLE_LABELS[item.role]}{item.id === 'sx7' ? ' · Blocked example' : item.role === 'teacher' ? ` · ${item.profile?.shortName}` : ''}
-        </Button>)}</div>
-      <p className="mt-3 text-xs text-slate-500">Account selection is a local prototype flow. No password or authentication server is used.</p>
-    </div>
-  </Card></div></div>;
+    <div className="auth-link-row"><Link to="/signup">Create an account</Link><Link to="/forgot-password">Forgot password?</Link></div>
+    {applications && <div className="login-application-entry"><span>Applied as a teacher?</span><button type="button" className="login-application-link" disabled={busy!==null} onClick={()=>void checkStatus()}><Icon name="file-check" size={17}/>{busy==='status'?'Checking application…':'Check application status'}</button></div>}
+    {receipt && <ApplicationStatusCard receipt={receipt}/>}
+  </AuthLayout>;
 }

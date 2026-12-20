@@ -4,6 +4,8 @@ export interface UserProfile {
   shortName?: string;
   label?: string;
   joinedAt?: number;
+  /** Bounded local mock raster; production media uses a server contract. */
+  avatarDataUrl?: string;
   details?: Record<string, JsonValue>;
   [key: string]: JsonValue | undefined;
 }

@@ -10,6 +10,8 @@ export interface AppDataContextValue {
   users: User[];
   questionBank: AppData['questionBank'];
   notifications: AppNotification[];
+  /** Present only in the v2 shell projection, from the same snapshot. */
+  notificationVersion?: number;
   updateUser: (userId: string, update: Partial<User>) => boolean;
   replaceQuestionBank: (items: QuestionBankSet[]) => boolean;
   markNotificationRead: (notificationId: string, userId: string) => boolean;

@@ -1,80 +1,46 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
-import { ROLE_BASE_PATH, ROLE_LABELS, ROLE_NAVIGATION } from '../../data/navigation';
+import { ROLE_BASE_PATH, ROLE_NAVIGATION } from '../../data/navigation';
 import type { AppRole } from '../../types/common';
 import { Icon } from '../ui/Icon';
 import { useAuth } from '../../hooks/useAuth';
-import { demoUsers } from '../../services/demo/seedData';
-import { NotificationMenu } from './NotificationMenu';
-
-export interface AppSidebarProps {
-  role: AppRole;
-  collapsed: boolean;
-  onToggle: () => void;
-}
-
-export function AppSidebar({ role, collapsed, onToggle }: AppSidebarProps) {
-  const { user, logout } = useAuth();
-  const { switchDemoAccount } = useAuth();
-  const navigate = useNavigate();
-  const [switchOpen, setSwitchOpen] = useState(false);
-  if (role === 'student') return null;
-
-  return (
-    <aside className={`sb app-sidebar ${collapsed ? 'sbc' : ''}`} aria-label="Workspace sidebar">
-      <div className="sidebar-brand-row">
-        <NavLink to={ROLE_BASE_PATH[role]} className="sidebar-brand">
-          <span className="logo-mark">BU</span>
-          <span className="sbl">BandUp IELTS</span>
-        </NavLink>
-      </div>
-
-      <button
-        type="button"
-        className="sbt sidebar-collapse-button"
-        onClick={onToggle}
-        aria-expanded={!collapsed}
-        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-      >
-        <span className="sbl sidebar-menu-label">{ROLE_LABELS[role]}</span>
-        <Icon name="chevron-left" size={17} className={collapsed ? 'sidebar-collapse-icon is-collapsed' : 'sidebar-collapse-icon'} />
-      </button>
-
-      <nav className="sidebar-nav" aria-label={`${ROLE_LABELS[role]} navigation`}>
-        {ROLE_NAVIGATION[role].map((item) => item.label === 'Notifications' ? <NotificationMenu key={item.to} role={role} presentation="sidebar" /> : (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.end}
-            className={({ isActive }) => `nav ${isActive ? 'on' : ''}`}
-            title={collapsed ? item.label : undefined}
-          >
-            {item.icon ? <Icon name={item.icon} size={19} /> : null}
-            <span className="sbl sidebar-link-label">{item.label}</span>
-          </NavLink>
-        ))}
-      </nav>
-
-      <div className="sidebar-bottom">
-        <div className="px-3 py-2 text-xs text-slate-600">{user?.name} · {user?.label}</div>
-        <button type="button" className="nav" onClick={() => setSwitchOpen((open) => !open)} aria-expanded={switchOpen}>
-          <Icon name="users" size={19} /><span className="sbl sidebar-link-label">Switch demo account</span>
-        </button>
-        {switchOpen ? demoUsers.filter((item) => ['s1', 'v1', 'v2', 'a1', 'sx7'].includes(item.id)).map((item) => <button key={item.id} type="button" className="nav text-xs" onClick={async () => { const result = await switchDemoAccount(item.id); if (result.ok) navigate(ROLE_BASE_PATH[result.user.role]); }}><span className="sbl sidebar-link-label">{item.name}{item.status === 'blocked' ? ' · Blocked' : ''}</span></button>) : null}
-        <button type="button" className="nav" onClick={logout}>
-          <Icon name="log-out" size={19} />
-          <span className="sbl sidebar-link-label">Sign out</span>
-        </button>
-        <NavLink to={`${ROLE_BASE_PATH[role]}/settings`} className="nav">
-          <Icon name="settings" size={19} />
-          <span className="sbl sidebar-link-label">Settings</span>
-        </NavLink>
-        <NavLink to={`${ROLE_BASE_PATH[role]}/help`} className="nav">
-          <Icon name="help-circle" size={19} />
-          <span className="sbl sidebar-link-label">Help Center</span>
-        </NavLink>
-      </div>
-    </aside>
-  );
+const groups:Record<'teacher'|'admin',{label:string;items:string[]}[]>= {
+ admin:[
+  {label:'Workspace',items:['Home']},
+  {label:'People',items:['Users','Teachers']},
+  {label:'Assessment',items:['Question Bank']},
+  {label:'Community',items:['Forum','Moderation']},
+  {label:'Updates',items:['Notifications']}
+ ],
+ teacher:[
+  {label:'Workspace',items:['Home']},
+  {label:'Community',items:['Forum']},
+  {label:'Teaching',items:['Grading History']},
+  {label:'Updates',items:['Notifications']}
+ ]
+};
+export function AppSidebar({ role, collapsed, onToggle }: { role: AppRole; collapsed: boolean; onToggle: () => void }) {
+ const {user,logout}=useAuth();const navigate=useNavigate();if(role==='student')return null;
+ const nav=ROLE_NAVIGATION[role];
+ const assigned=new Set(groups[role].flatMap(g=>g.items));
+ const sections=[...groups[role],{label:'Other',items:nav.filter(i=>!assigned.has(i.label)).map(i=>i.label)}].filter(g=>g.items.length);
+ const roleTitle=role==='admin'?'Administrator':'Teacher';
+ 
+ return <aside className={`sb app-sidebar bu-sidebar-compact ${collapsed?'sbc':''}`} aria-label="Workspace sidebar">
+   <div className="bu-sidebar-brand" aria-hidden="true"><span className="logo-mark">BU</span>{!collapsed&&<strong>BandUp IELTS</strong>}</div><button type="button" className="sbt sidebar-collapse-button" onClick={onToggle} aria-expanded={!collapsed} aria-label={collapsed?'Expand sidebar':'Collapse sidebar'}>
+     <span className="sbl sidebar-menu-label">{roleTitle}</span>
+     <Icon name="chevron-left" size={17} className={collapsed?'sidebar-collapse-icon is-collapsed':'sidebar-collapse-icon'}/>
+   </button>
+   <nav className="sidebar-nav" aria-label={`${roleTitle} navigation`}>
+     {sections.map(group=><div className="bu-sidebar-group" key={group.label}>{!collapsed&&<span className="bu-sidebar-caption">{group.label}</span>}{group.items.map(label=>{
+       const item=nav.find(i=>i.label===label);if(!item)return null;
+       return <NavLink key={item.to} to={item.to} end={item.end} className={({isActive})=>`nav ${isActive?'on':''}`} aria-label={label} title={collapsed?label:undefined}>{item.icon&&<Icon name={item.icon} size={17}/>}<span className="sbl sidebar-link-label">{label}</span></NavLink>;
+     })}</div>)}
+   </nav>
+   <div className="sidebar-bottom">
+     {!collapsed&&<div className="bu-sidebar-user"><strong>{user?.name}</strong></div>}
+     <NavLink to={`${ROLE_BASE_PATH[role]}/account`} className="nav" aria-label="My Account" title={collapsed?'My Account':undefined}><Icon name="user" size={17}/><span className="sbl sidebar-link-label">My Account</span></NavLink>
+     {role==='teacher'&&<NavLink to={`${ROLE_BASE_PATH[role]}/help`} className="nav" aria-label="Help & support" title={collapsed?'Help & support':undefined}><Icon name="help-circle" size={17}/><span className="sbl sidebar-link-label">Help & support</span></NavLink>}
+     <button type="button" className="nav" aria-label="Sign out" title={collapsed?'Sign out':undefined} onClick={()=>{logout();navigate('/');}}><Icon name="log-out" size={17}/><span className="sbl sidebar-link-label">Sign out</span></button>
+   </div>
+ </aside>;
 }

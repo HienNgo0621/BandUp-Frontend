@@ -2,6 +2,7 @@ import { createEmptyAppData } from './demo/seedData';
 import { migrateLegacyData, type AppDataSnapshot } from './storage/legacyMigration';
 import { localStorageService, isRecord } from './storage/localStorageService';
 import { STORAGE_KEYS } from './storage/storageKeys';
+import { developmentRequested, developmentOrigin } from '../runtime/developmentMode';
 
 export type AppData = AppDataSnapshot;
 function isAppData(value: unknown): value is AppData {
@@ -23,11 +24,28 @@ function loadInitialData(): AppData {
 }
 
 export const appDataService = {
-  load(): AppData { return loadInitialData(); },
-  save(next: AppData): boolean { return localStorageService.write(STORAGE_KEYS.appData, next); },
+  load(): AppData { if (developmentRequested() || developmentOrigin()) throw new Error('Legacy data is unavailable in the v2 development runtime.'); return loadInitialData(); },
+  save(next: AppData): boolean { return !(developmentRequested() || developmentOrigin()) && localStorageService.write(STORAGE_KEYS.appData, next); },
   update(updater: (current: AppData) => AppData): AppData | null {
+    if (developmentRequested() || developmentOrigin()) return null;
     const current = this.load();
     const next = updater(current);
     return this.save(next) ? next : null;
   },
 };
+
+export function saveRegistration(registration: AppData['registrations'][number]): boolean {
+  return appDataService.update((current) => ({ ...current, registrations: [...current.registrations, registration] })) !== null;
+}
+
+export function saveApplication(application: AppData['applications'][number]): boolean {
+  return appDataService.update((current) => ({ ...current, applications: [...current.applications, application] })) !== null;
+}
+
+export function addUser(user: AppData['users'][number]): boolean {
+  return appDataService.update((current) => ({ ...current, users: [...current.users, user] })) !== null;
+}
+
+export function updateRegistration(registrationId: string, update: Partial<AppData['registrations'][number]>): boolean {
+  return appDataService.update((current) => ({ ...current, registrations: current.registrations.map((item) => item.id === registrationId ? { ...item, ...update, id: item.id } : item) })) !== null;
+}

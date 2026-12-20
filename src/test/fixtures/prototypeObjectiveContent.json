@@ -1,0 +1,629 @@
+{
+  "reading": [
+    {
+      "p": 0,
+      "type": "tfng",
+      "qs": [
+        [
+          "Keeping bees was traditionally a countryside activity.",
+          "TRUE"
+        ],
+        [
+          "Environmental groups encouraged ordinary citizens to keep bees.",
+          "TRUE"
+        ],
+        [
+          "City flowers tend to bloom over a longer period than most farm crops.",
+          "TRUE"
+        ],
+        [
+          "Paris rooftop hives produced less honey than the national average.",
+          "FALSE"
+        ],
+        [
+          "Pesticides are used more heavily in cities than in farming regions.",
+          "FALSE"
+        ]
+      ]
+    },
+    {
+      "p": 0,
+      "type": "fill",
+      "qs": [
+        [
+          "Wild pollinators compete with honeybees for the same ____.",
+          "flowers"
+        ],
+        [
+          "Experts recommend planting bee-friendly ____ wherever possible.",
+          "species"
+        ],
+        [
+          "Beginners are advised to join a local ____ for training.",
+          "association"
+        ],
+        [
+          "Local associations also help prevent the spread of ____.",
+          "disease"
+        ]
+      ]
+    },
+    {
+      "p": 0,
+      "type": "mcq",
+      "qs": [
+        [
+          "What first led many people to start keeping bees in cities?",
+          [
+            "Rising honey prices",
+            "Concern about falling bee numbers",
+            "New city regulations",
+            "Television campaigns"
+          ],
+          "B"
+        ],
+        [
+          "Why do bees often thrive in cities?",
+          [
+            "Cities are warmer than the countryside",
+            "There are fewer hives",
+            "Flowers bloom across many months",
+            "Farmers feed the colonies"
+          ],
+          "C"
+        ],
+        [
+          "On average, a Paris rooftop hive produced how much honey each year?",
+          [
+            "About 25 kilograms",
+            "About 50 kilograms",
+            "The same as the national average",
+            "Half the national average"
+          ],
+          "A"
+        ],
+        [
+          "What is the writer’s main concern in the final paragraph?",
+          [
+            "The quality of city honey",
+            "Competition between bee species",
+            "The cost of equipment",
+            "The loss of city gardens"
+          ],
+          "B"
+        ]
+      ]
+    },
+    {
+      "p": 1,
+      "type": "yn",
+      "qs": [
+        [
+          "Scientists have understood the purpose of sleep for centuries.",
+          "NO"
+        ],
+        [
+          "Recordings in the 1950s showed that the sleeping brain is active.",
+          "YES"
+        ],
+        [
+          "Students who slept after studying remembered more vocabulary than those who stayed awake.",
+          "YES"
+        ],
+        [
+          "Naps longer than twenty minutes always harm memory.",
+          "NOT GIVEN"
+        ],
+        [
+          "Adults today sleep more than their grandparents did.",
+          "NO"
+        ]
+      ]
+    },
+    {
+      "p": 1,
+      "type": "fill",
+      "qs": [
+        [
+          "During deep sleep the brain replays the day’s ____.",
+          "experiences"
+        ],
+        [
+          "A nap of ____ minutes can improve alertness.",
+          "twenty|20"
+        ],
+        [
+          "Blue light delays the release of ____.",
+          "melatonin"
+        ],
+        [
+          "Specialists advise keeping regular sleeping hours, even at ____.",
+          "weekends"
+        ]
+      ]
+    },
+    {
+      "p": 1,
+      "type": "mcq",
+      "qs": [
+        [
+          "What did early researchers assume about the sleeping brain?",
+          [
+            "It dreams all night",
+            "It simply switches off",
+            "It grows new cells",
+            "It cycles through stages"
+          ],
+          "B"
+        ],
+        [
+          "What happens during deep sleep, according to the writer?",
+          [
+            "Important information moves to long-term storage",
+            "Dreams become more vivid",
+            "Body temperature rises",
+            "Short-term memory is erased"
+          ],
+          "A"
+        ],
+        [
+          "Why does the writer mention screens?",
+          [
+            "They cause bad dreams",
+            "Their light affects a sleep hormone",
+            "They are expensive to replace",
+            "They make a lot of noise"
+          ],
+          "B"
+        ],
+        [
+          "What is the main purpose of paragraph C?",
+          [
+            "To describe a modern threat to sleep and suggest solutions",
+            "To compare sleep habits across cultures",
+            "To criticise phone manufacturers",
+            "To explain how melatonin is made"
+          ],
+          "A"
+        ]
+      ]
+    },
+    {
+      "p": 2,
+      "type": "mcq",
+      "qs": [
+        [
+          "By the end of this century, linguists predict that…",
+          [
+            "all small languages will vanish",
+            "nearly half of today’s languages may disappear",
+            "most languages will merge into one",
+            "thousands of new languages will appear"
+          ],
+          "B"
+        ],
+        [
+          "What happens in Māori “language nests”?",
+          [
+            "Adults learn from teachers",
+            "Elders speak only Māori to young children",
+            "Children study English first",
+            "Parents record stories"
+          ],
+          "B"
+        ],
+        [
+          "According to critics, revival efforts succeed only when…",
+          [
+            "governments provide long-term funding and people see practical value",
+            "the language is taught online",
+            "the language has a written form",
+            "children learn it at secondary school"
+          ],
+          "A"
+        ],
+        [
+          "What does the writer suggest about Cornish?",
+          [
+            "It is widely used in daily life",
+            "It is mainly used in classrooms and festivals",
+            "It was never really extinct",
+            "It has millions of speakers"
+          ],
+          "B"
+        ]
+      ]
+    },
+    {
+      "p": 2,
+      "type": "tfng",
+      "qs": [
+        [
+          "Losing a language also means losing local knowledge such as medical knowledge.",
+          "TRUE"
+        ],
+        [
+          "Māori was taught in schools throughout the twentieth century.",
+          "FALSE"
+        ],
+        [
+          "Hawaiian immersion schools have produced new fluent speakers.",
+          "TRUE"
+        ],
+        [
+          "Language apps are more effective than classroom teaching.",
+          "NOT GIVEN"
+        ],
+        [
+          "Cornish was declared extinct in the eighteenth century.",
+          "TRUE"
+        ]
+      ]
+    },
+    {
+      "p": 2,
+      "type": "fill",
+      "qs": [
+        [
+          "Māori “language nests” are run by ____.",
+          "elders"
+        ],
+        [
+          "Linguists record elderly speakers and build online ____.",
+          "dictionaries"
+        ],
+        [
+          "Revival works best when younger people see ____ value in the language.",
+          "practical"
+        ],
+        [
+          "Cornish now has several hundred ____.",
+          "speakers"
+        ],
+        [
+          "A language truly survives when it is used in everyday ____ life.",
+          "family"
+        ]
+      ]
+    }
+  ],
+  "listening": [
+    {
+      "p": 0,
+      "type": "fill",
+      "inst": "Complete the form. Write ONE WORD AND/OR A NUMBER for each answer.",
+      "qs": [
+        [
+          "Guest name: Sarah ____",
+          "Green"
+        ],
+        [
+          "Number of guests: ____",
+          "2|two"
+        ],
+        [
+          "Arrival date: ____ May",
+          "12|12th|twelfth"
+        ],
+        [
+          "Number of nights: ____",
+          "3|three"
+        ],
+        [
+          "Type of room: ____",
+          "twin"
+        ],
+        [
+          "View from the room: ____",
+          "sea"
+        ],
+        [
+          "Meal included: ____",
+          "breakfast"
+        ],
+        [
+          "Parking cost per day: £____",
+          "8|eight"
+        ],
+        [
+          "Contact number: 07700 ____",
+          "900123"
+        ],
+        [
+          "Payment method: ____",
+          "card|credit card"
+        ]
+      ]
+    },
+    {
+      "p": 1,
+      "type": "mcq",
+      "qs": [
+        [
+          "Where does the campus tour start?",
+          [
+            "At the main gate",
+            "At the Student Centre",
+            "At the library",
+            "At the sports hall"
+          ],
+          "A"
+        ],
+        [
+          "What is special about the Library?",
+          [
+            "It is open 24 hours",
+            "It has a rooftop garden",
+            "It is the oldest building",
+            "It has free printing"
+          ],
+          "A"
+        ],
+        [
+          "Where can students collect their ID card?",
+          [
+            "Library",
+            "Student Centre",
+            "Main gate",
+            "Sports hall"
+          ],
+          "B"
+        ],
+        [
+          "The sports hall is closed on…",
+          [
+            "Mondays",
+            "Wednesdays",
+            "Saturdays",
+            "Sundays"
+          ],
+          "D"
+        ],
+        [
+          "What should visitors do at the end of the tour?",
+          [
+            "Sign the visitors’ book",
+            "Collect a map",
+            "Return their badge",
+            "Take a survey"
+          ],
+          "C"
+        ]
+      ]
+    },
+    {
+      "p": 1,
+      "type": "fill",
+      "inst": "Complete the notes. Write ONE WORD ONLY for each answer.",
+      "qs": [
+        [
+          "The Student Centre is next to the ____.",
+          "fountain"
+        ],
+        [
+          "The café sells ____ meals at lunchtime.",
+          "vegetarian"
+        ],
+        [
+          "The Wi-Fi password is on the ____.",
+          "noticeboard|notice board"
+        ],
+        [
+          "Tours leave every ____ minutes.",
+          "30|thirty"
+        ],
+        [
+          "The tour guide’s name is ____.",
+          "Daniel"
+        ]
+      ]
+    },
+    {
+      "p": 2,
+      "type": "mcq",
+      "qs": [
+        [
+          "What topic have the students chosen?",
+          [
+            "Social media use",
+            "Video app habits",
+            "Online privacy",
+            "Gaming"
+          ],
+          "B"
+        ],
+        [
+          "Why did they narrow it down?",
+          [
+            "They ran out of time",
+            "It was too broad",
+            "The tutor insisted",
+            "They lacked data"
+          ],
+          "B"
+        ],
+        [
+          "How many responses do they plan to collect?",
+          [
+            "20",
+            "50",
+            "100",
+            "200"
+          ],
+          "B"
+        ],
+        [
+          "The tutor suggests they…",
+          [
+            "interview teachers",
+            "run a pilot survey",
+            "add video clips",
+            "change the title"
+          ],
+          "B"
+        ],
+        [
+          "Who will write the introduction?",
+          [
+            "Anna",
+            "Ben",
+            "Both of them",
+            "The tutor"
+          ],
+          "A"
+        ],
+        [
+          "What is the main difficulty with the survey?",
+          [
+            "Cost",
+            "Finding participants",
+            "Translation",
+            "Software"
+          ],
+          "B"
+        ],
+        [
+          "The deadline for the draft is…",
+          [
+            "Monday",
+            "Wednesday",
+            "Friday",
+            "next month"
+          ],
+          "C"
+        ],
+        [
+          "What does the tutor recommend reading?",
+          [
+            "A recent article",
+            "A textbook",
+            "A report",
+            "A blog"
+          ],
+          "C"
+        ],
+        [
+          "How will the project be assessed?",
+          [
+            "By an exam",
+            "By a presentation",
+            "By an essay",
+            "By a portfolio"
+          ],
+          "B"
+        ],
+        [
+          "The students agree to meet…",
+          [
+            "daily",
+            "twice a week",
+            "weekly",
+            "monthly"
+          ],
+          "C"
+        ]
+      ]
+    },
+    {
+      "p": 3,
+      "type": "fill",
+      "inst": "Complete the notes. Write ONE WORD ONLY for each answer.",
+      "qs": [
+        [
+          "Many cities are now home to foxes and ____.",
+          "hawks"
+        ],
+        [
+          "Animals move in because ____ is easy to find.",
+          "food"
+        ],
+        [
+          "Winters in cities are ____.",
+          "milder"
+        ],
+        [
+          "Rooftop gardens act as small ____.",
+          "habitats"
+        ],
+        [
+          "Green corridors connect ____.",
+          "parks"
+        ],
+        [
+          "Bright lights can confuse ____ birds.",
+          "migrating"
+        ],
+        [
+          "Researchers record animals with ____ cameras.",
+          "night"
+        ],
+        [
+          "Residents can help by leaving a small ____ in the garden.",
+          "pond"
+        ],
+        [
+          "Hedgehogs need holes in ____ to move around.",
+          "fences"
+        ],
+        [
+          "The project is funded by a ____ charity.",
+          "local"
+        ]
+      ]
+    }
+  ],
+  "passages": [
+    [
+      [
+        "A",
+        "Over the past decade, beekeeping has quietly moved into the heart of the city. From rooftops in London to balconies in Tokyo, thousands of amateur keepers now tend hives that were once found only in the countryside. The trend began after reports of falling bee populations alarmed environmental groups, who encouraged ordinary citizens to help."
+      ],
+      [
+        "B",
+        "City bees, it turns out, often thrive. Urban gardens and parks offer a wide variety of flowers that bloom across many months, whereas farmland frequently provides a single crop for a few weeks. Studies in Paris found that rooftop colonies produced on average 25 kilograms of honey per hive each year, nearly double the national average. Pesticide use in cities is also much lower than in farming regions."
+      ],
+      [
+        "C",
+        "However, experts warn that the boom carries risks. Wild pollinators such as bumblebees and solitary bees compete for the same flowers, and in some districts there are now more honeybees than the available plants can feed. Researchers recommend that new keepers check the local flower supply first and plant bee-friendly species wherever possible. Beginners are also advised to join a local association, which offers training and helps prevent the spread of disease."
+      ]
+    ],
+    [
+      [
+        "A",
+        "Sleep occupies roughly a third of human life, yet only in the last century have scientists begun to understand what it is for. Early researchers assumed that the brain simply switched off. In the 1950s, however, recordings showed that the sleeping brain is highly active, passing through repeated cycles of light, deep and dreaming sleep."
+      ],
+      [
+        "B",
+        "One of the clearest functions of sleep is memory. During deep sleep, the brain replays the day’s experiences and transfers important information from short-term to long-term storage. In one experiment, students who slept after studying vocabulary remembered 20 per cent more than those who stayed awake for the same period. Even a nap of twenty minutes can improve alertness, although longer naps may leave people feeling groggy."
+      ],
+      [
+        "C",
+        "Modern life, though, is shortening our nights. Surveys suggest that adults in many countries now sleep about an hour less than their grandparents did. Screens are often blamed, since blue light delays the release of melatonin, the hormone that signals bedtime. Sleep specialists therefore recommend keeping phones out of the bedroom and maintaining regular sleeping hours, even at weekends."
+      ]
+    ],
+    [
+      [
+        "A",
+        "Of the roughly 7,000 languages spoken today, linguists predict that nearly half could disappear by the end of this century. When the last fluent speaker of a language dies, a unique way of understanding the world dies with them, along with centuries of stories, medical knowledge and place names."
+      ],
+      [
+        "B",
+        "Yet some communities are fighting back. In New Zealand, the Māori language, once discouraged in schools, is now taught from nursery level in “language nests”, where elders speak only Māori to young children. The number of young speakers has risen steadily since the 1980s. Hawaiian has followed a similar path, with immersion schools producing a new generation of fluent speakers."
+      ],
+      [
+        "C",
+        "Technology is also helping. Linguists record elderly speakers and build online dictionaries, while apps allow learners to practise pronunciation at home. Some critics argue, however, that revival efforts work only when governments provide long-term funding and when younger people see practical value in the language, such as job opportunities."
+      ],
+      [
+        "D",
+        "Success is not guaranteed. Cornish, declared extinct in the eighteenth century, has been revived by enthusiasts and now has several hundred speakers, but it is rarely used outside classrooms and festivals. Researchers conclude that a language truly survives only when it is used in everyday family life."
+      ]
+    ]
+  ],
+  "contexts": [
+    "You will hear a telephone call to a hotel. Complete the booking form.",
+    "You will hear a guide welcoming visitors to a university campus.",
+    "You will hear two students discussing a research project with their tutor.",
+    "You will hear part of a lecture. Complete the notes."
+  ]
+}

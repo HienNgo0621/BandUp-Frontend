@@ -100,7 +100,7 @@ function mapSubmissions(value: unknown): Submission[] {
   return legacyRows(value, 'subs').flatMap((item) => {
     const skill = asSkill(item.type);
     if (typeof item.id !== 'string' || typeof item.uid !== 'string' || typeof item.title !== 'string' || !skill) return [];
-    const visibility = ['PUBLIC', 'TEACHER_ONLY', 'ONLY_ME'].includes(String(item.visibility)) ? item.visibility as Submission['visibility'] : undefined;
+    const visibility = ['PUBLIC', 'PRIVATE', 'TEACHER_ONLY', 'ONLY_ME'].includes(String(item.visibility)) ? item.visibility as Submission['visibility'] : undefined;
     const rawStatus = String(item.st);
     const status: Submission['status'] = ['queued', 'accepted', 'in_review', 'posted', 'graded', 'draft', 'published', 'hidden', 'deleted'].includes(rawStatus) ? rawStatus as Submission['status'] : 'unknown';
     return [{ id: item.id, studentId: item.uid, skill, title: item.title, content: typeof item.text === 'string' ? item.text : undefined, durationSeconds: typeof item.dur === 'number' ? item.dur : undefined,
@@ -115,7 +115,7 @@ function mapGrading(value: unknown): GradingRecord[] {
 }
 function mapForumPosts(value: unknown): ForumPost[] {
   return legacyRows(value, 'forumPosts').flatMap((item) => {
-    const visibility = ['PUBLIC', 'TEACHER_ONLY', 'ONLY_ME'].includes(String(item.visibility)) ? item.visibility as ForumPost['visibility'] : null;
+    const visibility = ['PUBLIC', 'PRIVATE', 'TEACHER_ONLY', 'ONLY_ME'].includes(String(item.visibility)) ? item.visibility as ForumPost['visibility'] : null;
     if (typeof item.id !== 'string' || typeof item.uid !== 'string' || typeof item.title !== 'string' || typeof item.body !== 'string' || !visibility) return [];
     const status = ['published', 'hidden', 'deleted', 'draft'].includes(String(item.status)) ? item.status as ForumPost['status'] : 'draft';
     const skill = asSkill(item.skill);

@@ -1,6 +1,14 @@
 import type { AppRole } from './common';
 
 export type IconName =
+  | 'mail'
+  | 'image'
+  | 'trash'
+  | 'eye'
+  | 'bookmark'
+  | 'stop'
+  | 'lock'
+  | 'globe'
   | 'home'
   | 'headphones'
   | 'book-open'
@@ -35,6 +43,8 @@ export type IconName =
   | 'info'
   | 'check'
   | 'alert-circle'
+  | 'play'
+  | 'pause'
   | 'plus';
 
 export interface NavigationItem {

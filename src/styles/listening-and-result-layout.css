@@ -1,0 +1,28 @@
+/* Use the actual workspace shell on results, not an exam header inside a white card. */
+.bu-exam-layout:has(.bu-result-shell),.bu-exam-main:has(.bu-result-shell),.bu-result-shell{background:var(--color-page-bg,#f7f9f8)!important;min-height:100dvh}
+.bu-result-shell.app-layout{width:100%;max-width:none;display:flex;flex-direction:column;height:auto;min-height:100dvh;padding:0;margin:0;gap:0;overflow:visible}
+.bu-result-shell .app-header{width:100%;max-width:none;margin:0;z-index:30}
+.bu-result-content{width:100%;min-width:0;flex:1;padding:24px clamp(14px,4vw,48px) 36px;box-sizing:border-box}
+.bu-result-content .bu-reading-result{max-width:1160px;padding:0;margin:0 auto;gap:16px}
+.bu-result-content .bu-r-overview,.bu-result-content .bu-r-table-scroll,.bu-result-content .bu-r-answers{background:var(--color-surface,#fff)}
+.bu-result-content .bu-r-answers{border:1px solid var(--color-border);border-radius:8px;padding:8px 14px}
+.bu-result-content .bu-r-table tbody tr:nth-child(odd){background:var(--color-page-bg,#f7f9f8)}
+.bu-result-content .bu-r-link,.bu-detailed-review .exam-frame .bu-review-explain button{text-decoration:none!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.bu-result-content .bu-r-link:hover,.bu-detailed-review .exam-frame .bu-review-explain button:hover{background:var(--color-brand-soft,#e6f4ec)!important;border-radius:4px}
+/* Matrix rows and header now share the same explicit inner grid. The fieldset
+   itself is not a grid (browser anonymous fieldset content boxes vary). */
+.sq-matrix{--bu-matrix-column:52px;min-width:calc(160px + var(--sq-cols)*var(--bu-matrix-column))}
+.sq-matrix .sq-matrix-header,.sq-matrix .sq-matrix-row-grid{display:grid;grid-template-columns:minmax(160px,1fr) repeat(var(--sq-cols),var(--bu-matrix-column));gap:0!important;align-items:stretch;padding:0!important;width:100%;min-width:0;box-sizing:border-box}
+.sq-matrix .sq-row,.bu-detailed-review .exam-frame .sq-matrix .sq-row[data-review-status]{display:block!important;width:100%;margin:0;padding:0!important;min-width:0;border:0!important;border-top:1px solid var(--sq-line)!important;position:relative;background:transparent!important}
+.sq-matrix-row-grid{position:relative}.sq-matrix .sq-statement{padding:8px 8px 8px 7px;min-width:0;overflow-wrap:anywhere;align-self:center}.sq-matrix .sq-row:not([data-review-status]) .sq-statement{padding-right:30px}
+.sq-matrix .sq-flag{left:calc(100% - 24px - var(--sq-cols)*var(--bu-matrix-column));top:4px}
+.sq-matrix .sq-matrix-header>*,.sq-matrix .sq-cell{margin:0!important;border-left:1px solid var(--sq-line);box-sizing:border-box;min-width:0;max-width:none;width:100%;padding:4px;justify-content:center;text-align:center;align-self:stretch}
+.sq-matrix .sq-matrix-header>span{border-left:0;text-align:left;padding-left:7px}.sq-matrix .sq-cell{min-height:35px;display:flex;align-items:center}
+.bu-detailed-review .exam-frame .sq-matrix .bu-review-explain{display:flex!important;padding:2px 7px 5px!important;justify-content:flex-end;width:100%;box-sizing:border-box}
+.bu-detailed-review .exam-frame .sq-matrix .sq-cell[data-selected=true]{outline:1.5px solid var(--bu-review-state);outline-offset:-2px;box-shadow:none!important}
+.bu-detailed-review .exam-frame .bu-review-explain button:focus-visible,.bu-result-content .bu-r-link:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+/* Cover editor and Listening practice */
+.bu-cover-editor{display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-surface);margin:10px 0}.bu-cover-thumb{aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;border-radius:5px;background:var(--color-brand-soft,#e6f4ec);color:var(--color-primary);font-size:11px;text-align:center}.bu-cover-thumb img{width:100%;height:100%;object-fit:cover}.bu-cover-editor small{display:block;color:var(--color-text-secondary);font-size:12px;margin:3px 0 6px}.bu-cover-controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.bu-cover-editor [role=alert]{font-size:12px;color:var(--color-danger);margin:4px 0 0}
+.bu-listening-audio{width:100%;max-width:480px;min-width:0}.bu-listening-pane{display:grid;gap:12px;align-content:start}.bu-listening-pane .bu-part-audio .qb-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bu-listening-pane .bu-part-audio button{color:var(--exam-fg);background:var(--exam-soft);border-color:var(--exam-line);min-width:0}.bu-listening-pane details{border-top:1px solid var(--exam-line);padding-top:8px}.bu-listening-pane details>summary{cursor:pointer;font-weight:600}.bu-listening-pane .bu-transcript{white-space:pre-wrap;line-height:1.55}
+.bu-history-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+@media(max-width:640px){.bu-result-content{padding:14px 12px 24px}.bu-cover-editor{grid-template-columns:90px minmax(0,1fr)}.sq-matrix{--bu-matrix-column:46px}}

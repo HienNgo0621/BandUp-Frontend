@@ -8,10 +8,18 @@ type IconProps = SVGProps<SVGSVGElement> & {
 };
 
 const PATHS: Record<IconName, string> = {
+  mail:'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm-2 2 10 7 10-7',
+  image:'M3 5h18v14H3zM8 10h.01M3 17l5-5 4 4 3-3 6 6',
+  trash:'M3 6h18M8 6V3h8v3m3 0-1 15H6L5 6m5 4v7m4-7v7',
+  eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  bookmark:'M6 3h12v18l-6-4-6 4z',
+  stop:'M6 6h12v12H6z',
+  lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
+  globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
   home: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-7h6v7',
   headphones: 'M3 14v-3a9 9 0 0 1 18 0v3M3 14h4v7H5a2 2 0 0 1-2-2v-5Zm18 0h-4v7h2a2 2 0 0 0 2-2v-5Z',
   'book-open': 'M12 7v14m0-14C10.5 5.8 8.5 5 6 5S2 5.8 2 7v12c0-1.2 2-2 4-2s4 .8 6 2m0-12c1.5-1.2 3.5-2 6-2s4 .8 4 2v12c0-1.2-2-2-4-2s-4 .8-6 2',
-  'pen-line': 'm12 20 9-9-3-3-9 9-1 4 4-1Zm4-14 3 3M4 20h4',
+  'pen-line': 'M16 3l5 5L9 20l-5 1 1-5L16 3zM14 5l5 5',
   mic: 'M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Zm-7 9a7 7 0 0 0 14 0m-7 7v4m-4 0h8',
   layers: 'm12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5',
   'message-circle': 'M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8v.5Z',
@@ -42,6 +50,8 @@ const PATHS: Record<IconName, string> = {
   info: 'M12 16v-4m0-4h.01m8.99 4a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
   check: 'm5 12 4 4L19 6',
   'alert-circle': 'M12 8v4m0 4h.01m8.99-4a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  play: 'm8 5 12 7-12 7V5Z',
+  pause: 'M8 5v14m8-14v14',
   plus: 'M12 5v14m-7-7h14',
 };
 
