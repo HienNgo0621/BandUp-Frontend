@@ -24,6 +24,7 @@ type Props = {
   submissionDisabled?: boolean;
   onSubmitRequest?: () => void;
   startedAt?: number;
+  deadlineAt?: number;
   confirmation?: ReactNode;
   confirmationTitle?:string;
   onCancelConfirmation?: () => void;
@@ -33,7 +34,7 @@ type MobileView = 'both' | 'passage' | 'questions';
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 /** Presentation only: the parent still owns answers, revisions and commits. */
-export function ReadingSplitPane({ skill='Reading', noteToken,sections, values, disabled, onChange, actions, title, feedback, submissionDisabled, onSubmitRequest, startedAt, confirmation, confirmationTitle, onCancelConfirmation, reviewMarks, onExplanation, onReviewBack }: Props) {
+export function ReadingSplitPane({ skill='Reading', noteToken,sections, values, disabled, onChange, actions, title, feedback, submissionDisabled, onSubmitRequest, startedAt, deadlineAt, confirmation, confirmationTitle, onCancelConfirmation, reviewMarks, onExplanation, onReviewBack }: Props) {
   const uid = useId();
   const [selected, setSelected] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<MobileView>('both');
@@ -99,7 +100,7 @@ export function ReadingSplitPane({ skill='Reading', noteToken,sections, values, 
   const ordered=sections.flatMap(s=>s.groups.flatMap(g=>g.questions.map(q=>({part:s.id,id:q.id}))));
   const index=ordered.findIndex(q=>q.id===activeQuestion);
   const step=(delta:number)=>{const target=ordered[index<0?0:index+delta];if(target)goToQuestion(target.part,target.id);};
-  return <ExamRoomFrame noteToken={noteToken} title={title??sections[0].title} skill={skill} audio={skill==='Listening'?<div className="bu-listening-toolbar">{section.audioRef?<ListeningAudio key={section.id} reference={section.audioRef} start={section.audioStart} end={section.audioEnd}/>:<span role="alert">Audio unavailable</span>}</div>:undefined} mode={reviewMarks?'review':'practice'} reviewBack={onReviewBack} feedback={feedback} submissionDisabled={submissionDisabled} onSubmitRequest={onSubmitRequest} actions={actions} startedAt={startedAt} confirmation={confirmation} confirmationTitle={confirmationTitle} onCancelConfirmation={onCancelConfirmation}><div className="bu-reading-shell" data-skill={skill} style={style}>
+  return <ExamRoomFrame noteToken={noteToken} title={title??sections[0].title} skill={skill} audio={skill==='Listening'?<div className="bu-listening-toolbar">{section.audioRef?<ListeningAudio key={section.id} reference={section.audioRef} start={section.audioStart} end={section.audioEnd}/>:<span role="alert">Audio unavailable</span>}</div>:undefined} mode={reviewMarks?'review':'practice'} reviewBack={onReviewBack} feedback={feedback} submissionDisabled={submissionDisabled} onSubmitRequest={onSubmitRequest} actions={actions} startedAt={startedAt} deadlineAt={deadlineAt} confirmation={confirmation} confirmationTitle={confirmationTitle} onCancelConfirmation={onCancelConfirmation}><div className="bu-reading-shell" data-skill={skill} style={style}>
     <div className="bu-reading-tools bu-reading-part-bar">
       <div className="exam-part-instruction"><strong>Part {displayedPart}</strong>{section.instructions && <span>{section.instructions}</span>}</div>
       <div className="bu-reading-tools-right">{skill==='Listening'&&reviewMarks&&<TranscriptPanel sections={sections}/>}

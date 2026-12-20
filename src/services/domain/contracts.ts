@@ -62,7 +62,7 @@ export type ManagedAccountDetail = AccountView & { editable:ManagedProfileInput;
 export interface ReadingFilterMetadata { questionTypes?: string[]; passages?: string[] }
 export interface ReadingCatalogItem extends ReadingFilterMetadata { id: string; title: string; coverRef?:string; timeLimitLabel?:string; skill?:import('../../types/common').Skill|'Mock Test'; source?: string; questionCount?: number }
 import type { LifecycleRequest, LifecycleOutcome } from '../repositories/testLifecycle';
-export type ContentSummary = Omit<QuestionBankSet, 'sections' | 'authoring' | 'mockDefinition'> & ReadingFilterMetadata & { sectionNumbers?:number[]; coverRef?:string; readingReady?: boolean; authoringAvailable?: boolean; mockDraft?: MockTestDraft; attemptCount?:number; mockReferences?:number };
+export type ContentSummary = Omit<QuestionBankSet, 'sections' | 'authoring' | 'mockDefinition'> & ReadingFilterMetadata & { sectionNumbers?:number[]; coverRef?:string; readingReady?: boolean; authoringAvailable?: boolean; mockDraft?: MockTestDraft; attemptCount?:number; mockReferences?:number; apiBankKind?:'test'|'section'|'forum'; apiBankEditMode?:string };
 
 // An adapter resolves/revalidates the session itself on EVERY call. Caller-supplied
 // ownerId/role is never authorization. Client mocks are not a security boundary.
@@ -117,7 +117,7 @@ export interface AttemptRepository {
 export interface ContentRepository { subjectiveParts?(skill:SubjectiveSkill):Promise<Result<SubjectivePart[]>>; lifecycle?(request:LifecycleRequest,options:WriteOptions):WriteResult<LifecycleOutcome>; published(): Promise<Result<ContentSummary[]>>; managed?(): Promise<Result<ContentSummary[]>>; getAuthoring?(id: string): Promise<Result<AuthorTest>>; saveAuthoring?(test: AuthorTest, publish: boolean, options: WriteOptions): WriteResult<AuthorTest>; saveMockDraft?(draft: MockTestDraft, options: WriteOptions): WriteResult<MockTestDraft> }
 export type PracticeManagementInput={kind:'edit';answers:{questionId:string;text:string}[];visibility?:SubmissionVisibility;title?:string;tags?:string[]}|{kind:'metadata';title:string;tags:string[]}|{kind:'visibility';visibility:SubmissionVisibility}|{kind:'delete'};
 export interface ForumCreateInput {imageRefs?:string[];practice?:PracticeSubmission;title:string;body:string;skill:'Writing'|'Speaking'|'Other';tags:string[];visibility:SubmissionVisibility}
-export interface ForumCommentView {id:string;authorName:string;body:string;parentId?:string|null;createdAt?:number;reactionCount?:number;viewerLiked?:boolean}
+export interface ForumCommentView {id:string;authorName:string;body:string;parentId?:string|null;createdAt?:number;reactionCount?:number;viewerLiked?:boolean; authorId?:string; deleted?:boolean }
 export interface ModerationItem {id:string; postId?:string; title?:string; body?:string; imageRefs?:string[]; reason:string; detail?:string; status:'open'|'resolved'|'dismissed'; createdAt?:number; canHide:boolean}
 export interface ModerationArchiveItem {postId:string;title:string;body:string;imageRefs?:string[];authorName?:string;visibility:'PUBLIC'|'PRIVATE';status:'hidden'|'deleted';removedAt:number;expiresAt:number;reason?:string}
 export interface PostModerationResult {postId:string;status:'published'|'hidden'|'deleted'}
@@ -125,6 +125,8 @@ export interface ForumRepository {
   moderatePost?(postId:string,input:{action:PostModerationAction;reason:string},options:WriteOptions):WriteResult<PostModerationResult>;
   moderationArchive?():Promise<Result<ModerationArchiveItem[]>>;
   likeComment?(postId:string,commentId:string,liked:boolean,options:WriteOptions):WriteResult<ForumCommentView>;
+  editComment?(postId:string,commentId:string,body:string,options:WriteOptions):WriteResult<ForumCommentView>;
+  deleteComment?(postId:string,commentId:string,options:WriteOptions):WriteResult<void>;
   managePractice?(postId:string,input:PracticeManagementInput,options:WriteOptions):WriteResult<OwnedForumPost>;
   manageOwn?(postId:string,input:{kind:'edit';title:string;body:string;tags:string[];imageRefs?:string[]}|{kind:'visibility';visibility:SubmissionVisibility}|{kind:'delete'},options:WriteOptions):WriteResult<OwnedForumPost>;
   reports?():Promise<Result<ModerationItem[]>>;

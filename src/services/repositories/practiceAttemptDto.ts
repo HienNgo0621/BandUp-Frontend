@@ -104,6 +104,7 @@ function optionControl(type: CatalogueQuestionType, data: unknown, shared: Pract
 }
 function displayGroupContent(value: unknown) {
   if (typeof value === 'string') return value;
+  if(value&&typeof value==='object'&&!Array.isArray(value)&&'text' in value&&typeof value.text==='string')return value.text;
   return Array.isArray(value) && value.every(row => typeof row === 'string') ? value.join('\n') : undefined;
 }
 function studentAnswer(value: unknown): PracticeAnswer {
@@ -161,7 +162,7 @@ function content(value: unknown, reviewed: boolean) {
         return {
           id: unique(group.id, groupIds), questionType, type: groupLabels[questionType],
           startQuestionNumber: questions[0]?.number ?? 1, instruction: text(group.instruction),
-          content: displayGroupContent(group.content), remoteImageUrl: remoteMedia(group.imageUrl),
+          content: displayGroupContent(group.content), ...gapPresentation(group.content,questionType), remoteImageUrl: remoteMedia(group.imageUrl),
           allowReuse: shared?.allowReuse !== false, questions,
         };
       }),
@@ -240,3 +241,5 @@ export function decodePracticeAttempt<T>(parse: (value: unknown) => T) {
     catch { return failure('invalid-response', 'The attempt response could not be verified.'); }
   };
 }
+
+function gapPresentation(value:unknown,type:CatalogueQuestionType):{layout?:'table'|'flow';type?:QuestionType}{if(type!=='GAP_FILLING'||!value||typeof value!=='object'||Array.isArray(value))return {};const meta=(value as Record<string,unknown>).bandupUi;if(!meta||typeof meta!=='object'||Array.isArray(meta))return {};const m=meta as Record<string,unknown>;if(m.version!==1)return {};switch(m.type){case 'TABLE_COMPLETION':return {layout:'table',type:'Table Completion'};case 'FLOW_CHART_COMPLETION':return {layout:'flow',type:'Flow-chart Completion'};case 'SUMMARY_COMPLETION':return {type:'Summary Completion'};case 'NOTE_COMPLETION':return {type:'Note Completion'};case 'SENTENCE_COMPLETION':return {type:'Sentence Completion'};case 'SHORT_ANSWER':return {type:'Short Answer'};case 'DIAGRAM_LABEL_COMPLETION':return {type:'Diagram Label Completion'};case 'PLAN_LABELLING':return {type:'Plan Labelling'};case 'MAP_LABELLING':return {type:'Map Labelling'};case 'DIAGRAM_LABELLING':return {type:'Diagram Labelling'};default:return {};}}

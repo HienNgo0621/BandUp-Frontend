@@ -7,10 +7,10 @@ export const LEVELS = ['Easy','Medium','Hard'] as const;
 export type AuthorSkill = typeof SKILLS[number];
 export type AuthorType = typeof TYPES[number];
 export type Difficulty = typeof LEVELS[number];
-export interface AuthorQuestion { id:string; question_number:number; question_text:string; options:string[]; correct_answers:string[]; explanation:string; audio_timestamp:number|null; difficulty:Difficulty|'' }
-export interface AuthorGroup { id:string; instruction:string; question_type:AuthorType; group_content:string; questions:AuthorQuestion[]; shared_options?:string[]; image_ref?:string }
-export interface AuthorSection { id:string; part_number:number; context_content:string; media_url:string; transcript:string; sample_answer:string; question_groups:AuthorGroup[] }
-export interface AuthorTest { id:string; title:string; source:string; skill:AuthorSkill; status:'DRAFT'|'PUBLISHED'; standalonePart?:number; partPractice?:PartPracticeConfig; coverRef?:string; sections:AuthorSection[] }
+export interface AuthorQuestion { id:string; question_number:number; question_text:string; options:string[]; correct_answers:string[]; explanation:string; audio_timestamp:number|null; difficulty:Difficulty|''; apiExaminerAudioUrl?:string; apiTimeLimitSeconds?:number }
+export interface AuthorGroup { id:string; instruction:string; question_type:AuthorType; group_content:string; questions:AuthorQuestion[]; shared_options?:string[]; image_ref?:string; apiAllowReuse?:boolean }
+export interface AuthorSection { id:string; part_number:number; context_content:string; media_url:string; transcript:string; sample_answer:string; question_groups:AuthorGroup[]; apiTitle?:string }
+export interface AuthorTest { id:string; title:string; source:string; skill:AuthorSkill; status:'DRAFT'|'PUBLISHED'; standalonePart?:number; partPractice?:PartPracticeConfig; coverRef?:string; sections:AuthorSection[]; apiCategory?:string; apiBankKind?:'test'|'section'|'forum'; apiState?:'Published'|'Draft'|'Archived'|'Deleted'|'unknown'; apiVersion?:string }
 export interface AuthorAudit { actorId:string; at:number; action:'create'|'update'|'publish' }
 export interface AuthoringRecord { test:AuthorTest; audit:AuthorAudit[] }
 export interface AuthorIssue { path:string; message:string }

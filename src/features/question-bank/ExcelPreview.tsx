@@ -28,8 +28,9 @@ export function removeImportRows(rows:ImportRow[],selected:Set<number>):ImportRo
  }
  return kept;
 }
-export function ExcelPreview({ rows, skill, change, description }: {
+export function ExcelPreview({ rows, skill, change, description, api=false }: {
   rows: ImportRow[];
+  api?:boolean;
   skill: AuthorSkill;
   change: (rows: ImportRow[]) => void;
   description: string;
@@ -37,7 +38,7 @@ export function ExcelPreview({ rows, skill, change, description }: {
   const [onlyIssues,setOnlyIssues] = useState(false);
   const [selected,setSelected]=useState<Set<number>>(new Set());
   const [confirm,setConfirm]=useState(false);
-  const issues = useMemo(()=>validateRows(rows,skill),[rows,skill]);
+  const issues = useMemo(()=>validateRows(rows,skill,api),[rows,skill,api]);
   const byRow = useMemo(()=>{
     const index = new Map<number, Map<string,string>>();
     for (const issue of issues) {
