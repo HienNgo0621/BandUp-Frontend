@@ -1,3 +1,6 @@
+import {createUiRepositoryBridge} from '../adapters/bridge';
+import type {RepositoryAccess} from './revisionAccess';
+import type {User} from '../../types/user';
 import { failure, type DomainRepositories, type Result } from '../domain/contracts';
 import type { HttpRequest, HttpTransport } from '../http/httpTransport';
 import { cancelled } from '../http/requestAbort';
@@ -22,7 +25,7 @@ export function selectRepositories(configuration: ProviderConfiguration): Result
   catch { return failure('not-ready', 'The service connection could not be prepared.'); }
 }
 
-export function createApiRepositoryAccessFactory(transport: HttpTransport): RepositoryAccessFactory {
+export function createApiRepositoryAccessFactory(transport: HttpTransport,onProfile?:(u:User)=>void): RepositoryAccessFactory {
   const unavailable = (feature: string) => async () => failure('unsupported', `${feature} is not integrated in API mode yet.`);
   const profileRevision = unavailable('Profile editing');
   const users = unavailable('User management');
@@ -56,7 +59,7 @@ export function createApiRepositoryAccessFactory(transport: HttpTransport): Repo
     const admin = (signal?:AbortSignal) => resolvePrincipal()?.role === 'admin'
       ? me(signal)
       : Promise.resolve(isCurrent() ? failure('forbidden', 'Question Bank management requires an Admin account.') : cancelled());
-    return {
+    const access:RepositoryAccess = {
       apiTransport: scopedTransport,
       apiForum: createApiForum(scopedTransport,resolvePrincipal,me),
       adminForum: createApiAdminForum(scopedTransport,admin),
@@ -88,5 +91,6 @@ export function createApiRepositoryAccessFactory(transport: HttpTransport): Repo
         applications: { pendingReview: applications },
       },
     };
+    return createUiRepositoryBridge(access,resolvePrincipal,me,onProfile);
   };
 }

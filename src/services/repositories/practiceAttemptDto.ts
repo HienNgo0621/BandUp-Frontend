@@ -134,7 +134,7 @@ function content(value: unknown, reviewed: boolean) {
     return {
       id: unique(section.id, sectionIds), skill: skill(section.skill), title: text(section.title),
       partNumber: nullable(section.part, value => integer(value, 1)) ?? undefined,
-      content: nullable(section.contentText, text) ?? undefined, remoteAudioUrl: remoteMedia(section.audioUrl),
+      content: nullable(section.contentText, text) ?? undefined, remoteAudioUrl: remoteMedia(section.audioUrl), transcript:reviewed&&typeof section.transcript==='string'?section.transcript:undefined,
       groups: array(section.groups, (value): AttemptGroup => {
         const group = object(value);
         const questionType = group.questionType;
@@ -193,7 +193,7 @@ export function attemptDto(value: unknown): BackendAttempt {
   const { sections, results, skill, questionCount } = content(dto.content, reviewed);
   const base = {
     id: id(dto.id), mode: mode(dto.mode), skill, sections, startedAt: time(dto.startedAt),
-    timeLimitMinutes: nullable(dto.timeLimitMinutes, value => integer(value, 1)),
+    timeLimitMinutes: nullable(dto.timeLimitMinutes, value => integer(value, 1)), practiceTestId:typeof dto.practiceTestId==='string'?id(dto.practiceTestId):undefined, sectionId:typeof dto.sectionId==='string'?id(dto.sectionId):undefined,
   };
   if ((base.mode === 'SECTION' && (sections.length !== 1 || base.timeLimitMinutes !== null))
       || (base.mode === 'TEST' && base.timeLimitMinutes === null)) throw new Error();

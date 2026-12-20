@@ -1,3 +1,5 @@
+import {AccountSecurityContext} from './AccountSecurityContext';
+import {pr12,noContent} from '../services/adapters/common';
 import { useEffect, useRef, useState } from 'react';
 import { RouterProvider } from 'react-router-dom';
 import { router } from '../app/router';
@@ -46,7 +48,7 @@ export function ApiApp({ baseUrl }: { baseUrl: string }) {
         : current),
     });
     if (!transport.ok) return transport;
-    return { ok: true as const, transport: transport.value, createAccess: createApiRepositoryAccessFactory(transport.value) };
+    return { ok: true as const, transport: transport.value, createAccess: createApiRepositoryAccessFactory(transport.value,profile=>setSession(current=>current.status==='ready'&&current.user?.id===profile.id?{...current,user:profile}:current)) };
   });
 
   useEffect(() => {
@@ -165,6 +167,7 @@ export function ApiApp({ baseUrl }: { baseUrl: string }) {
   };
 
   return <AuthContext.Provider value={auth}>
+    <AccountSecurityContext.Provider value={user&&pr12?{async changePassword(current,next){const r=await transport.request({path:'/auth/password',method:'PUT',body:{currentPassword:current,newPassword:next},decode:noContent});if(!r.ok)throw Error(r.error.message);}}:null}>
     <RepositoryIntegrationProvider createAccess={connection.createAccess}>
       <ToastProvider>
         {session.expired && <Feedback tone="info">Your session has expired. Please log in again.</Feedback>}
@@ -173,5 +176,6 @@ export function ApiApp({ baseUrl }: { baseUrl: string }) {
         <RouterProvider router={router} />
       </ToastProvider>
     </RepositoryIntegrationProvider>
+    </AccountSecurityContext.Provider>
   </AuthContext.Provider>;
 }

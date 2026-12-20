@@ -8,7 +8,7 @@ export function validateEvidence(file: File): string | null {
   if (file.size === 0 || file.size > EVIDENCE_POLICY.maxBytes) return 'Each file must be nonempty and no larger than 5 MB.';
   return null;
 }
-export type ApplicationDraft = { first: string; last: string; email: string; qualification: string; files: File[] };
+export type ApplicationDraft = { first: string; last: string; email: string; qualification: string; phone?:string; ieltsBand?:string; certificateType?:string; experience?:string; files: File[] };
 export interface ApplicationDraftStore { load(): Promise<ApplicationDraft | null>; save(draft: ApplicationDraft): Promise<void>; clear(): Promise<void> }
 const DB = 'bandup-application-drafts';
 const STORE = 'drafts';
@@ -47,7 +47,7 @@ function sessionKey(create: boolean): string | null {
 function validDraft(value: unknown): value is ApplicationDraft {
   if (!value || typeof value !== 'object') return false;
   const d = value as Partial<ApplicationDraft>;
-  return typeof d.first === 'string' && typeof d.last === 'string' && typeof d.email === 'string' && typeof d.qualification === 'string' &&
+  return typeof d.first === 'string' && typeof d.last === 'string' && typeof d.email === 'string' && typeof d.qualification === 'string' && [d.phone,d.ieltsBand,d.certificateType,d.experience].every(v=>v===undefined||typeof v==='string') &&
     Array.isArray(d.files) && d.files.length <= EVIDENCE_POLICY.maxFiles && d.files.every(file => file instanceof File && !validateEvidence(file));
 }
 export const applicationDraftStore: ApplicationDraftStore = {

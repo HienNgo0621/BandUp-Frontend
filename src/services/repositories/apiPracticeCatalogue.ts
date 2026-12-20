@@ -78,7 +78,7 @@ function testSummary(dto: Record<string, unknown>, personalized: boolean): Catal
     const row = record(value);
     return { id: id(row.id), submittedAt: timestamp(row.submittedAt), band: number(row.band) };
   });
-  return { ...item(dto), skill: skill(dto.skill), topic: nullable(dto.topic, string), createdAt: timestamp(dto.createdAt), lastAttempt: personalized ? attempt : null };
+  return { ...item(dto), skill: skill(dto.skill), source:typeof dto.source==='string'?dto.source:null, topic: nullable(dto.topic, string), createdAt: timestamp(dto.createdAt), lastAttempt: personalized ? attempt : null };
 }
 function testDetail(value: unknown, personalized: boolean): CatalogueTestDetail {
   const dto = record(value);

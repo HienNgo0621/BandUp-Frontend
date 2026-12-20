@@ -1,16 +1,14 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { ROLE_BASE_PATH, ROLE_NAVIGATION } from '../../data/navigation';
 import type { AppRole } from '../../types/common';
 import { Icon } from '../ui/Icon';
 import { useAuth } from '../../hooks/useAuth';
-import { useSignOut } from '../../hooks/useSignOut';
 const groups:Record<'teacher'|'admin',{label:string;items:string[]}[]>= {
  admin:[
   {label:'Workspace',items:['Home']},
-  {label:'People',items:['Applications','Users','Teachers']},
+  {label:'People',items:['Users','Teachers']},
   {label:'Assessment',items:['Question Bank']},
   {label:'Community',items:['Forum','Moderation']},
-  {label:'Operations',items:['Quality Monitoring','Access Control']},
   {label:'Updates',items:['Notifications']}
  ],
  teacher:[
@@ -21,7 +19,7 @@ const groups:Record<'teacher'|'admin',{label:string;items:string[]}[]>= {
  ]
 };
 export function AppSidebar({ role, collapsed, onToggle }: { role: AppRole; collapsed: boolean; onToggle: () => void }) {
- const {user}=useAuth();const {signOut,pending}=useSignOut();if(role==='student')return null;
+ const {user,logout}=useAuth();const navigate=useNavigate();if(role==='student')return null;
  const nav=ROLE_NAVIGATION[role];
  const assigned=new Set(groups[role].flatMap(g=>g.items));
  const sections=[...groups[role],{label:'Other',items:nav.filter(i=>!assigned.has(i.label)).map(i=>i.label)}].filter(g=>g.items.length);
@@ -42,7 +40,7 @@ export function AppSidebar({ role, collapsed, onToggle }: { role: AppRole; colla
      {!collapsed&&<div className="bu-sidebar-user"><strong>{user?.name}</strong></div>}
      <NavLink to={`${ROLE_BASE_PATH[role]}/account`} className="nav" aria-label="My Account" title={collapsed?'My Account':undefined}><Icon name="user" size={17}/><span className="sbl sidebar-link-label">My Account</span></NavLink>
      {role==='teacher'&&<NavLink to={`${ROLE_BASE_PATH[role]}/help`} className="nav" aria-label="Help & support" title={collapsed?'Help & support':undefined}><Icon name="help-circle" size={17}/><span className="sbl sidebar-link-label">Help & support</span></NavLink>}
-     <button type="button" className="nav" aria-label={pending?'Signing out…':'Sign out'} title={collapsed?'Sign out':undefined} disabled={pending} aria-busy={pending||undefined} onClick={()=>void signOut()}><Icon name="log-out" size={17}/><span className="sbl sidebar-link-label">{pending?'Signing out…':'Sign out'}</span></button>
+     <button type="button" className="nav" aria-label="Sign out" title={collapsed?'Sign out':undefined} onClick={()=>{logout();navigate('/');}}><Icon name="log-out" size={17}/><span className="sbl sidebar-link-label">Sign out</span></button>
    </div>
  </aside>;
 }

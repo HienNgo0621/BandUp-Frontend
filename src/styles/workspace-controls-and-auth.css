@@ -1,0 +1,80 @@
+/* Compact, role-consistent surfaces, preserving the independent exam tokens. */
+body .bu-v10-shell .app-main-inner{gap:var(--bu-rs-10);padding-block:var(--bu-rs-16)}
+body .bu-v10-shell :is(.workspace-heading,.ds-page-header){margin:0 0 10px;gap:var(--bu-rs-6);padding:0}
+body .bu-v10-shell :is(.workspace-heading,.ds-page-header) h1:not(.exam-frame *){font-size:var(--bu-rs-21)!important;font-weight:700;line-height:1.25;margin:0}
+body .bu-v10-shell :is(.workspace-heading,.ds-page-header) p{font-size:var(--bu-rs-12);line-height:1.4;margin:3px 0 0}
+body .bu-v10-shell :is(.bu-forum,.bu-admin-overview,.qb-inventory){gap:var(--bu-rs-10)}
+body .bu-v10-shell :is(.bu-feed-sort,.qb-inventory .qb-inventory-filters,.bu-history-filter,.bu-support-panel){padding:var(--bu-rs-9) var(--bu-rs-11);gap:var(--bu-rs-8)}
+body .bu-v10-shell :is(.bu-feed-sort,.qb-inventory-filters) label{font-size:var(--bu-rs-12);line-height:1.35;gap:var(--bu-rs-4)}
+body .bu-v10-shell :is(.bu-feed-sort,.qb-inventory-filters) .inp{font-size:var(--bu-rs-12);min-height:var(--bu-rs-30);height:var(--bu-rs-30);padding:var(--bu-rs-4) var(--bu-rs-8);font-weight:500}
+body .bu-v10-shell .bu-feed-sort select{min-width:138px;width:auto;max-width:100%}
+body .bu-v10-shell .qb-inventory-filters>span{font-size:var(--bu-rs-11);padding-bottom:var(--bu-rs-6)}
+body .bu-v10-shell .bu-feed-filter{gap:var(--bu-rs-5);padding:var(--bu-rs-9)}
+body .bu-v10-shell .bu-feed-filter .inp{font-size:var(--bu-rs-12);min-height:var(--bu-rs-30)}
+body .bu-v10-shell .bu-feed-filter .bu-filter-top h2{font-size:var(--bu-rs-15)}
+body .bu-v10-shell .bu-forum-post{padding:var(--bu-rs-11) var(--bu-rs-12)}
+body .bu-v10-shell .bu-forum-action-row,.modal-panel .bu-forum-action-row{gap:var(--bu-rs-8);padding-block:var(--bu-rs-8) 2px;align-items:center}
+body .bu-v10-shell .bu-forum-action-row>.btn,.modal-panel .bu-forum-action-row>.btn{min-height:var(--bu-rs-30);margin:3px 0 0;padding:var(--bu-rs-4) var(--bu-rs-9);font-size:var(--bu-rs-12)}
+body .modal-panel .bu-forum-form label{font-size:var(--bu-rs-12);font-weight:600;gap:var(--bu-rs-4)}
+body .modal-panel .bu-forum-form :is(input.inp,select.inp,textarea.inp){font-size:var(--bu-rs-12);font-weight:400;padding:var(--bu-rs-5) var(--bu-rs-8);line-height:1.45}
+body .modal-panel .bu-post-editor-settings{padding:var(--bu-rs-9);gap:var(--bu-rs-6)}
+body .modal-panel .bu-post-editor-settings .inp{min-height:var(--bu-rs-30)}
+body .modal-panel .bu-rubric-form select{font-size:var(--bu-rs-12);min-height:var(--bu-rs-30)}
+body .modal-panel .practice-recording-playback{display:flex;align-items:center;gap:var(--bu-rs-8);padding:var(--bu-rs-4) var(--bu-rs-6);border:0;background:transparent;border-radius:5px;margin:0;min-width:0}
+body .modal-panel .practice-recording-playback strong{font-size:var(--bu-rs-11);font-weight:600;color:#536374;flex:none}
+body .modal-panel .practice-recording-playback audio{height:31px;width:min(100%,420px);max-width:100%;min-width:0;display:block}
+body .modal-panel .bu-practice-response{padding:var(--bu-rs-9);gap:var(--bu-rs-6)}
+body .modal-panel .bu-practice-response p{font-size:var(--bu-rs-13);margin:0}
+body .bu-v10-shell .qb-row-actions{display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap!important;gap:var(--bu-rs-5)!important;min-width:68px}
+body .bu-v10-shell .qb-row-actions .btn.ico{width:var(--bu-rs-30);height:var(--bu-rs-30);min-width:var(--bu-rs-30);min-height:var(--bu-rs-30);border-radius:5px}
+body .bu-v10-shell .qb-title-link{display:block;font-size:var(--bu-rs-13);color:#1e293b;font-weight:650;background:none;border:0;text-align:left;padding:0;cursor:pointer;line-height:1.4;overflow-wrap:anywhere}
+body .bu-v10-shell .qb-title-link:hover{text-decoration:underline;color:#0f766e}
+.bu-help-entry{display:flex;gap:var(--bu-rs-8);align-items:flex-start;min-width:0}
+.bu-help-entry .help-row{flex:1;min-width:0}
+.bu-help-actions{display:flex;gap:var(--bu-rs-5);padding-top:var(--bu-rs-5)}
+body .bu-help-actions>.btn{width:30px;height:var(--bu-rs-30);min-width:30px;min-height:var(--bu-rs-30)}
+/* Native select remains available for keyboard and AT; pointer overlay matches trigger. */
+.bu-select-popover{position:fixed;z-index:10000;background:#fff;box-shadow:0 5px 20px #0f172a25;border:1px solid #bfcfce;border-radius:7px;padding:var(--bu-rs-4);max-height:242px;overflow:auto;overscroll-behavior:contain}
+.bu-select-popover button{display:flex;align-items:center;justify-content:space-between;gap:var(--bu-rs-6);min-height:var(--bu-rs-29);width:100%;border:0;border-radius:4px;padding:var(--bu-rs-4) var(--bu-rs-8);text-align:left;color:#263746;background:#fff;font:inherit;font-size:var(--bu-rs-12);line-height:1.35;cursor:pointer}
+.bu-select-popover button:hover,.bu-select-popover button[data-selected=true]{background:#eaf7f3;color:#0f665f}
+.bu-select-popover button[data-selected=true]{font-weight:600}.bu-select-popover button:disabled{color:#94a3b8;cursor:not-allowed}
+.bu-select-popover button span{overflow-wrap:anywhere;min-width:0}.bu-select-popover button svg{flex:none}
+/* Shared exam visual proportions; no extra enclosing panels around instruction. */
+.exam-frame .subjective-room{padding:0;gap:0}
+.exam-frame .subjective-partbar.bu-reading-tools{margin:6px 8px 4px;padding:5px 8px;background:#e7f4f4;border:1px solid #bdd8d8;border-radius:3px;align-items:center}
+.exam-frame:not(.exam-contrast-light) .subjective-partbar.bu-reading-tools{background:var(--exam-soft);border-color:var(--exam-line)}
+.exam-frame .subjective-partbar .exam-part-instruction{background:none;border:0;padding:0;box-shadow:none;margin:0;line-height:1.25;flex:1}
+.exam-frame .subjective-pane{border:0;border-radius:0;min-width:0}
+.exam-frame .subjective-pane>header.bu-reading-pane-heading{height:auto;min-height:26px;background:var(--exam-paper);padding:4px 8px;border-bottom:1px solid var(--exam-line);font-size:11px;text-transform:uppercase}
+.exam-frame .subjective-pane>header span{text-transform:none}
+.exam-frame .subjective-pane-body{font-size:var(--exam-font,16px);padding:10px 12px;line-height:1.25}
+.exam-frame .subjective-pane-body h2{font-size:1em;font-weight:500;line-height:1.3;margin:0}
+.exam-frame .subjective-essay{font-size:var(--exam-font,16px);padding:6px 8px;min-height:clamp(180px,43vh,420px)}
+.exam-frame .subjective-bottom.bu-reading-footer{padding:5px 8px;min-height:38px}
+.exam-frame .subjective-question-nav.bu-reading-nav-part{flex:1 1 auto;align-items:center;gap:5px;border-top:2px solid var(--exam-accent);padding-top:2px}
+.exam-frame .subjective-actions.exam-step-arrows{display:flex;align-items:center;gap:5px}
+.exam-frame .subjective-actions .btn[aria-label=Submit]:not(:disabled){background:var(--exam-fg);color:var(--exam-paper);border-color:var(--exam-fg)}
+.exam-frame .subjective-actions .btn{min-width:32px;min-height:30px}
+.exam-frame .subjective-split{gap:0}
+.exam-frame .subjective-divider{background:var(--exam-soft);border-inline:1px solid var(--exam-line)}
+/* Original study photograph, teal / ivory auth layout, shared by all auth routes. */
+body .bu-auth-split{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(360px,.86fr);padding:0;background:#eff5f2;min-height:calc(100dvh - 70px);max-width:none}
+.bu-auth-photo{position:relative;min-height:480px;background-color:#164b45;background-size:cover;background-position:45% center;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(22px,4vw,60px);color:#fff;overflow:hidden}
+.bu-auth-brand{color:#fff!important;align-self:flex-start;text-decoration:none!important;text-shadow:0 1px 4px #0006}
+.bu-auth-photo-copy{max-width:510px;padding-bottom:var(--bu-rs-12)}
+.bu-auth-photo-copy h2{font-size:clamp(27px,3.3vw,44px);line-height:1.12;margin:0 0 10px;font-weight:720;letter-spacing:-.035em;color:white}
+.bu-auth-photo-copy p{font-size:var(--bu-rs-15);line-height:1.5;margin:0 0 14px;color:#f0fdfa}
+.bu-auth-skills{display:flex;flex-wrap:wrap;gap:var(--bu-rs-7) var(--bu-rs-13)}.bu-auth-skills span{display:inline-flex;gap:var(--bu-rs-5);align-items:center;font-size:var(--bu-rs-12);color:white}
+.bu-auth-content{min-width:0;display:flex;align-items:center;justify-content:center;padding:var(--bu-rs-24);background:linear-gradient(135deg,#eff7f3,#f8fafa)}
+body .bu-auth-split .auth-card{max-width:var(--bu-rs-430);width:100%;padding:var(--bu-rs-24) var(--bu-rs-25);gap:var(--bu-rs-14);border-radius:13px;border:1px solid #dce8e4;box-shadow:0 8px 28px #1e3d3310;background:#fff}
+body .bu-auth-split .auth-brand.bu-auth-mobile-brand{display:none}
+body .bu-auth-split .auth-intro{gap:var(--bu-rs-5);text-align:left;justify-items:start}
+body .bu-auth-split .auth-intro h1{font-size:var(--bu-rs-24);line-height:1.22;font-weight:700;margin:0;color:#142d32}
+body .bu-auth-split .auth-intro p{font-size:var(--bu-rs-13);margin:0;line-height:1.5}
+body .bu-auth-split .auth-form{gap:var(--bu-rs-10)}
+body .bu-auth-split .auth-card .inp{font-size:var(--bu-rs-13);min-height:var(--bu-rs-36);padding:var(--bu-rs-6) var(--bu-rs-10);border-radius:6px}
+body .bu-auth-split .auth-card .btn{font-size:var(--bu-rs-13);min-height:var(--bu-rs-36);padding:var(--bu-rs-6) var(--bu-rs-10)}
+body .bu-auth-split .auth-card label{font-size:var(--bu-rs-12)}
+body .bu-auth-split .auth-link-row{font-size:var(--bu-rs-12);gap:var(--bu-rs-8)}
+@media(max-width:760px){body .bu-auth-split{grid-template-columns:1fr;min-height:calc(100dvh - 56px)}.bu-auth-photo{min-height:190px;padding:var(--bu-rs-20);background-position:center 42%}.bu-auth-photo-copy{padding:var(--bu-rs-15) 0 0}.bu-auth-photo-copy h2{font-size:var(--bu-rs-27)}.bu-auth-photo-copy p{font-size:var(--bu-rs-12);margin:0}.bu-auth-skills{display:none}.bu-auth-content{padding:var(--bu-rs-16)}.bu-auth-photo .bu-auth-brand{font-size:var(--bu-rs-14)}.bu-auth-content .auth-card{margin:0!important}.bu-help-entry{gap:var(--bu-rs-4)}body .modal-panel .practice-recording-playback{flex-wrap:wrap}}
+@media(pointer:coarse){body .bu-v10-shell :is(.bu-feed-sort,.qb-inventory-filters) .inp{height:auto;min-height:var(--bu-rs-44)}body .bu-v10-shell .qb-row-actions .btn.ico,body .bu-help-actions>.btn{min-height:var(--bu-rs-44);min-width:var(--bu-rs-44)}}

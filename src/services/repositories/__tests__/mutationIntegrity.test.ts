@@ -28,7 +28,7 @@ function setup(fixture = createRepositoryFixture(), initial: Principal | null = 
 const mutations: [string, () => ReturnType<typeof createRepositoryFixture>, Principal, (r: DomainRepositories, revision?: number) => Promise<Result<unknown>>][] = [
   ['status', createRepositoryFixture, admin, (r, rev = 0) => r.users.setStatus('fixture:student:a', 'blocked', write(rev))],
   ['approval', applicationFixture, admin, (r, rev = 0) => r.applications.decide('application:distinct-from-account', 'approved', 'Verified synthetic relationship', write(rev))],
-  ['visibility', draftFixture, student, (r, rev = 0) => r.forum.setVisibility('fixture:post:public', 'ONLY_ME', write(rev))],
+  ['visibility', draftFixture, student, (r, rev = 0) => r.forum.setVisibility('fixture:post:public', 'PRIVATE', write(rev))],
 ];
 
 describe('Mutation integrity matrix: BU-032/026, Q06/Q07', () => {
@@ -149,11 +149,11 @@ describe('Application review and explicitly linked coupled approval', () => {
     const f = applicationFixture(); f.applications[0].status = status; const h = setup(f);
     expect(await h.repositories.applications.decide(f.applications[0].id, 'approved', '', write())).toMatchObject({ ok: false, error: { code: 'invalid-state' } }); expect(h.persisted()).toEqual(f);
   });
-  it('requires rejection reason but preserves the record when its coupled account transition is unresolved', async () => {
+  it('requires rejection reason and preserves pending account while saving rejection', async () => {
     const h = setup(applicationFixture()); const id = h.fixture.applications[0].id;
     expect(await h.repositories.applications.decide(id, 'rejected', ' ', write())).toMatchObject({ ok: false, error: { code: 'validation' } });
-    expect(await h.repositories.applications.decide(id, 'rejected', 'Retain my reason', write())).toMatchObject({ ok: false, error: { code: 'unsupported' } });
-    expect(h.persisted()).toEqual(h.fixture);
+    expect(await h.repositories.applications.decide(id, 'rejected', 'Retain my reason', write())).toMatchObject({ ok: true });
+    expect(h.persisted().applications[0]).toMatchObject({status:'rejected',decisionReason:'Retain my reason'}); expect(h.persisted().users).toEqual(h.fixture.users); expect(h.persisted().notifications.filter(n=>n.relatedEntityId===id)).toHaveLength(1);
   });
   it('rejects unknown targets and invalid decisions', async () => {
     const h = setup(applicationFixture()); expect(await h.repositories.applications.decide('unknown', 'approved', '', write())).toMatchObject({ ok: false, error: { code: 'not-found' } });
@@ -162,15 +162,15 @@ describe('Application review and explicitly linked coupled approval', () => {
 });
 describe('Draft linked visibility: published changes remain deferred', () => {
   it.each([{ userId: 'fixture:teacher:a', role: 'teacher' }, admin] as Principal[])('denies visibility mutation to valid non-Student %j', async (principal) => {
-    const h = setup(draftFixture(), principal); expect(await h.repositories.forum.setVisibility(h.fixture.forumPosts[0].id, 'ONLY_ME', write())).toMatchObject({ ok: false, error: { code: 'forbidden' } }); expect(h.persisted()).toEqual(h.fixture);
+    const h = setup(draftFixture(), principal); expect(await h.repositories.forum.setVisibility(h.fixture.forumPosts[0].id, 'PRIVATE', write())).toMatchObject({ ok: false, error: { code: 'forbidden' } }); expect(h.persisted()).toEqual(h.fixture);
   });
   it('defers muted account writes and graded linked drafts without changing historical data', async () => {
     const f = draftFixture(); f.users[0].status = 'muted'; const h = setup(f, student);
-    expect(await h.repositories.forum.setVisibility(f.forumPosts[0].id, 'ONLY_ME', write())).toMatchObject({ ok: false, error: { code: 'unsupported' } }); expect(h.persisted()).toEqual(f);
+    expect(await h.repositories.forum.setVisibility(f.forumPosts[0].id, 'PRIVATE', write())).toMatchObject({ ok: false, error: { code: 'unsupported' } }); expect(h.persisted()).toEqual(f);
     f.users[0].status = 'active'; f.submissions[0].status = 'graded'; h.external(f);
-    expect(await h.repositories.forum.setVisibility(f.forumPosts[0].id, 'ONLY_ME', write())).toMatchObject({ ok: false, error: { code: 'unsupported' } }); expect(h.persisted()).toEqual(f);
+    expect(await h.repositories.forum.setVisibility(f.forumPosts[0].id, 'PRIVATE', write())).toMatchObject({ ok: false, error: { code: 'unsupported' } }); expect(h.persisted()).toEqual(f);
   });
-  it.each(['PUBLIC', 'ONLY_ME', 'TEACHER_ONLY'] as const)('selects %s consistently, preserving content and metadata', async (visibility) => {
+  it.each(['PUBLIC', 'PRIVATE'] as const)('selects %s consistently, preserving content and metadata', async (visibility) => {
     const h = setup(draftFixture(), student); const before = h.persisted();
     value(await h.repositories.forum.setVisibility(before.forumPosts[0].id, visibility, write()));
     const after = h.persisted(); expect(after.forumPosts[0]).toEqual({ ...before.forumPosts[0], visibility });
@@ -183,12 +183,12 @@ describe('Draft linked visibility: published changes remain deferred', () => {
     if (kind === 'wrong-owner') { f.submissions[0].ownerId = f.users[1].id; f.submissions[0].studentId = f.users[1].id; }
     if (kind === 'reverse-mismatch') f.submissions[0].relatedForumPostId = f.forumPosts[1].id;
     if (kind === 'duplicate-link') f.forumPosts[1].submissionId = f.submissions[0].id;
-    if (kind === 'different-visibility') f.submissions[0].visibility = 'ONLY_ME';
-    const h = setup(f, student); expect((await h.repositories.forum.setVisibility(f.forumPosts[0].id, 'ONLY_ME', write())).ok).toBe(false); expect(h.persisted()).toEqual(f);
+    if (kind === 'different-visibility') f.submissions[0].visibility = 'PRIVATE';
+    const h = setup(f, student); expect((await h.repositories.forum.setVisibility(f.forumPosts[0].id, 'PRIVATE', write())).ok).toBe(false); expect(h.persisted()).toEqual(f);
   });
   it('does not create a submission for an unlinked draft', async () => {
     const f = draftFixture(); delete f.forumPosts[0].submissionId; delete f.submissions[0].relatedForumPostId;
-    const h = setup(f, student); value(await h.repositories.forum.setVisibility(f.forumPosts[0].id, 'ONLY_ME', write())); expect(h.persisted().submissions).toEqual(f.submissions);
+    const h = setup(f, student); value(await h.repositories.forum.setVisibility(f.forumPosts[0].id, 'PRIVATE', write())); expect(h.persisted().submissions).toEqual(f.submissions);
   });
   it('rejects invalid enum, unknown and foreign post targets', async () => {
     const h = setup(draftFixture(), student);
@@ -197,7 +197,7 @@ describe('Draft linked visibility: published changes remain deferred', () => {
   });
   it('preserves published and historical grading policy; no visibility permission is inferred from read access', async () => {
     const h = setup(createRepositoryFixture(), student);
-    expect(await h.repositories.forum.setVisibility('fixture:post:public', 'ONLY_ME', write())).toMatchObject({ ok: false, error: { code: 'unsupported' } });
+    expect(await h.repositories.forum.setVisibility('fixture:post:public', 'PRIVATE', write())).toMatchObject({ ok: false, error: { code: 'unsupported' } });
     h.switchTo({ userId: 'fixture:teacher:a', role: 'teacher' }); expect(value(await h.repositories.grading.mine())).toHaveLength(1);
     expect(await h.repositories.forum.setVisibility('fixture:post:public', 'PUBLIC', write())).toMatchObject({ ok: false, error: { code: 'forbidden' } });
     h.switchTo(admin); expect(await h.repositories.forum.get('fixture:post:private')).toMatchObject({ ok: false, error: { code: 'not-found' } });

@@ -20,7 +20,22 @@ function FooterColumn({ title, links }: { title: string; links: Array<{ label: s
   );
 }
 
-export function PublicFooter({ onOpenLegal }: { onOpenLegal: (kind: 'privacy' | 'guidelines') => void }) {
+export function PublicFooter({
+  onOpenLegal,
+  student = false,
+}: {
+  onOpenLegal: (kind: 'privacy' | 'guidelines') => void;
+  student?: boolean;
+}) {
+  const base = student ? '/workspace/student' : '';
+
+  const workspaceLinks = [
+    { label: 'Home', to: base },
+    { label: 'Practice History', to: `${base}/history` },
+    { label: 'Notes', to: `${base}/notes` },
+    { label: 'My Account', to: `${base}/account` },
+    { label: 'Settings', to: `${base}/settings` },
+  ];
   return (
     <footer className="public-footer">
       <div className="public-footer-grid">
@@ -31,14 +46,31 @@ export function PublicFooter({ onOpenLegal }: { onOpenLegal: (kind: 'privacy' | 
           </p>
           <p>A non-profit IELTS practice community.</p>
         </div>
-        <FooterColumn title="Practice" links={practiceLinks} />
-        <FooterColumn title="Explore" links={exploreLinks} />
-        <FooterColumn title="Join us" links={joinLinks} />
+        <FooterColumn
+          title="Practice"
+          links={practiceLinks.map(link => ({
+            ...link,
+            to: base + link.to,
+          }))}
+        />
+
+        <FooterColumn
+          title="Explore"
+          links={exploreLinks.map(link => ({
+            ...link,
+            to: base + link.to,
+          }))}
+        />
+
+        <FooterColumn
+          title={student ? 'My workspace' : 'Join us'}
+          links={student ? workspaceLinks : joinLinks}
+        />
       </div>
       <div className="public-footer-bottom">
         <p>© 2026 BandUp IELTS Community · A non-profit, volunteer-run project</p>
         <div className="footer-legal-links">
-          <Link to="/help">Help Center</Link>
+          <Link to={`${base}/help`}>Help Center</Link>
           <button type="button" onClick={() => onOpenLegal('privacy')}>Privacy</button>
           <button type="button" onClick={() => onOpenLegal('guidelines')}>Guidelines</button>
         </div>

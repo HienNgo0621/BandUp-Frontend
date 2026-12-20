@@ -1,0 +1,14 @@
+/* BandUp Reading result overview — committed scores only. */
+.bu-reading-result {max-width:960px; margin-inline:auto; display:grid; gap:var(--bu-rs-14); min-width:0;}
+.bu-reading-result .bu-result-card {display:grid; gap:var(--bu-rs-14); padding:var(--bu-rs-18); min-width:0;}
+.bu-reading-result .bu-result-card h2 {font-size:var(--bu-rs-20); line-height:1.35; margin:0; overflow-wrap:anywhere;}
+.bu-reading-result .bu-result-status {margin:0; color:var(--color-text-secondary); font-size:var(--bu-rs-13);}
+.bu-reading-result .bu-result-metrics {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr)); gap:var(--bu-rs-10);}
+.bu-reading-result .bu-result-metric {border:1px solid var(--color-border); border-radius:8px; padding:var(--bu-rs-12); display:grid; gap:var(--bu-rs-5); background:var(--color-surface); min-width:0;}
+.bu-reading-result .bu-result-metric p {margin:0; font-size:var(--bu-rs-13); color:var(--color-text-body);}
+.bu-reading-result .bu-result-metric strong {font-size:var(--bu-rs-24); line-height:1.25; font-variant-numeric:tabular-nums; color:var(--color-text-primary);}
+.bu-reading-result .bu-result-metric[data-kind=correct] strong {color:var(--color-success);}
+.bu-reading-result .bu-result-metric[data-kind=incorrect] strong {color:var(--color-danger);}
+.bu-reading-result .bu-result-actions {display:flex; flex-wrap:wrap; gap:var(--bu-rs-8); align-items:center;}
+.bu-reading-result .bu-result-actions .btn {min-height:var(--bu-rs-38); margin:0;}
+@media(max-width:480px){.bu-reading-result .bu-result-card{padding:var(--bu-rs-12)}.bu-reading-result .bu-result-actions{display:grid;grid-template-columns:minmax(0,1fr)}.bu-reading-result .bu-result-actions .btn{width:100%;min-height:var(--bu-rs-44)}}

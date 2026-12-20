@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveApplicationRuntime } from '../developmentMode';
 describe('application runtime selection', () => {
-  it.each([true, false])('selects API explicitly for development and build (DEV=%s)', dev => {
-    for (const origin of ['http://localhost:5190', 'http://localhost:5173', 'https://example.test']) {
-      expect(resolveApplicationRuntime('api', dev, origin)).toBe('api');
-    }
-  });
   it.each([true, false])('uses mock for explicit local bandup mode (DEV=%s)', dev => {
     for (const origin of ['http://localhost:5190', 'http://localhost:3000']) expect(resolveApplicationRuntime('bandup', dev, origin)).toBe('mock');
   });

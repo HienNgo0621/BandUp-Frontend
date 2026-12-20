@@ -52,6 +52,7 @@ interface LastCatalogueAttempt {
 }
 export interface CatalogueTest extends CatalogueItem {
   topic: string | null;
+  source?: string|null;
   createdAt: string;
   lastAttempt: (LastCatalogueAttempt & { band: number }) | null;
 }

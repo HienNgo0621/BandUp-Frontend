@@ -1,51 +1,37 @@
-/* Button contract: explicit foreground/background, no opacity dimming. Exam-specific controls retain contrast tokens. */
-.bu-standard-button.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.25;white-space:normal;text-align:center;box-sizing:border-box;font-weight:600;max-width:100%;vertical-align:middle;flex-shrink:0}
-.bu-standard-button.btn.button-size-sm{min-height:34px;padding:6px 11px;font-size:.875rem}.bu-standard-button.btn.button-size-md{min-height:38px;padding:8px 14px;font-size:.875rem}.bu-standard-button.btn.button-size-lg{min-height:44px;padding:10px 18px}.bu-standard-button.btn.ico{width:36px;height:36px;min-width:36px;padding:0}.bu-standard-button.btn svg{flex-shrink:0}
-.bu-standard-button.btn:disabled,.bu-standard-button.btn[aria-disabled=true]{background:#e5e7eb!important;color:#4b5563!important;border-color:#aab3b0!important;opacity:1!important;box-shadow:none!important;cursor:not-allowed;transform:none!important}
-.bu-standard-button.btn:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-.exam-frame .bu-standard-button.btn:disabled,.exam-options .bu-standard-button.btn:disabled{background:var(--exam-soft)!important;color:var(--exam-muted)!important;border-color:var(--exam-line)!important;opacity:1!important}
-@media(pointer:coarse){.bu-standard-button.btn:not(.ico){min-height:44px}.bu-standard-button.btn.ico{min-width:44px;min-height:44px}}
-/* Legacy links/buttons with the same variant classes also receive readable disabled styling. */
-.btn:disabled,.btn[aria-disabled=true]{background:#e5e7eb!important;color:#4b5563!important;border-color:#aab3b0!important;opacity:1!important;box-shadow:none!important;transform:none!important;cursor:not-allowed}
-.exam-frame .btn:disabled,.exam-options .btn:disabled{background:var(--exam-soft)!important;color:var(--exam-muted)!important;border-color:var(--exam-line)!important}
-.btn[aria-busy=true]{color:transparent!important}.btn[aria-busy=true]::after{border-color:#4b5563!important;border-top-color:transparent!important}.exam-frame .btn[aria-busy=true]::after,.exam-options .btn[aria-busy=true]::after{border-color:var(--exam-fg)!important;border-top-color:transparent!important}
-
-/* Explicit variant foregrounds; scope to standard buttons, preserve exam-specific controls. */
-:is(.app-layout,.public-layout) .bu-standard-button.btn.b1:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]){color:#fff!important;background:var(--color-primary,#0F766E)!important;border-color:var(--color-primary,#0F766E)!important}
-:is(.app-layout,.public-layout) .bu-standard-button.btn.b1:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):hover{color:#fff!important;background:var(--color-primary-hover,#0F766E)!important}
-:is(.app-layout,.public-layout) .bu-standard-button.btn.b2:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]){color:#fff!important;background:#0F172A!important;border-color:#0F172A!important}
-:is(.app-layout,.public-layout) .bu-standard-button.btn.b3:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]){color:#0F766E!important;background:#ECFDF5!important;border-color:#c7ddce!important}
-:is(.app-layout,.public-layout) .bu-standard-button.btn.b4:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]){color:#0F766E!important;background:#fff!important;border-color:#82988b!important}
-:is(.app-layout,.public-layout) .bu-standard-button.btn.b5:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]){color:#fff!important;background:#a62323!important;border-color:#a62323!important}
-.qb-inventory .bu-standard-button.btn.b1:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]){color:#fff!important;background:#0F766E!important;border-color:#0F766E!important}
-
-/* BandUp UI v2 */
-html body .bu-standard-button.btn.b1:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *){background:#0F766E!important;color:#ffffff!important;border-color:#0F766E!important;opacity:1!important}
-html body .bu-standard-button.btn.b1:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):hover{background:#115E59!important;color:#ffffff!important;border-color:#0F766E!important}
-html body .bu-standard-button.btn.b1:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):active{background:#134E4A!important;color:#ffffff!important;transform:none!important}
-html body .bu-standard-button.btn.b2:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *){background:#0F172A!important;color:#ffffff!important;border-color:#0F172A!important;opacity:1!important}
-html body .bu-standard-button.btn.b2:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):hover{background:#203d2d!important;color:#ffffff!important;border-color:#0F172A!important}
-html body .bu-standard-button.btn.b2:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):active{background:#0b2117!important;color:#ffffff!important;transform:none!important}
-html body .bu-standard-button.btn.b3:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *){background:#ECFDF5!important;color:#0F766E!important;border-color:#b8d3c2!important;opacity:1!important}
-html body .bu-standard-button.btn.b3:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):hover{background:#d0e8d9!important;color:#0F766E!important;border-color:#b8d3c2!important}
-html body .bu-standard-button.btn.b3:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):active{background:#bdddc9!important;color:#0F766E!important;transform:none!important}
-html body .bu-standard-button.btn.b4:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *){background:#ffffff!important;color:#0F766E!important;border-color:#94A3B8!important;opacity:1!important}
-html body .bu-standard-button.btn.b4:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):hover{background:#ECFDF5!important;color:#0F766E!important;border-color:#94A3B8!important}
-html body .bu-standard-button.btn.b4:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):active{background:#d0e8d9!important;color:#0F766E!important;transform:none!important}
-html body .bu-standard-button.btn.b5:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *){background:#FEE2E2!important;color:#9b1c1c!important;border-color:#e9b0b0!important;opacity:1!important}
-html body .bu-standard-button.btn.b5:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):hover{background:#f8d7d7!important;color:#9b1c1c!important;border-color:#e9b0b0!important}
-html body .bu-standard-button.btn.b5:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):active{background:#f2c2c2!important;color:#9b1c1c!important;transform:none!important}
-
-html body .bu-standard-button.btn:focus-visible{outline:2px solid var(--color-focus-ring,#0F766E);outline-offset:3px}
-html body .bu-standard-button.btn:is(:disabled,[aria-disabled=true]):not(.exam-frame *):not(.exam-options *){background:#e5e7eb!important;color:#4b5563!important;border-color:#aab3b0!important;opacity:1!important;box-shadow:none!important;transform:none!important}
-html body .bu-standard-button.btn[aria-busy=true]{color:transparent!important}
-@media(prefers-color-scheme:dark){
-html body .bu-standard-button.btn.b1:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *){background:#0F766E!important;color:#0F172A!important;border-color:#0F766E!important}
-html body .bu-standard-button.btn.b1:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):hover{background:#79c698!important;color:#0F172A!important}
-html body .bu-standard-button.btn.b1:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):active{background:#54a779!important;color:#0F172A!important}
-html body .bu-standard-button.btn.b4:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *){background:#0F172A!important;color:#ECFDF5!important;border-color:#0F766E!important}
-html body .bu-standard-button.btn.b4:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):hover,html body .bu-standard-button.btn.b4:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):active{background:#163828!important;color:#ECFDF5!important}
-html body .bu-standard-button.btn.b3:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *){background:#163828!important;color:#ECFDF5!important;border-color:#0F766E!important}
-html body .bu-standard-button.btn.b3:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):hover,html body .bu-standard-button.btn.b3:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):not(.exam-frame *):not(.exam-options *):active{background:#24543a!important;color:#fff!important}
+/* Single visual contract for normal application buttons (including Link and portals).
+   Exam controls retain their own contrast palette. */
+html body .btn:not(.exam-frame *):not(.exam-options *){
+ --bu-btn-bg:#fff;--bu-btn-fg:#0f766e;--bu-btn-line:#cbd5d9;--bu-btn-hover:#edf8f4;--bu-btn-active:#d7eee5;
+ display:inline-flex;align-items:center;justify-content:center;gap:var(--bu-rs-6);box-sizing:border-box;
+ font-family:inherit;font-size:var(--bu-rs-13);line-height:1.25;font-weight:600;border-radius:7px;
+ max-width:100%;white-space:normal;vertical-align:middle;text-decoration:none;
 }
+html body .btn.b1:not(.exam-frame *):not(.exam-options *){--bu-btn-bg:#0f766e;--bu-btn-fg:#fff;--bu-btn-line:#0f766e;--bu-btn-hover:#115e59;--bu-btn-active:#134e4a}
+html body .btn.b2:not(.exam-frame *):not(.exam-options *){--bu-btn-bg:#1e293b;--bu-btn-fg:#fff;--bu-btn-line:#1e293b;--bu-btn-hover:#334155;--bu-btn-active:#0f172a}
+html body .btn.b3:not(.exam-frame *):not(.exam-options *){--bu-btn-bg:#edf8f4;--bu-btn-fg:#0f766e;--bu-btn-line:#bcded1;--bu-btn-hover:#dbefe6;--bu-btn-active:#cee8dc}
+html body .btn.b4:not(.exam-frame *):not(.exam-options *){--bu-btn-bg:#fff;--bu-btn-fg:#0f766e;--bu-btn-line:#cbd5d9;--bu-btn-hover:#edf8f4;--bu-btn-active:#d7eee5}
+html body .btn.b5:not(.exam-frame *):not(.exam-options *),html body .btn.bu-danger-outline:not(.exam-frame *):not(.exam-options *){--bu-btn-bg:#fff;--bu-btn-fg:#b91c1c;--bu-btn-line:#e2b3b3;--bu-btn-hover:#fef0f0;--bu-btn-active:#fce0e0}
+html body .btn:is(.b1,.b2,.b3,.b4,.b5,.bu-danger-outline):not(.exam-frame *):not(.exam-options *):not(:disabled):not([aria-disabled=true]):not([aria-busy=true]){
+ background:var(--bu-btn-bg)!important;color:var(--bu-btn-fg)!important;border-color:var(--bu-btn-line)!important;
+ box-shadow:none!important;opacity:1!important;transform:none!important
+}
+html body .btn:is(.b1,.b2,.b3,.b4,.b5,.bu-danger-outline):not(.exam-frame *):not(.exam-options *):not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):hover{background:var(--bu-btn-hover)!important}
+html body .btn:is(.b1,.b2,.b3,.b4,.b5,.bu-danger-outline):not(.exam-frame *):not(.exam-options *):not(:disabled):not([aria-disabled=true]):not([aria-busy=true]):active{background:var(--bu-btn-active)!important}
+/* Icon actions are outline glyphs, not filled colored tiles. */
+html body .btn:is(.qb-delete-action,.qb-edit-action,.bu-action-icon,.bu-help-actions .ico):not(.exam-frame *):not(.exam-options *){--bu-btn-bg:transparent;--bu-btn-line:transparent;--bu-btn-hover:#edf8f4;--bu-btn-active:#d7eee5}
+html body .btn:is(.qb-delete-action,.bu-action-icon[data-tone=danger],.bu-help-actions .ico.b5):not(.exam-frame *):not(.exam-options *){--bu-btn-bg:transparent;--bu-btn-fg:#b91c1c;--bu-btn-line:transparent;--bu-btn-hover:#fef1f1;--bu-btn-active:#fce0e0}
+html body .btn:is(.qb-delete-action,.qb-edit-action,.bu-action-icon,.bu-help-actions .ico):not(.exam-frame *):not(.exam-options *) svg{width:var(--bu-rs-19);height:var(--bu-rs-19);fill:none;stroke:currentColor;flex:none}
+.bu-standard-button.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--bu-rs-6);line-height:1.25;white-space:normal;text-align:center;box-sizing:border-box;font-weight:600;max-width:100%;vertical-align:middle;flex-shrink:0}
+.bu-standard-button.btn.button-size-sm{min-height:var(--bu-rs-32);padding:var(--bu-rs-5) var(--bu-rs-10);font-size:var(--bu-rs-13)}
+.bu-standard-button.btn.button-size-md{min-height:var(--bu-rs-36);padding:var(--bu-rs-7) var(--bu-rs-12);font-size:var(--bu-rs-13)}
+.bu-standard-button.btn.button-size-lg{min-height:var(--bu-rs-42);padding:var(--bu-rs-9) var(--bu-rs-16);font-size:var(--bu-rs-14)}
+.bu-standard-button.btn.ico{width:var(--bu-rs-34);height:var(--bu-rs-34);min-width:var(--bu-rs-34);padding:0}
+.bu-standard-button.btn svg{flex-shrink:0}
+html body .btn:is(:disabled,[aria-disabled=true]):not(.exam-frame *):not(.exam-options *){background:#f1f5f6!important;color:#8793a1!important;border-color:#dfe5e8!important;opacity:1!important;box-shadow:none!important;transform:none!important;cursor:not-allowed}
+html body .btn:is(.qb-delete-action,.qb-edit-action,.bu-action-icon):is(:disabled,[aria-disabled=true]){background:transparent!important;border-color:transparent!important;color:#94a3b8!important}
+html body .btn:focus-visible{outline:2px solid var(--color-focus-ring,#0f766e);outline-offset:2px}
+.exam-frame .btn:disabled,.exam-options .btn:disabled{background:var(--exam-soft)!important;color:var(--exam-muted)!important;border-color:var(--exam-line)!important;opacity:1!important}
+.btn[aria-busy=true]{color:transparent!important}.btn[aria-busy=true]::after{border-color:#4b5563!important;border-top-color:transparent!important}.exam-frame .btn[aria-busy=true]::after,.exam-options .btn[aria-busy=true]::after{border-color:var(--exam-fg)!important;border-top-color:transparent!important}
+@media(pointer:coarse){.bu-standard-button.btn:not(.ico){min-height:var(--bu-rs-44)}.bu-standard-button.btn.ico{min-width:var(--bu-rs-44);min-height:var(--bu-rs-44)}}
 
+html body .btn.bu-more-action svg{fill:currentColor;stroke:none}

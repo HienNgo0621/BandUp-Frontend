@@ -79,6 +79,10 @@ function DevelopmentBody({ initial }: { initial: DomainSnapshot }) {
     credentials: window.localStorage, guestAllowed: () => mounted.current && guest.current && loadSession() === null }), [s]);
   const applications = useMemo(() => createDevelopmentApplications({ storage: s, readSnapshot: () => readCurrent(s), credentials: window.localStorage, files: submittedEvidenceStore,
     guestTicket: () => mounted.current && guest.current && loadSession() === null ? String(generation.current) : null,
+    teacherTicket: () => {
+      const active=loadSession();
+      return mounted.current&&!guest.current&&active?.role==='teacher'?{userId:active.userId,token:JSON.stringify([generation.current,active.userId,active.issuedAt])}:null;
+    },
     adminTicket: () => {
       const active = loadSession();
       return mounted.current && !guest.current && active?.role === 'admin' ? { userId: active.userId, token: JSON.stringify([generation.current, active.userId, active.issuedAt]) } : null;

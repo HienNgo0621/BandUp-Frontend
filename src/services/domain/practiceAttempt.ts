@@ -38,7 +38,7 @@ export type AttemptAnnotation = AttemptAnnotationInput & { id: string; createdAt
 
 interface AttemptBase {
   id: string; mode: AttemptMode; skill: ObjectiveSkill; startedAt: number;
-  timeLimitMinutes: number | null; sections: AttemptSection[];
+  timeLimitMinutes: number | null; sections: AttemptSection[]; practiceTestId?:string; sectionId?:string;
 }
 export interface ActiveAttempt extends AttemptBase {
   status: 'IN_PROGRESS'; deadlineAt: number | null;

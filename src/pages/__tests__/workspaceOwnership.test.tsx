@@ -70,7 +70,8 @@ describe('Scoped Student and Teacher state - rendered React, no live AppData pro
     const user = fixture.users.find((u) => u.id === `fixture:teacher:${suffix}`)!;
     const home = renderWorkspace('/workspace/teacher', user);
     expect((await screen.findByText('Grading records')).nextElementSibling).toHaveTextContent(/^1$/);
-    expect(screen.getByText('Submission requests are unavailable in the current repository. No queue or grading counts are simulated.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Forum' })).toHaveAttribute('href', '/workspace/teacher/forum');
+    expect(screen.queryByText('Submission queue')).not.toBeInTheDocument();
     expect(screen.getByText(`Synthetic feedback from teacher ${suffix}.`)).toBeInTheDocument();
     expect(screen.queryByText(`Synthetic feedback from teacher ${suffix === 'a' ? 'b' : 'a'}.`)).not.toBeInTheDocument();
     home.unmount(); renderWorkspace('/workspace/teacher/grading-history', user);

@@ -10,7 +10,7 @@ export type Difficulty = typeof LEVELS[number];
 export interface AuthorQuestion { id:string; question_number:number; question_text:string; options:string[]; correct_answers:string[]; explanation:string; audio_timestamp:number|null; difficulty:Difficulty|'' }
 export interface AuthorGroup { id:string; instruction:string; question_type:AuthorType; group_content:string; questions:AuthorQuestion[]; shared_options?:string[]; image_ref?:string }
 export interface AuthorSection { id:string; part_number:number; context_content:string; media_url:string; transcript:string; sample_answer:string; question_groups:AuthorGroup[] }
-export interface AuthorTest { id:string; title:string; source:string; skill:AuthorSkill; status:'DRAFT'|'PUBLISHED'; partPractice?:PartPracticeConfig; coverRef?:string; sections:AuthorSection[] }
+export interface AuthorTest { id:string; title:string; source:string; skill:AuthorSkill; status:'DRAFT'|'PUBLISHED'; standalonePart?:number; partPractice?:PartPracticeConfig; coverRef?:string; sections:AuthorSection[] }
 export interface AuthorAudit { actorId:string; at:number; action:'create'|'update'|'publish' }
 export interface AuthoringRecord { test:AuthorTest; audit:AuthorAudit[] }
 export interface AuthorIssue { path:string; message:string }
@@ -30,8 +30,9 @@ const uid=()=>crypto.randomUUID();
 export const newQuestion=():AuthorQuestion=>({id:uid(),question_number:0,question_text:'',options:[],correct_answers:[],explanation:'',audio_timestamp:null,difficulty:''});
 export const newGroup=(type:AuthorType):AuthorGroup=>({id:uid(),instruction:'',question_type:type,group_content:'',questions:isGapType(type)?[]:[newQuestion()],...(isSharedType(type)?{shared_options:[]}:{} )});
 export const newTest=(skill:AuthorSkill='READING'):AuthorTest=>({id:uid(),title:'',source:'',skill,status:'DRAFT',sections:Array.from({length:partCount(skill)},(_,i)=>({id:uid(),part_number:i+1,context_content:'',media_url:'',transcript:'',sample_answer:'',question_groups:[]}))});
+export function newStandalonePart(skill:AuthorSkill='READING',part=1):AuthorTest {const t=newTest(skill);if(!Number.isInteger(part)||part<1||part>partCount(skill))throw Error('Invalid part number');return {...t,standalonePart:part,sections:[t.sections[part-1]],partPractice:{enabled:true}};}
 export const countQuestions=(t:AuthorTest)=>t.sections.reduce((n,s)=>n+s.question_groups.reduce((m,g)=>m+g.questions.length,0),0);
-export function reindex(t:AuthorTest):AuthorTest {let n=0;return {...t,sections:t.sections.map((s,i)=>({...s,part_number:i+1,question_groups:s.question_groups.map(g=>({...g,questions:g.questions.map(q=>({...q,question_number:++n}))}))}))};}
+export function reindex(t:AuthorTest):AuthorTest {let n=0;return {...t,sections:t.sections.map((s,i)=>({...s,part_number:t.standalonePart??i+1,question_groups:s.question_groups.map(g=>({...g,questions:g.questions.map(q=>({...q,question_number:++n}))}))}))};}
 export const normalizeBlanks=(s:string)=>s.replace(/\{\{\s*blank\s*\}\}/gi,'{{blank}}');
 export const blankCount=(s:string)=>(normalizeBlanks(s).match(/\{\{blank\}\}/g)??[]).length;
 // Stable question IDs and answers are retained by blank position. The UI asks before shrinking.
@@ -52,7 +53,7 @@ const num=(v:unknown,min:number,max:number):v is number=>typeof v==='number'&&Nu
 const question=(v:unknown)=>obj(v)&&exact(v,['id','question_number','question_text','options','correct_answers','explanation','audio_timestamp','difficulty'])&&identifier(v.id)&&num(v.question_number,0,500)&&Number.isInteger(v.question_number)&&str(v.question_text,10000)&&list(v.options,30,x=>str(x,2000))&&list(v.correct_answers,30,x=>str(x,2000))&&str(v.explanation)&&(v.audio_timestamp===null||num(v.audio_timestamp,0,86400))&&choice(v.difficulty,['',...LEVELS]);
 const group=(v:unknown)=>obj(v)&&exact(v,['id','instruction','question_type','group_content','questions',...(v.shared_options===undefined?[]:['shared_options']),...(v.image_ref===undefined?[]:['image_ref'])])&&(v.image_ref===undefined||(str(v.image_ref,300)&&/^bandup-media:[\w-]{1,100}$/.test(v.image_ref)))&&(v.shared_options===undefined||list(v.shared_options,30,x=>str(x,2000)))&&identifier(v.id)&&str(v.instruction,10000)&&choice(v.question_type,TYPES)&&str(v.group_content)&&list(v.questions,100,question);
 const section=(v:unknown)=>obj(v)&&exact(v,['id','part_number','context_content','media_url','transcript','sample_answer','question_groups'])&&identifier(v.id)&&num(v.part_number,1,4)&&Number.isInteger(v.part_number)&&str(v.context_content)&&str(v.media_url,300)&&(!v.media_url||/^bandup-media:[\w-]{1,100}$/.test(v.media_url))&&str(v.transcript)&&str(v.sample_answer)&&list(v.question_groups,40,group);
-export function isAuthorTest(v:unknown):v is AuthorTest {return obj(v)&&exact(v,['id','title','source','skill','status','sections',...(v.partPractice===undefined?[]:['partPractice']),...(v.coverRef===undefined?[]:['coverRef'])])&&(v.partPractice===undefined||isPartPracticeConfig(v.partPractice))&&(v.coverRef===undefined||typeof v.coverRef==='string'&&/^bandup-media:[\w-]{1,100}$/.test(v.coverRef))&&identifier(v.id)&&str(v.title,300)&&str(v.source,300)&&choice(v.skill,SKILLS)&&choice(v.status,['DRAFT','PUBLISHED'])&&list(v.sections,4,section)&&JSON.stringify(v).length<=400000;}
+export function isAuthorTest(v:unknown):v is AuthorTest {return obj(v)&&exact(v,['id','title','source','skill','status','sections',...(v.standalonePart===undefined?[]:['standalonePart']),...(v.partPractice===undefined?[]:['partPractice']),...(v.coverRef===undefined?[]:['coverRef'])])&&(v.partPractice===undefined||isPartPracticeConfig(v.partPractice))&&(v.coverRef===undefined||typeof v.coverRef==='string'&&/^bandup-media:[\w-]{1,100}$/.test(v.coverRef))&&(v.standalonePart===undefined||(num(v.standalonePart,1,4)&&Number.isInteger(v.standalonePart)))&&identifier(v.id)&&str(v.title,300)&&str(v.source,300)&&choice(v.skill,SKILLS)&&choice(v.status,['DRAFT','PUBLISHED'])&&list(v.sections,4,section)&&JSON.stringify(v).length<=400000;}
 export function isAuthoringRecord(v:unknown):v is AuthoringRecord {return obj(v)&&exact(v,['test','audit'])&&isAuthorTest(v.test)&&list(v.audit,2000,a=>obj(a)&&exact(a,['actorId','at','action'])&&identifier(a.actorId)&&num(a.at,0,Number.MAX_SAFE_INTEGER)&&choice(a.action,['create','update','publish']));}
 const normalized=(s:string)=>s.trim().toLowerCase();
 export function validateTest(t:AuthorTest,publish:boolean):AuthorIssue[]{
@@ -60,13 +61,14 @@ export function validateTest(t:AuthorTest,publish:boolean):AuthorIssue[]{
  if(!isAuthorTest(t))return [{path:'test',message:'Invalid or oversized test data.'}];
  if(!t.title.trim())add('title','Enter a title.');
  if(publish){const issue=validatePartPractice(t);if(issue)add('Part practice',issue);}
- if(t.sections.length!==partCount(t.skill))add('sections','Incorrect number of parts.');
+ if(t.standalonePart!==undefined&&t.standalonePart>partCount(t.skill))add('sections','Part number is not valid for this skill.');
+ if(t.sections.length!==(t.standalonePart===undefined?partCount(t.skill):1))add('sections','Incorrect number of parts.');
  const ids=new Set<string>([t.id]);let n=0;
  const unique=(id:string,p:string)=>{if(ids.has(id))add(p,'Duplicate ID.');ids.add(id);};
- t.sections.forEach((s,i)=>{const p=`Part ${i+1}`;unique(s.id,p);if(s.part_number!==i+1)add(p,'Invalid part number.');
+ t.sections.forEach((s,i)=>{const p=`Part ${t.standalonePart??i+1}`;unique(s.id,p);if(s.part_number!==(t.standalonePart??i+1))add(p,'Invalid part number.');
  if(publish&&t.skill!=='LISTENING'&&!plainText(s.context_content))add(p,'Context is required.');
  if(publish&&t.skill==='LISTENING'&&!s.media_url)add(p,'Upload an audio file.');
- if(publish&&t.skill==='WRITING'&&i===0&&!s.media_url)add(p,'Upload the Academic Task 1 chart or diagram.');
+ if(publish&&t.skill==='WRITING'&&s.part_number===1&&!s.media_url)add(p,'Upload the Academic Task 1 chart or diagram.');
  if(publish&&!s.question_groups.length)add(p,'Add at least one question group.');
  if(t.skill!=='LISTENING'&&s.transcript)add(p,'Transcript is only available for Listening.');
  if((t.skill==='READING'||t.skill==='SPEAKING')&&s.media_url)add(p,'Media is not supported for this skill in this editor.');
@@ -90,7 +92,7 @@ export function validateTest(t:AuthorTest,publish:boolean):AuthorIssue[]{
  else if(isFixedType(g.question_type)){if(answers.length!==1||!fixedAnswers(g.question_type).map(normalized).includes(answers[0]))add(qp,'Choose one of the displayed answers.');}
  else if(!objective&&(q.correct_answers.length||q.options.length))add(qp,'Subjective tasks do not have objective answer keys.');
  });});});
- if(publish&&(t.skill==='LISTENING'||t.skill==='READING')&&n!==40)add('test','A full Listening/Reading test must contain exactly 40 questions.');
+ if(publish&&(t.skill==='LISTENING'||t.skill==='READING')&&t.standalonePart===undefined&&n!==40)add('test','A full Listening/Reading test must contain exactly 40 questions.');
  if(publish&&t.skill==='WRITING'&&t.sections.some(s=>s.question_groups.flatMap(g=>g.questions).length!==1))add('test','Writing requires one prompt per task.');
  return errors;
 }

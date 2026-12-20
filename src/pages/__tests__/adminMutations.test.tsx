@@ -27,7 +27,7 @@ function open(section = 'users', h = repositoryHarness(fixture()), factory: Repo
   const view = render(tree(h.fixture.users.find((u) => u.id === 'fixture:admin')!));
   return { ...view, h, switchUser: (user: User | null) => view.rerender(tree(user)) };
 }
-const accountRow = (name = 'Synthetic learner A') => screen.getByRole('heading', { name }).closest('article') ?? screen.getByRole('heading', { name }).parentElement!.parentElement!;
+const accountRow = (name = 'Synthetic learner A') => screen.getByRole('heading', { name }).closest('tr')!;
 const block = () => within(accountRow() as HTMLElement).getByRole('button', { name: 'Block account' });
 const saved = () => screen.findByText('Your changes have been saved.');
 
@@ -36,16 +36,16 @@ describe('Isolated Admin account consumers', () => {
     const view = open(section);
     const name = section === 'users' ? 'Synthetic learner A' : 'Synthetic teacher B';
     await screen.findByRole('heading', { name });
-    const row = section === 'users' ? accountRow() : screen.getByRole('heading', { name }).parentElement!.parentElement!;
+    const row = section === 'users' ? accountRow() : accountRow(name);
     fireEvent.click(within(row as HTMLElement).getByRole('button', { name: 'Block account' }));
     await saved(); expect(view.h.persisted().users.find((a) => a.name === name)?.status).toBe('blocked');
-    fireEvent.click(within((section === 'users' ? accountRow() : screen.getByRole('heading', { name }).parentElement!.parentElement!) as HTMLElement).getByRole('button', { name: 'Restore access' }));
+    fireEvent.click(within((section === 'users' ? accountRow() : accountRow(name)) as HTMLElement).getByRole('button', { name: 'Restore access' }));
     await waitFor(() => expect(view.h.persisted().users.find((a) => a.name === name)?.status).toBe('active'));
     await waitFor(() => expect(screen.getByText('Your changes have been saved.')).toBeInTheDocument());
   });
   it('disables pending applicant block/restore actions', async () => {
     open('teachers'); await screen.findByText('Pending accounts require application review.');
-    const row = screen.getByRole('heading', { name: 'Synthetic teacher A' }).parentElement!.parentElement!;
+    const row = accountRow('Synthetic teacher A');
     expect(within(row).getByRole('button', { name: 'Block account' })).toBeDisabled();
   });
   it('shows an honest empty account list', async () => {
@@ -134,13 +134,13 @@ describe('Isolated Admin application consumer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Approve' })); await saved();
     expect(await screen.findByText('There are no volunteer applications awaiting review.')).toBeInTheDocument();
     expect(view.h.persisted().applications[0].status).toBe('approved'); expect(view.h.persisted().users[2].status).toBe('active');
-    expect(screen.getByText(/Email delivery is unavailable in this mock/)).toBeInTheDocument(); expect(screen.queryByText(/email (was )?sent/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Email delivery is unavailable/)).toBeInTheDocument(); expect(screen.queryByText(/email (was )?sent/i)).not.toBeInTheDocument();
   });
-  it('preserves rejection input for validation and unsupported workflow failures', async () => {
+  it('requires a decline reason and persists a rejected application while keeping the applicant pending', async () => {
     const view = open('applications'); await screen.findByText('Synthetic Applicant'); fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Check');
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Please retain this reason.' } }); fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('approved policy'); expect(screen.getByRole('textbox')).toHaveValue('Please retain this reason.'); expect(view.h.persisted().revision).toBe(0);
+    await saved(); expect(view.h.persisted().applications[0]).toMatchObject({status:'rejected',decisionReason:'Please retain this reason.'}); expect(view.h.persisted().users[2].status).toBe('pending'); expect(view.h.persisted().revision).toBe(1);
   });
   it('retains reason and original edit revision through failure and refresh, then reports conflict', async () => {
     const view = open('applications'); await screen.findByText('Synthetic Applicant'); fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Original review intent' } });
@@ -182,4 +182,35 @@ it('scoped invalidation removes content when a verified external visibility comm
   await screen.findByText('Public synthetic discussion.'); const next = h.persisted(); next.revision++; next.forumPosts[0].visibility = 'ONLY_ME';
   await act(async () => h.external(next)); await waitFor(() => expect(screen.queryByText('Public synthetic discussion.')).not.toBeInTheDocument());
   expect(screen.queryByText('Private synthetic content.')).not.toBeInTheDocument();
+});
+
+it('allows Admin to view but not edit a managed student profile',async()=>{
+ const view=open('users'); const row=(await screen.findByRole('heading',{name:'Synthetic learner A'})).closest('tr')!;
+ expect(within(row).queryByRole('button',{name:'Edit profile'})).not.toBeInTheDocument();
+ fireEvent.click(within(row).getByRole('button',{name:'View'}));
+ const dialog=await screen.findByRole('dialog',{name:'Account details'});
+ expect(await within(dialog).findByText('Full name')).toBeInTheDocument();
+ expect(within(dialog).queryByRole('button',{name:'Edit profile'})).not.toBeInTheDocument();
+ expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
+ view.unmount();view.h.storage.dispose();
+});
+
+it('reviews a pending teacher inside account details and requires actual evidence or a decline reason',async()=>{
+ const h=repositoryHarness(fixture()),factory:RepositoryAccessFactory=resolve=>({...h.createAccess(resolve),runtimeEnabled:true});
+ const view=open('teachers',h,factory);
+ await screen.findByRole('button',{name:'Review application'});
+ fireEvent.click(screen.getByRole('button',{name:'Review application'}));
+ const dialog=await screen.findByRole('dialog',{name:'Account details'});
+ expect(await within(dialog).findByText(/No certificate file on record/)).toBeInTheDocument();
+ fireEvent.click(within(dialog).getByRole('button',{name:'Approve'}));
+ expect(await within(dialog).findByText('Review the uploaded certificate before approving.')).toBeInTheDocument();
+ fireEvent.click(within(dialog).getByRole('button',{name:'Decline'}));
+ expect(await within(dialog).findByText('Enter the reason for declining this application.')).toBeInTheDocument();
+ fireEvent.change(within(dialog).getByLabelText('Decision reason (required when declining)'),{target:{value:'Certificate missing'}});
+ fireEvent.click(within(dialog).getByRole('button',{name:'Decline'}));
+ fireEvent.click(within(dialog).getByRole('button',{name:'Confirm decline'}));
+ await waitFor(()=>expect(h.persisted().applications[0].status).toBe('rejected'));
+ expect(h.persisted().users[2].status).toBe('pending');
+ expect(h.persisted().applications[0].decisionReason).toBe('Certificate missing');
+ view.unmount();h.storage.dispose();
 });

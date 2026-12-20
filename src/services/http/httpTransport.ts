@@ -10,6 +10,7 @@ export interface HttpRequest<T> {
   body?: JsonValue;
   signal?: AbortSignal;
   omitCredentials?: boolean;
+  idempotencyKey?: string;
   refreshSession?: boolean;
   // Endpoint adapters validate and project their DTO. Undefined denotes an empty body.
   decode: (payload: unknown) => Result<T>;
@@ -104,6 +105,7 @@ export function createHttpTransport(options: HttpTransportOptions): Result<HttpT
           try {
             const headers = new Headers(auth.headers);
             headers.set('Accept', 'application/json');
+            if(request.idempotencyKey){if(!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(request.idempotencyKey))return failure('validation','Invalid submission key.');headers.set('Idempotency-Key',request.idempotencyKey);}
             if (body !== undefined) headers.set('Content-Type', 'application/json');
             const response = await (options.fetch ?? globalThis.fetch)(address.value.url, {
               method, headers, body, credentials: request.omitCredentials ? 'omit' : options.credentials ?? auth.credentials ?? 'omit', signal, redirect: 'error',

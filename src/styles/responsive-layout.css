@@ -1,0 +1,126 @@
+/* Stable light surfaces regardless of OS preferences; exam accessibility contrast is independent. */
+:root { color-scheme: light; }
+.bu-feed-main,.bu-forum,.bu-forum-list,.bu-feed-post,.bu-forum-detail { min-width:0; }
+.bu-feed-author,.bu-detail-author { display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:var(--bu-rs-8); }
+.bu-feed-author>div:not(.bu-forum-more),.bu-detail-author>div:not(.bu-forum-more) { overflow-wrap:anywhere; }
+.bu-feed-author .bu-history-tag,.bu-detail-author .bu-history-tag { justify-self:end;white-space:nowrap; }
+.bu-feed-author .bu-forum-more,.bu-detail-author .bu-forum-more { grid-column:-2/-1;grid-row:1;justify-self:end;order:0; }
+.bu-forum-more .bu-icon-button { display:grid;place-items:center;width:var(--bu-rs-36);height:var(--bu-rs-36);padding:0; }
+.bu-forum-menu { right:0;left:auto;width:max-content;min-width:164px;max-width:min(220px,calc(100vw - 32px)); }
+.bu-forum-menu button { white-space:nowrap; }
+.bu-menu-empty { display:block;padding:var(--bu-rs-8);color:var(--color-text-muted);font-size:var(--bu-rs-12); }
+.bu-discussion-modal.modal-panel { max-height:calc(100dvh - 32px);overflow:hidden;display:flex;flex-direction:column; }
+.bu-discussion-modal .modal-heading { flex:none;min-width:0; }
+.bu-discussion-modal .modal-title { overflow-wrap:anywhere; }
+.bu-discussion-modal .modal-content { flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px var(--bu-rs-4) var(--bu-rs-12); }
+.bu-discussion-modal .bu-comment-composer { position:static;bottom:auto;z-index:auto; }
+.bu-comment-heading { flex-wrap:wrap; }
+.bu-comment-main { overflow-wrap:anywhere; }
+.bu-compose-box textarea { min-height:var(--bu-rs-64);max-height:180px; }
+.account-menu nav :is(a,button) { display:flex;align-items:center;gap:var(--bu-rs-10); }
+.account-menu nav svg { flex:none; }
+.public-section .public-exercise-grid,.public-section .public-exercise-grid:has(.task-card) {
+ display:flex;justify-content:center;flex-wrap:wrap;gap:var(--bu-rs-18);max-width:960px;margin-inline:auto;align-items:stretch;
+}
+.public-section .public-exercise-grid>* { flex:0 1 268px;min-width:0;width:100%;max-width:290px;align-self:stretch; }
+.public-section .public-exercise-grid :is(.task-card,.reading-library-card) { min-height:300px; }
+.public-section .public-exercise-grid :is(.task-card-media,.reading-card-cover,.practice-card-image) { min-height:135px; }
+.app-main-inner,.public-container { min-width:0; }
+.bu-v10-shell .app-main-inner { width:100%;max-width:var(--bu-rs-84r);margin-inline:auto;padding-inline:clamp(12px,2vw,28px); }
+.bu-v10-shell .app-main-inner:has(.bu-reading-session) { max-width:none; }
+.qb-editor,.qb-context,.qb-builder,.qb-header-fields,.qb-inline,.qb-answer-list { min-width:0; }
+.qb-editor :is(input,select,textarea,audio),.bu-discussion-modal audio { max-width:100%; }
+@media(max-width:1100px) {
+ .bu-feed-layout { grid-template-columns:190px minmax(0,1fr); }
+ .bu-feed-layout.bu-feed-collapsed {grid-template-columns:48px minmax(0,1fr);}
+}
+@media(max-width:680px) {
+ .bu-feed-layout,.bu-feed-layout.bu-feed-collapsed { grid-template-columns:minmax(0,1fr); }
+ .bu-feed-author,.bu-detail-author { grid-template-columns:auto minmax(0,1fr) auto; }
+ .bu-feed-author .bu-history-tag,.bu-detail-author .bu-history-tag {grid-column:2;justify-self:start;grid-row:2;}
+ .bu-feed-author .bu-history-tag+.bu-history-tag,.bu-detail-author .bu-history-tag+.bu-history-tag {grid-column:3;}
+ .bu-feed-author .bu-forum-more,.bu-detail-author .bu-forum-more {grid-column:3;grid-row:1;}
+ .bu-discussion-modal.modal-panel {max-height:calc(100dvh - 20px);padding:var(--bu-rs-14);gap:var(--bu-rs-12);}
+ .public-section .public-exercise-grid>* {flex-basis:min(100%,290px); }
+ .qb-editor .qb-workspace {grid-template-columns:minmax(0,1fr);}
+}
+.qb-audio-clip { border:1px solid #d8e4e3;border-radius:10px;padding:var(--bu-rs-12);background:#f8fbfb;display:grid;gap:var(--bu-rs-10); }
+.qb-audio-clip>summary {cursor:pointer;color:#0f766e;font-weight:650;}
+.qb-audio-clip[open]>:not(summary) {margin-block:8px;}
+.qb-audio-clip audio {width:100%;}
+.public-section .public-exercise-grid .reading-library-visual {height:146px;min-height:146px;}
+.public-section .public-exercise-grid .reading-library-body {flex:1;display:flex;flex-direction:column;}
+.public-section .public-exercise-grid .reading-library-actions {margin-top:auto;}
+/* The menu is always the last element visually, with space reserved for it. */
+.bu-feed-author,.bu-detail-author {display:flex;flex-wrap:wrap;padding-right:44px;}
+.bu-feed-author .bu-forum-more,.bu-detail-author .bu-forum-more {position:absolute;top:0;right:0;}
+.bu-feed-author>div:not(.bu-forum-more),.bu-detail-author>div:not(.bu-forum-more) {flex:1 1 120px;}
+.bu-feed-author .bu-history-tag,.bu-detail-author .bu-history-tag {flex:none;}
+.subjective-practice{max-width:900px;margin:0 auto;display:grid;gap:var(--bu-rs-1r);min-width:0}
+.subjective-practice .card{display:grid;gap:var(--bu-rs-0d8r);min-width:0}
+.subjective-practice h2,.subjective-practice h3,.subjective-practice p{margin:0}
+.subjective-status{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.subjective-question label,.subjective-practice label{display:grid;gap:var(--bu-rs-0d45r);min-width:0}
+.subjective-question img{max-width:100%;max-height:360px;object-fit:contain;justify-self:start}
+.subjective-cue{white-space:pre-line}
+.subjective-practice textarea{width:100%;resize:vertical}
+.subjective-actions{display:flex;align-items:center;flex-wrap:wrap;gap:var(--bu-rs-0d6r)}
+.subjective-recording{display:grid;gap:var(--bu-rs-0d5r)}
+.subjective-recording audio{width:100%;max-width:420px}
+.subjective-file input{max-width:100%;min-width:0}
+@media(max-width:600px){.subjective-status{grid-template-columns:1fr}}
+.bu-feed-author .bu-forum-more,.bu-detail-author .bu-forum-more{min-width:0;width:36px}
+.bu-feed-author .bu-forum-more > button,.bu-detail-author .bu-forum-more > button{margin:0}
+.bu-discussion-modal .bu-forum-detail section{min-width:0;overflow-wrap:anywhere}
+.bu-discussion-modal .bu-forum-detail section p{white-space:pre-wrap}
+.bu-feed-author,.bu-detail-author{position:relative}
+.bu-discussion-modal .modal-content{min-height:0;max-height:none;overflow-y:auto}
+.bu-discussion-modal .bu-forum-detail>p.practice-post-body{white-space:pre-wrap;overflow-wrap:anywhere}
+.subjective-library{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.subjective-library-card{display:grid;gap:var(--bu-rs-12);align-content:start;min-width:0}
+.subjective-library-card h2{font-size:var(--bu-rs-18);margin:0;overflow-wrap:anywhere}
+.practice-recording-playback{display:grid;gap:var(--bu-rs-8);padding:var(--bu-rs-12);border:1px solid #dce5e5;border-radius:10px;margin-block:10px}
+.practice-recording-playback audio{width:100%;max-width:440px}
+/* Shared practice card dimensions based on the landing reference. No sparse-grid stretching. */
+:root{--practice-card-width:var(--bu-rs-268);--practice-cover-height:var(--bu-rs-146);--practice-card-height:var(--bu-rs-300)}
+.public-section .public-exercise-grid:has(.task-card),.subjective-library:has(.task-card){
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--practice-card-width)),var(--practice-card-width)));gap:var(--bu-rs-1r);align-items:stretch;justify-content:start;grid-auto-rows:1fr
+}
+.public-section .public-exercise-grid:has(.task-card){grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--practice-card-width)),var(--practice-card-width)));justify-content:center;max-width:none}
+:is(.reading-library-complete,.public-section,.practice-results,.subjective-library) .task-card.reading-library-card{width:100%;max-width:var(--practice-card-width);min-width:0;height:100%;min-height:var(--practice-card-height);max-height:none;margin:0}
+:is(.reading-library-complete,.public-section,.practice-results,.subjective-library) .task-card.reading-library-card .reading-library-visual{height:var(--practice-cover-height);min-height:var(--practice-cover-height);flex:0 0 var(--practice-cover-height)}
+:is(.reading-library-complete,.public-section,.practice-results,.subjective-library) .task-card.reading-library-card .reading-library-body{min-height:0;padding:var(--bu-rs-10);gap:var(--bu-rs-4)}
+.task-card.reading-library-card .task-card-label{line-height:1.25}
+.task-card.reading-library-card .reading-type-tags{flex-wrap:nowrap;min-width:0;flex:none;overflow:hidden}
+.task-card.reading-library-card .reading-type-tags span:first-child{flex:0 1 auto;min-width:0}
+.task-card.reading-library-card .reading-type-tags span:last-child{flex:none}
+.task-card.reading-library-card .reading-library-meta{flex:none}
+.task-card.reading-library-card .reading-library-body h2{flex:none;line-height:1.25}
+.task-card.reading-library-card .reading-library-actions{padding-top:2px;flex-wrap:nowrap}
+@media(max-width:680px){.public-section .public-exercise-grid:has(.task-card){grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--practice-card-width)),var(--practice-card-width)));justify-content:center}}
+.subjective-exam .exam-workspace{display:flex;flex-direction:column;min-height:0}
+.subjective-room{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;color:var(--exam-fg);gap:8px;padding:8px}
+.subjective-partbar,.subjective-bottom{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:8px 12px;border:1px solid var(--exam-line);background:var(--exam-paper);border-radius:4px;flex:none}
+.subjective-partbar progress{width:100px;accent-color:#0f766e}.subjective-partbar>button{margin-left:auto}
+.subjective-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px;flex:1;min-height:0}
+.subjective-pane{display:flex;flex-direction:column;min-height:0;min-width:0;border:1px solid var(--exam-line);background:var(--exam-paper);border-radius:4px;overflow:hidden}
+.subjective-pane>header{padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--exam-line);flex:none}
+.subjective-pane-body{overflow:auto;min-height:0;flex:1;padding:18px;display:flex;flex-direction:column;gap:14px;line-height:1.55}
+.subjective-pane-body h2{font-size:1.15em;line-height:1.5;margin:0}
+.subjective-pane-body p{margin:0}.subjective-pane-body img,.subjective-pane-body svg{max-width:100%;height:auto}
+.subjective-answer label:has(.subjective-essay){display:flex;flex-direction:column;flex:1;min-height:220px;gap:10px}
+.subjective-essay{flex:1;min-height:220px;width:100%;resize:vertical;font:inherit;line-height:1.55}
+.subjective-bottom{justify-content:space-between}.subjective-question-nav{display:flex;flex-wrap:wrap;gap:5px;max-width:100%}
+.subjective-question-nav button{min-width:32px;height:32px;border:1px solid var(--exam-line);border-radius:4px;background:var(--exam-paper);color:inherit}
+.subjective-question-nav button[data-answered=true]{background:#d8f3e7;color:#075e57}.subjective-question-nav button[data-flagged=true]{border-bottom:3px solid #c27c16}
+.subjective-question-nav button[aria-current=step]{outline:2px solid #0f766e;outline-offset:1px}
+.subjective-visibility{display:flex;gap:var(--bu-rs-6);align-items:center}.subjective-visibility select{width:auto;min-width:100px}
+@media(max-width:760px){.subjective-room{overflow-y:auto;display:block}.subjective-split{display:flex;flex-direction:column;margin-block:8px}.subjective-pane{min-height:220px}.subjective-pane-body{overflow:visible}.subjective-bottom{position:sticky;bottom:0;z-index:2}.subjective-answer label:has(.subjective-essay){min-height:280px}}
+
+.task-card.reading-library-card .reading-type-tags span:not(:last-child){flex:0 1 auto;min-width:0}
+/* Reserve enough room for longer catalogue titles, tags and equally aligned actions. */
+:is(.reading-library-complete,.public-section,.practice-results,.subjective-library) .task-card.reading-library-card .reading-library-body{padding:var(--bu-rs-8) var(--bu-rs-10);gap:3px}
+.task-card.reading-library-card .reading-library-body h2{font-size:var(--bu-rs-14d5);line-height:1.2}
+.task-card.reading-library-card .reading-library-meta{gap:3px var(--bu-rs-6);flex-wrap:wrap;white-space:normal}
+.task-card.reading-library-card .reading-library-meta span{min-width:0}
+@media(pointer:coarse){:root{--practice-card-height:var(--bu-rs-312)}}

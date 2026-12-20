@@ -1,7 +1,7 @@
+import {storeAnswer} from '../services/adapters/practiceAdapter';
 import {resolveActivity} from '../services/domain/partPractice';
 import {failure} from '../services/domain/contracts';
 import {ResultLayout} from '../components/exam/ResultLayout';
-import {PracticeResultSummary} from '../components/exam/PracticeResultSummary';
 import {estimatedListeningBand,type ObjectiveSkill} from '../services/domain/objectivePractice';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -103,6 +103,7 @@ function Session({ id, close, open }: { id: string; close: () => void; open:(id:
   function edit(questionId: string, value: string) {
     if (!ready || busy || ready.data.attempt.status !== 'in_progress') return;
     pendingDraft.current = true; mutation.clear();
+    if(access.apiTransport)storeAnswer(ready.data.attempt.userId,id,{questionId,value,updatedAt:Date.now()});
     setDraft(old => {
       const base = old?.base ?? ready;
       const answers = new Map(old?.answers);
@@ -133,11 +134,8 @@ function Session({ id, close, open }: { id: string; close: () => void; open:(id:
     const total=result.correct!==undefined&&result.incorrect!==undefined&&result.unanswered!==undefined?result.correct+result.incorrect+result.unanswered:undefined;
     const seconds=data.attempt.submittedAt===undefined?undefined:Math.max(0,Math.floor((data.attempt.submittedAt-data.attempt.startedAt)/1000));
     return <ResultLayout><div className="bu-reading-result"><h1 className="bu-r-title">Practice result: {data.title} <span className="bu-r-skill">{data.attempt.skill}</span></h1>
-      <PracticeResultSummary label="Saved result statistics" score={`${result.score??'—'}${total!==undefined?`/${total}`:''}`}
-        accuracy={total&&result.correct!==undefined?`${(result.correct/total*100).toFixed(1)}%`:'—'} elapsed={seconds===undefined?'—':formatElapsed(seconds)}
-        band={!data.attempt.partId&&total===40&&typeof result.correct==='number'?{
-          label:'Estimated band',value:(result.band??(data.attempt.skill==='Listening'?estimatedListeningBand(result.correct):estimatedAcademicBand(result.correct))).toFixed(1),
-        }:undefined} counts={result}/>
+      <div className="bu-r-summary" aria-label="Saved result statistics"><div className="bu-r-overview"><div><span>Score</span><strong>{result.score??'—'}{(data.maxScore??total)!==undefined?`/${data.maxScore??total}`:''}</strong></div><div><span>Accuracy</span><strong>{total&&result.correct!==undefined?`${(result.correct/total*100).toFixed(1)}%`:'—'}</strong></div><div><span>Elapsed time</span><strong>{seconds===undefined?'—':formatElapsed(seconds)}</strong></div>{!data.attempt.partId&&total===40&&typeof result.correct==='number'&&<div><span>Estimated band</span><strong>{(result.band??(access.apiTransport?undefined:data.attempt.skill==='Listening'?estimatedListeningBand(result.correct):estimatedAcademicBand(result.correct)))?.toFixed(1)??'—'}</strong></div>}</div>
+      {([{status:'correct',label:'Correct',value:result.correct,symbol:'✓'},{status:'incorrect',label:'Incorrect',value:result.incorrect,symbol:'×'},{status:'unanswered',label:'Unanswered',value:result.unanswered,symbol:'–'}] as const).map(m=><section className="bu-r-stat-card" key={m.status} data-status={m.status} aria-label={`${m.label}: ${m.value??'—'}`}><span className="bu-r-sign" aria-hidden="true">{m.symbol}</span><span>{m.label}</span><strong>{m.value??'—'}</strong><small>questions</small></section>)}</div>
       {draft&&<p>Unsaved edits were not applied to this completed attempt.</p>}{feedback}
       {retake.pending&&<p role="status">Opening practice…</p>}{retake.error&&<div role="alert"><p>{retake.error.message}</p><Button variant="outline" onClick={()=>{retake.clear();void q.refresh();}}>Refresh and try again</Button></div>}
       {data.gradeHistory?.length?<details className="bu-grade-history"><summary>Grade history ({data.gradeHistory.length} previous grades)</summary>{data.gradeHistory.map((g,i)=><p key={i}>{new Date(g.at).toLocaleString()} · Previous score: {g.score??'—'} · {g.reason}</p>)}</details>:null}
@@ -152,7 +150,7 @@ function Session({ id, close, open }: { id: string; close: () => void; open:(id:
   const submitDisabled=mutation.pending || mutation.intent !== null || confirm !== null || conflict || !ready || q.state.status !== 'ready';
   const requestSubmit=()=>{if(!submitDisabled&&ready){setExitConfirm(false);setConfirm(ready);}};
   return <div className="bu-reading-session">
-    <ReadingSplitPane skill={data.attempt.skill==='Listening'?'Listening':'Reading'} title={data.title} sections={data.sections} values={values} disabled={busy} onChange={edit} submissionDisabled={submitDisabled} onSubmitRequest={requestSubmit} startedAt={data.attempt.startedAt} onCancelConfirmation={cancelConfirm} confirmationTitle={exitConfirm?'Leave practice?':'Submit your practice?'}
+    <ReadingSplitPane noteToken={data.attempt.id} skill={data.attempt.skill==='Listening'?'Listening':'Reading'} title={data.title} sections={data.sections} values={values} disabled={busy} onChange={edit} submissionDisabled={submitDisabled} onSubmitRequest={requestSubmit} startedAt={data.attempt.startedAt} onCancelConfirmation={cancelConfirm} confirmationTitle={exitConfirm?'Leave practice?':'Submit your practice?'}
       feedback={<>{draft && <p role="status">Unsaved changes · Answers will be saved when you confirm submission or leave.</p>}{q.state.status === 'loading' && <p role="status">Refreshing saved answers…</p>}{feedback}</>}
       actions={<div className="workspace-actions" style={{ flexWrap: 'wrap' }}>
       <Button disabled={submitDisabled} onClick={requestSubmit}>Submit practice</Button>
