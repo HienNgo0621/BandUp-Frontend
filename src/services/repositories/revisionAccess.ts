@@ -1,3 +1,9 @@
+import type { HttpTransport } from '../http/httpTransport';
+import type { PracticeCatalogueRepository } from '../domain/practiceCatalogue';
+import type { PracticeAttemptRepository } from '../domain/practiceAttempt';
+import type { AdminQuestionBankRepository } from '../domain/adminQuestionBank';
+import type { ApiMediaUploads } from './apiMediaUploads';
+import type { AdminForumRepository, ApiForumRepository } from './apiForum';
 import type {LearningTargets} from '../domain/learningTargets';
 import type {ForumCommentView} from '../domain/contracts';
 import { failure, type DomainRepositories, type Principal, type Result, type ContentSummary } from '../domain/contracts';
@@ -21,8 +27,21 @@ export interface WorkspaceReads {
   notifications: RevisionedMethods<Pick<DomainRepositories['notifications'], 'mine'>>;
   forum: RevisionedMethods<Pick<DomainRepositories['forum'], 'list'>> & {moderationArchive?:()=>Promise<Result<Revisioned<import('../domain/contracts').ModerationArchiveItem[]>>>;reports?:()=>Promise<Result<Revisioned<import('../domain/contracts').ModerationItem[]>>>;comments?:(id:string)=>Promise<Result<Revisioned<ForumCommentView[]>>>};
 }
-export interface RepositoryAccess { repositories: DomainRepositories; reads: WorkspaceReads; practiceEnabled?: boolean; runtimeEnabled?: boolean }
-export type RepositoryAccessFactory = (resolvePrincipal: () => Principal | null) => RepositoryAccess;
+export interface RepositoryAccess {
+  repositories: DomainRepositories;
+  reads: WorkspaceReads;
+  practiceEnabled?: boolean;
+  runtimeEnabled?: boolean;
+  apiTransport?: HttpTransport;
+  apiBankLifecycle?: (id:string,action:'publish'|'archive'|'delete'|'restore')=>Promise<Result<{id:string;message:string}>>;
+  practiceCatalogue?: PracticeCatalogueRepository;
+  practiceAttempts?: PracticeAttemptRepository;
+  adminQuestionBank?: AdminQuestionBankRepository;
+  mediaUploads?: ApiMediaUploads;
+  apiForum?: ApiForumRepository;
+  adminForum?: AdminForumRepository;
+}
+export type RepositoryAccessFactory = (resolvePrincipal: () => Principal | null, isCurrent?: () => boolean) => RepositoryAccess;
 
 /** Opt-in decorator: existing method signatures and authorization stay intact.
  * Each read gets its own capture; parallel calls cannot exchange revisions.

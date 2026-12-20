@@ -1,10 +1,11 @@
+import {remote} from '../../services/adapters/common';
 import {useEffect,useRef,useState} from 'react';
 import {getLocalMedia,mediaKind,uploadLocalMedia} from '../../services/domain/questionMedia';
 import {Button} from '../../components/ui/Button';
 /** Local media URL is revoked on change/unmount. Never accept arbitrary remote URLs. */
 export function useTestCover(reference?:string){
  const [src,setSrc]=useState('');
- useEffect(()=>{let alive=true,url='';setSrc('');if(reference)void getLocalMedia(reference).then(a=>{if(!alive||!a||mediaKind(a.mime)!=='image')return;url=URL.createObjectURL(a.bytes);setSrc(url);}).catch(()=>{});return()=>{alive=false;if(url)URL.revokeObjectURL(url);};},[reference]);
+ useEffect(()=>{let alive=true,url='';setSrc('');const direct=remote(reference);if(direct){setSrc(direct);return;}if(reference)void getLocalMedia(reference).then(a=>{if(!alive||!a||mediaKind(a.mime)!=='image')return;url=URL.createObjectURL(a.bytes);setSrc(url);}).catch(()=>{});return()=>{alive=false;if(url)URL.revokeObjectURL(url);};},[reference]);
  return src;
 }
 export function TestCover({reference,change,disabled=false,onBusy}:{reference?:string;change:(value:string)=>void;disabled?:boolean;onBusy?:(busy:boolean)=>void}){

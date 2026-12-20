@@ -1,13 +1,89 @@
 import { useEffect, useRef, useState } from 'react';
 import { useOptionalRepositoryAccess } from '../../contexts/RepositoryIntegrationContext';
 import { useNavigate } from 'react-router-dom';
-import {notificationTarget} from '../../services/domain/notificationTarget';
+import { notificationTarget } from '../../services/domain/notificationTarget';
 import { useAppData } from '../../hooks/useAppData';
 import { useAuth } from '../../hooks/useAuth';
 import type { AppRole } from '../../types/common';
 import { Icon } from '../ui/Icon';
 
-export function NotificationMenu({ role, presentation, onNavigate }: { role: AppRole; presentation: 'header' | 'sidebar' | 'mobile'; onNavigate?: () => void }) {
+export function NotificationMenu(
+  props: Parameters<typeof LocalNotificationMenu>[0]
+) {
+  const access = useOptionalRepositoryAccess();
+  const [open, setOpen] = useState(false);
+
+  if (!access?.apiTransport) {
+    return <LocalNotificationMenu {...props} />;
+  }
+
+  const { presentation } = props;
+
+  const triggerClass =
+    presentation === 'header'
+      ? 'app-header-icon-button notification-trigger'
+      : 'nav notification-trigger';
+
+  return (
+    <div
+      className={`notification-menu-wrap ${
+        presentation === 'sidebar'
+          ? 'sidebar-notification-wrap'
+          : ''
+      } ${
+        presentation === 'mobile'
+          ? 'mobile-notification-wrap'
+          : ''
+      }`}
+    >
+      <button
+        type="button"
+        className={triggerClass}
+        aria-label="Notifications"
+        aria-expanded={open}
+        onClick={() => setOpen(value => !value)}
+      >
+        <Icon
+          name="bell"
+          size={presentation === 'header' ? 20 : 19}
+        />
+
+        {presentation !== 'header' && (
+          <span
+            className={
+              presentation === 'sidebar'
+                ? 'sbl sidebar-link-label'
+                : ''
+            }
+          >
+            Notifications
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <section
+          className="notification-popover card"
+          aria-label="Notifications"
+        >
+          <div className="notification-popover-head">
+            <h2>Notifications</h2>
+          </div>
+
+          <p className="notification-empty">
+            Notifications are not available yet.
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function LocalNotificationMenu({ role, presentation, onNavigate }: {
+  role: AppRole;
+  presentation: 'header' | 'sidebar' | 'mobile';
+  onNavigate?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const { user } = useAuth();
   const { notifications, markNotificationRead, markAllNotificationsRead, notificationVersion } = useAppData();

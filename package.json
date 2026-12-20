@@ -11,7 +11,9 @@
     "preview": "vite preview --host localhost --port 5190 --strictPort",
     "typecheck": "tsc -b --pretty",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "dev:api": "vite --mode api --host localhost --port 5190 --strictPort",
+    "build:api": "tsc -b && vite build --mode api"
   },
   "dependencies": {
     "exceljs": "4.4.0",

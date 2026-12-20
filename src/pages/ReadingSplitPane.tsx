@@ -1,3 +1,4 @@
+import {QuestionGroupImage} from '../components/exam/QuestionGroupImage';
 import {TranscriptPanel} from '../components/exam/TranscriptPanel';
 import {ListeningAudio} from '../components/exam/ListeningAudio';
 import type {ObjectiveSkill} from '../services/domain/objectivePractice';
@@ -23,6 +24,7 @@ type Props = {
   submissionDisabled?: boolean;
   onSubmitRequest?: () => void;
   startedAt?: number;
+  deadlineAt?: number;
   confirmation?: ReactNode;
   confirmationTitle?:string;
   onCancelConfirmation?: () => void;
@@ -32,7 +34,7 @@ type MobileView = 'both' | 'passage' | 'questions';
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 /** Presentation only: the parent still owns answers, revisions and commits. */
-export function ReadingSplitPane({ skill='Reading', noteToken,sections, values, disabled, onChange, actions, title, feedback, submissionDisabled, onSubmitRequest, startedAt, confirmation, confirmationTitle, onCancelConfirmation, reviewMarks, onExplanation, onReviewBack }: Props) {
+export function ReadingSplitPane({ skill='Reading', noteToken,sections, values, disabled, onChange, actions, title, feedback, submissionDisabled, onSubmitRequest, startedAt, deadlineAt, confirmation, confirmationTitle, onCancelConfirmation, reviewMarks, onExplanation, onReviewBack }: Props) {
   const uid = useId();
   const [selected, setSelected] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<MobileView>('both');
@@ -98,7 +100,7 @@ export function ReadingSplitPane({ skill='Reading', noteToken,sections, values, 
   const ordered=sections.flatMap(s=>s.groups.flatMap(g=>g.questions.map(q=>({part:s.id,id:q.id}))));
   const index=ordered.findIndex(q=>q.id===activeQuestion);
   const step=(delta:number)=>{const target=ordered[index<0?0:index+delta];if(target)goToQuestion(target.part,target.id);};
-  return <ExamRoomFrame noteToken={noteToken} title={title??sections[0].title} skill={skill} audio={skill==='Listening'?<div className="bu-listening-toolbar">{section.audioRef?<ListeningAudio key={section.id} reference={section.audioRef} start={section.audioStart} end={section.audioEnd}/>:<span role="alert">Audio unavailable</span>}</div>:undefined} mode={reviewMarks?'review':'practice'} reviewBack={onReviewBack} feedback={feedback} submissionDisabled={submissionDisabled} onSubmitRequest={onSubmitRequest} actions={actions} startedAt={startedAt} confirmation={confirmation} confirmationTitle={confirmationTitle} onCancelConfirmation={onCancelConfirmation}><div className="bu-reading-shell" data-skill={skill} style={style}>
+  return <ExamRoomFrame noteToken={noteToken} title={title??sections[0].title} skill={skill} audio={skill==='Listening'?<div className="bu-listening-toolbar">{section.audioRef?<ListeningAudio key={section.id} reference={section.audioRef} start={section.audioStart} end={section.audioEnd}/>:<span role="alert">Audio unavailable</span>}</div>:undefined} mode={reviewMarks?'review':'practice'} reviewBack={onReviewBack} feedback={feedback} submissionDisabled={submissionDisabled} onSubmitRequest={onSubmitRequest} actions={actions} startedAt={startedAt} deadlineAt={deadlineAt} confirmation={confirmation} confirmationTitle={confirmationTitle} onCancelConfirmation={onCancelConfirmation}><div className="bu-reading-shell" data-skill={skill} style={style}>
     <div className="bu-reading-tools bu-reading-part-bar">
       <div className="exam-part-instruction"><strong>Part {displayedPart}</strong>{section.instructions && <span>{section.instructions}</span>}</div>
       <div className="bu-reading-tools-right">{skill==='Listening'&&reviewMarks&&<TranscriptPanel sections={sections}/>}
@@ -131,7 +133,7 @@ export function ReadingSplitPane({ skill='Reading', noteToken,sections, values, 
         <div className="bu-reading-pane-heading"><span>QUESTIONS</span><span>{localQuestions.length} questions</span></div>
         <div className="bu-reading-pane-content">
           {section.groups.map(group => group.layout ? <StructuredQuestionGroup key={group.id} group={group} values={values} disabled={disabled} onChange={onChange} reviewMarks={reviewMarks} onExplanation={onExplanation} activeId={activeQuestion} onActive={setActiveQuestion} register={(id,node)=>{if(node)questionNodes.current.set(id,node);else questionNodes.current.delete(id);}} flagged={flags} onFlag={id=>setFlags(old=>{const next=new Set(old);if(next.has(id))next.delete(id);else next.add(id);return next;})}/> : <section key={group.id} className="bu-reading-question-group">
-            <h3>{group.type}</h3>{group.instructionHtml?<div className="exam-group-instruction bu-rich-instruction" dangerouslySetInnerHTML={{__html:safeHtml(group.instructionHtml)}}/>:group.instruction&&<p className="exam-group-instruction">{group.instruction}</p>}{group.content&&<p className="exam-group-instruction">{group.content}</p>}
+            <h3>{group.type}</h3>{group.instructionHtml?<div className="exam-group-instruction bu-rich-instruction" dangerouslySetInnerHTML={{__html:safeHtml(group.instructionHtml)}}/>:group.instruction&&<p className="exam-group-instruction">{group.instruction}</p>}{group.content&&<p className="exam-group-instruction">{group.content}</p>}{group.imageRef&&<QuestionGroupImage reference={group.imageRef}/>}
             {group.questions.map(question => {
               const value = values.get(question.id) ?? '';
               const mark=reviewMarks?.get(question.id);
@@ -139,7 +141,7 @@ export function ReadingSplitPane({ skill='Reading', noteToken,sections, values, 
                 ref={node => { if (node) questionNodes.current.set(question.id, node); else questionNodes.current.delete(question.id); }} onFocus={() => setActiveQuestion(question.id)}>
                 <legend><span>{question.number}.</span><ExamText id={`question:${question.id}`} text={question.prompt}/></legend>
                 {!mark&&<button type="button" className="exam-flag" aria-label={`Flag question ${question.number}`} aria-pressed={flags.has(question.id)} onClick={()=>setFlags(old=>{const next=new Set(old);if(next.has(question.id))next.delete(question.id);else next.add(question.id);return next;})}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill={flags.has(question.id)?'currentColor':'none'} stroke="currentColor" strokeWidth={1.8}><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>}
-                {question.options ? <div className="bu-reading-options">
+                {question.control?.kind==='unsupported'?<p role="status">This question type is not available in API practice.</p>:question.control?.kind==='keys'&&question.options?<div className="bu-reading-options">{question.options.map(option=>{let selected:string[]=[];try{const a=JSON.parse(value||'[]');if(Array.isArray(a))selected=a;}catch{/* invalid draft */}const checked=selected.includes(option);const limit=question.control?.kind==='keys'?question.control.limit:0;return <label key={option} className="bu-reading-option" data-selected={checked}><input type="checkbox" checked={checked} disabled={disabled||(!checked&&selected.length>=limit)} onChange={()=>{const next=checked?selected.filter(x=>x!==option):[...selected,option];onChange(question.id,next.length?JSON.stringify(next):'');}}/><span>{option}</span></label>;})}</div>:question.options ? <div className="bu-reading-options">
                   {question.options.map(option => <label key={option} className="bu-reading-option" data-selected={value===option}><input type="radio" name={`${uid}-${question.id}`} checked={value === option} disabled={disabled}
                     onChange={() => onChange(question.id, option)}/><span>{option}</span></label>)}
                   {!mark&&<Button variant="outline" size="sm" disabled={!value} onClick={() => onChange(question.id, '')}>Clear answer</Button>}

@@ -47,9 +47,10 @@ export function AccountFlowPreview({ path }: { path: string }) {
 }
 export function AccountFlowGate({ children }: { children: ReactNode }) {
   const pathname = useLocation().pathname.replace(/\/+$/, '') || '/';
-  const { user } = useAuth();
+  const { user, register } = useAuth();
   const accounts = useDevelopmentAccounts();
   const applications = useDevelopmentApplications();
+  if(register){if(pathname==='/register/student')return <StudentRegistrationForm key={pathname}/>;return <AuthLayout eyebrow="Account services" title="Not available yet" description="This account service is not supported by the backend."><Link className="btn b1" to="/login">Back to log in</Link></AuthLayout>;}
   if (developmentRequested() && user) return <Navigate to={ROLE_BASE_PATH[user.role]} replace/>;
   if (developmentRequested() && applications && pathname === '/apply') return <TeacherApplicationDraft key={pathname} applications={applications}/>;
   if (developmentRequested() && applications && pathname === '/application-status') return <ApplicantStatusPage/>;

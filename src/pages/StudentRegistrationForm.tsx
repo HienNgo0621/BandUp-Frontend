@@ -8,8 +8,8 @@ import { PasswordField } from '../components/ui/PasswordField';
 import { useAuth } from '../hooks/useAuth';
 import type { DevelopmentAccounts } from '../runtime/developmentAccounts';
 
-export function StudentRegistrationForm({ accounts, verification = false }: { accounts: DevelopmentAccounts; verification?: boolean }) {
-  const { user } = useAuth(); const navigate = useNavigate(); const location = useLocation();
+export function StudentRegistrationForm({ accounts, verification = false }: { accounts?: DevelopmentAccounts; verification?: boolean }) {
+  const { user, register } = useAuth(); const navigate = useNavigate(); const location = useLocation();
   const [first, setFirst] = useState(''), [last, setLast] = useState('');
   const [email, setEmail] = useState(() => {
     const value = (location.state as { email?: unknown } | null)?.email;
@@ -22,9 +22,11 @@ export function StudentRegistrationForm({ accounts, verification = false }: { ac
     e.preventDefault(); if (pending.current || user) return; setError('');
     const issues=[...(!verification&&!first.trim()?['First name']:[]),...(!verification&&!last.trim()?['Last name']:[]),...(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())?['Valid email address']:[]),...(!password?['Password']:[]),...(!verification&&!confirm?['Confirm password']:[])];if(issues.length){setError('Complete: '+issues.join(', ')+'.');return;}
     if (!verification && password !== confirm) { setError('Confirm password: passwords do not match.'); return; }
-    if (!verification&&(password.length<8||!/[A-Za-z]/.test(password)||!/\d/.test(password))){setError('Password must contain at least 8 characters, a letter and a number.');return;}
+    if (!verification&&(password.length<8||password.length>128||(!register&&(!/[A-Za-z]/.test(password)||!/\d/.test(password))))){setError('Password must contain at least 8 characters, a letter and a number.');return;}
     pending.current = true; setBusy(true);
     try {
+      if(register){const r=await register(email,password,[first,last].map(v=>v.trim()).filter(Boolean).join(' '));if(!r.ok){setError(r.error.message+(r.created?' Account created; sign in instead.':''));return;}navigate('/workspace/student',{replace:true});return;}
+      if(!accounts)throw Error('Account service unavailable.');
       if (verification) { await accounts.activate(email, password); navigate('/login', { replace: true }); }
       else { await accounts.register({ first, last, email, password }); navigate('/verify', { state: { email: email.trim().toLowerCase() }, replace: true }); }
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to complete this action.'); }
@@ -38,7 +40,7 @@ export function StudentRegistrationForm({ accounts, verification = false }: { ac
       {!verification && <PasswordField placeholder="Re-enter your password" label="Confirm password" value={confirm} onChange={e=>setConfirm(e.target.value)} required disabled={busy} autoComplete="new-password"/>}
       {error && <p className="auth-error" role="alert">{error}</p>}
       <Button type="submit" busy={busy}>{verification ? 'Activate account' : 'Create account'}</Button>
-      <p className="auth-smallprint">{verification ? 'Email ownership is not verified by this step.' : 'Account information is stored on this device. No verification email is sent.'}</p>
+      <p className="auth-smallprint">{verification ? 'Email ownership is not verified by this step.' : register?'Your account is active after registration.':'Account information is stored on this device. No verification email is sent.'}</p>
     </form>}
     <div className="auth-link-row"><Link to="/login">{verification ? 'Back to log in' : 'Already have an account? Log in'}</Link></div>
     <Link className="text-link" to="/signup">Back to sign up</Link>
