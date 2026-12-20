@@ -2,29 +2,29 @@
 html body .bu-moderation-table{width:100%;min-width:780px;table-layout:auto}
 html body .bu-moderation-table.bu-archive-table{min-width:900px}
 html body .bu-moderation-table td:last-child,html body .bu-moderation-table th:last-child{width:1%;min-width:192px;white-space:nowrap;text-align:right}
-html body .bu-moderation-actions{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:8px;width:max-content;margin-left:auto}
-html body .bu-moderation-actions>.btn{flex:none;white-space:nowrap;width:auto;min-height:32px}
+html body .bu-moderation-actions{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:var(--bu-rs-8);width:max-content;margin-left:auto}
+html body .bu-moderation-actions>.btn{flex:none;white-space:nowrap;width:auto;min-height:var(--bu-rs-32)}
 html body .bu-moderation-card .ds-table-scroll{overflow-x:auto;max-width:100%;min-width:0}
 .bu-moderation-card,.bu-moderation{min-width:0;max-width:100%}
-.bu-moderation-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.bu-archive-count{font-size:12px;font-weight:600;min-width:18px;padding:2px 4px;border-radius:99px;background:#e1f1ef;color:#176756}
-.bu-archive-table td:first-child small{display:block;font-size:12px;color:#64748b;margin-top:4px}
+.bu-moderation-tabs{display:flex;flex-wrap:wrap;gap:var(--bu-rs-8);margin-bottom:12px}
+.bu-archive-count{font-size:var(--bu-rs-12);font-weight:600;min-width:18px;padding:2px var(--bu-rs-4);border-radius:99px;background:#e1f1ef;color:#176756}
+.bu-archive-table td:first-child small{display:block;font-size:var(--bu-rs-12);color:#64748b;margin-top:4px}
 .bu-report-status[data-status=hidden]{background:#fff4d6;color:#8a5a10}
 .bu-report-status[data-status=deleted]{background:#fff0f0;color:#a12f36}
-.bu-moderation-confirm{display:grid;gap:10px}
+.bu-moderation-confirm{display:grid;gap:var(--bu-rs-10)}
 .bu-moderation-confirm p{margin:0;line-height:1.55;overflow-wrap:anywhere}
-.bu-moderation-confirm label{display:grid;gap:6px;font-size:14px;font-weight:600}
+.bu-moderation-confirm label{display:grid;gap:var(--bu-rs-6);font-size:var(--bu-rs-14);font-weight:600}
 .bu-moderation-confirm small{color:#64748b}
-html body .qb-editor label.qb-file-action{display:inline-flex;justify-content:center;align-items:center;gap:6px;font-family:inherit;font-size:13px!important;line-height:1.4;font-weight:600;box-sizing:border-box;min-height:36px;padding:7px 12px;border:1px solid #cbd5d9;border-radius:7px;color:#0f766e;background:white;white-space:nowrap}
+html body .qb-editor label.qb-file-action{display:inline-flex;justify-content:center;align-items:center;gap:var(--bu-rs-6);font-family:inherit;font-size:var(--bu-rs-13)!important;line-height:1.4;font-weight:600;box-sizing:border-box;min-height:36px;padding:var(--bu-rs-7) var(--bu-rs-12);border:1px solid #cbd5d9;border-radius:7px;color:#0f766e;background:white;white-space:nowrap}
 html body .qb-editor label.qb-file-action:hover:not(:has(input:disabled)){background:#edf8f4}
 html body .qb-editor label.qb-file-action:active:not(:has(input:disabled)){background:#d7eee5}
 html body .qb-editor label.qb-file-action:has(input:disabled){background:#f1f5f6;color:#8793a1;border-color:#dfe5e8}
 html body .qb-editor label.qb-file-action:focus-within{outline:2px solid #0f766e;outline-offset:2px}
-html body .qb-editor .bu-cover-controls label.qb-file-action{min-height:36px;padding:7px 12px}
-html body .qb-editor .qb-header-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+html body .qb-editor .bu-cover-controls label.qb-file-action{min-height:36px;padding:var(--bu-rs-7) var(--bu-rs-12)}
+html body .qb-editor .qb-header-actions{display:flex;flex-wrap:wrap;gap:var(--bu-rs-8);align-items:center;justify-content:flex-end}
 html body .qb-editor .qb-header-actions>*{margin:0;flex:0 0 auto}
 @media(pointer:coarse){html body .qb-editor label.qb-file-action{min-height:44px}html body .qb-editor .bu-cover-controls label.qb-file-action{min-height:44px}}
-@media(max-width:600px){html body .bu-moderation .bu-moderation-card{padding:12px;gap:10px}html body .bu-moderation .bu-moderation-filter{flex-wrap:wrap;margin-bottom:10px}html body .bu-moderation .bu-moderation-filter label{width:100%;justify-content:space-between}.bu-moderation-tabs>.btn{flex:1 1 auto}html body .qb-editor .qb-header-actions>*{flex:1 1 120px}html body .qb-editor .bu-cover-controls{flex-wrap:wrap}.bu-moderation-confirm textarea{font-size:16px}}
+@media(max-width:600px){html body .bu-moderation .bu-moderation-card{padding:var(--bu-rs-12);gap:var(--bu-rs-10)}html body .bu-moderation .bu-moderation-filter{flex-wrap:wrap;margin-bottom:10px}html body .bu-moderation .bu-moderation-filter label{width:100%;justify-content:space-between}.bu-moderation-tabs>.btn{flex:1 1 auto}html body .qb-editor .qb-header-actions>*{flex:1 1 120px}html body .qb-editor .bu-cover-controls{flex-wrap:wrap}.bu-moderation-confirm textarea{font-size:var(--bu-rs-16)}}
 /* Keep very long titles/reasons in their own cell; only the table scrolls horizontally. */
 .bu-moderation-table td:not(:last-child){overflow-wrap:anywhere;white-space:normal}
 .bu-moderation-table .bu-report-title{text-align:left;max-width:100%;white-space:normal}

@@ -6,61 +6,61 @@ body .public-layout :is(.bu-feed-filter,.reading-filter-panel){max-height:none;o
  body .bu-v10-shell .bu-feed-filter:not(:has(.bu-feed-tags button:nth-child(15))){position:sticky;top:0}
  body .public-layout .bu-feed-filter:not(:has(.bu-feed-tags button:nth-child(15))){position:sticky;top:68px}
 }
-body .bu-v10-shell .bu-feed-filter{padding:9px;gap:3px}
-body .bu-v10-shell .bu-feed-filter h3{margin:5px 0 2px;font-size:11px;line-height:1.25}
-body .bu-v10-shell .bu-feed-filter :is(.inp,select){min-height:30px!important;height:30px;padding:4px 8px;font-size:12px;font-weight:400}
+body .bu-v10-shell .bu-feed-filter{padding:var(--bu-rs-9);gap:3px}
+body .bu-v10-shell .bu-feed-filter h3{margin:5px 0 2px;font-size:var(--bu-rs-11);line-height:1.25}
+body .bu-v10-shell .bu-feed-filter :is(.inp,select){min-height:var(--bu-rs-30)!important;height:var(--bu-rs-30);padding:var(--bu-rs-4) var(--bu-rs-8);font-size:var(--bu-rs-12);font-weight:400}
 body .bu-v10-shell .bu-feed-filter :is(.bu-skill-main>button:first-child,.bu-skill-children>button)>span{line-height:1.3}
-body .bu-v10-shell .bu-feed-filter :is(.bu-skill-main>button:first-child,.bu-skill-children>button){font-size:12px;min-height:25px;padding:3px 7px;line-height:1.3}
-body .bu-v10-shell .bu-feed-filter .bu-skill-main .bu-icon-button{min-height:25px;height:25px;width:25px;min-width:25px}
-body .bu-v10-shell .bu-feed-filter>button{padding:4px 7px;min-height:25px;font-size:12px}
-body .bu-v10-shell .bu-feed-filter label{font-size:12px;line-height:1.35;gap:5px}
-body .bu-v10-shell .bu-feed-filter .bu-feed-tags{gap:4px}
-body .bu-v10-shell :is(.bu-feed-author,.bu-detail-author){align-items:center;gap:7px}
+body .bu-v10-shell .bu-feed-filter :is(.bu-skill-main>button:first-child,.bu-skill-children>button){font-size:var(--bu-rs-12);min-height:var(--bu-rs-25);padding:3px var(--bu-rs-7);line-height:1.3}
+body .bu-v10-shell .bu-feed-filter .bu-skill-main .bu-icon-button{min-height:var(--bu-rs-25);height:var(--bu-rs-25);width:var(--bu-rs-25);min-width:var(--bu-rs-25)}
+body .bu-v10-shell .bu-feed-filter>button{padding:var(--bu-rs-4) var(--bu-rs-7);min-height:var(--bu-rs-25);font-size:var(--bu-rs-12)}
+body .bu-v10-shell .bu-feed-filter label{font-size:var(--bu-rs-12);line-height:1.35;gap:var(--bu-rs-5)}
+body .bu-v10-shell .bu-feed-filter .bu-feed-tags{gap:var(--bu-rs-4)}
+body .bu-v10-shell :is(.bu-feed-author,.bu-detail-author){align-items:center;gap:var(--bu-rs-7)}
 body .bu-v10-shell :is(.bu-feed-author,.bu-detail-author) :is(.bu-history-tag,.bu-forum-more){align-self:center;flex-shrink:0}
 body .bu-v10-shell :is(.bu-feed-author,.bu-detail-author) .bu-history-tag{display:inline-flex;align-items:center;justify-content:center;margin:0;line-height:1.2;min-height:20px}
 body .bu-v10-shell :is(.bu-feed-author,.bu-detail-author) .bu-forum-more{display:flex;align-items:center;margin:0;line-height:1}
-body .bu-v10-shell .bu-note-editor{gap:6px;padding:10px;width:100%;min-width:0}
-body .bu-v10-shell .bu-note-editor h2{font-size:14px}
-body .bu-v10-shell .bu-note-editor label{gap:3px;font-size:12px;font-weight:550}
-body .bu-v10-shell .bu-note-editor .inp{font-size:13px;font-weight:400;padding:5px 8px;line-height:1.4;min-height:30px!important}
-body .bu-v10-shell .bu-note-editor input,body .bu-v10-shell .bu-note-editor select{height:30px}
-body .bu-v10-shell .bu-note-editor textarea{min-height:58px!important;resize:vertical}
-body .bu-v10-shell .bu-note-editor textarea[required]{min-height:78px!important}
-html body .bu-v10-shell .bu-people-filter{padding:7px 9px;gap:8px;align-items:end;margin-bottom:4px}
-html body .bu-v10-shell .bu-people-filter label{font-size:12px;font-weight:600;line-height:1.3;gap:3px;min-width:0}
+body .bu-v10-shell .bu-note-editor{gap:var(--bu-rs-6);padding:var(--bu-rs-10);width:100%;min-width:0}
+body .bu-v10-shell .bu-note-editor h2{font-size:var(--bu-rs-14)}
+body .bu-v10-shell .bu-note-editor label{gap:3px;font-size:var(--bu-rs-12);font-weight:550}
+body .bu-v10-shell .bu-note-editor .inp{font-size:var(--bu-rs-13);font-weight:400;padding:var(--bu-rs-5) var(--bu-rs-8);line-height:1.4;min-height:var(--bu-rs-30)!important}
+body .bu-v10-shell .bu-note-editor input,body .bu-v10-shell .bu-note-editor select{height:var(--bu-rs-30)}
+body .bu-v10-shell .bu-note-editor textarea{min-height:var(--bu-rs-58)!important;resize:vertical}
+body .bu-v10-shell .bu-note-editor textarea[required]{min-height:var(--bu-rs-78)!important}
+html body .bu-v10-shell .bu-people-filter{padding:var(--bu-rs-7) var(--bu-rs-9);gap:var(--bu-rs-8);align-items:end;margin-bottom:4px}
+html body .bu-v10-shell .bu-people-filter label{font-size:var(--bu-rs-12);font-weight:600;line-height:1.3;gap:3px;min-width:0}
 html body .bu-v10-shell .bu-people-filter label:first-child{flex:1 1 220px}
-html body .bu-v10-shell .bu-people-filter .inp{font-size:13px;line-height:1.35;font-weight:400;min-height:30px!important;height:30px;padding:4px 8px}
-html body .bu-v10-shell .bu-people-filter>span{font-size:11px;align-self:center;padding-top:10px}
+html body .bu-v10-shell .bu-people-filter .inp{font-size:var(--bu-rs-13);line-height:1.35;font-weight:400;min-height:var(--bu-rs-30)!important;height:var(--bu-rs-30);padding:var(--bu-rs-4) var(--bu-rs-8)}
+html body .bu-v10-shell .bu-people-filter>span{font-size:var(--bu-rs-11);align-self:center;padding-top:var(--bu-rs-10)}
 body .bu-v10-shell .bu-account-table{padding:0}
 body .bu-v10-shell .bu-account-table .bu-workspace-table{table-layout:auto;min-width:560px}
-body .bu-v10-shell .bu-account-table th:last-child,body .bu-v10-shell .bu-account-table td:last-child{width:1%;white-space:nowrap;text-align:right;padding-right:14px}
-body .bu-v10-shell .bu-people-actions{justify-content:flex-end;gap:4px}
+body .bu-v10-shell .bu-account-table th:last-child,body .bu-v10-shell .bu-account-table td:last-child{width:1%;white-space:nowrap;text-align:right;padding-right:var(--bu-rs-14)}
+body .bu-v10-shell .bu-people-actions{justify-content:flex-end;gap:var(--bu-rs-4)}
 body .bu-v10-shell .bu-account-table td{vertical-align:middle}
-body .bu-v10-shell .bu-account-table .bu-person-title h2{font-size:14px;line-height:1.35}
-body .bu-v10-shell .bu-account-table .bu-person-title p{font-size:12px}
-body .qb-editor-title .qb-back-button{pointer-events:auto;position:relative;z-index:1;padding:5px 10px;font-size:13px;min-height:32px}
+body .bu-v10-shell .bu-account-table .bu-person-title h2{font-size:var(--bu-rs-14);line-height:1.35}
+body .bu-v10-shell .bu-account-table .bu-person-title p{font-size:var(--bu-rs-12)}
+body .qb-editor-title .qb-back-button{pointer-events:auto;position:relative;z-index:1;padding:var(--bu-rs-5) var(--bu-rs-10);font-size:var(--bu-rs-13);min-height:32px}
 body .qb-editor-title .qb-back-button:disabled{cursor:not-allowed}
-.bu-account-detail-section{display:grid;gap:8px;padding:11px;border:1px solid #e2e8ec;border-radius:8px}
-.bu-account-detail-section h3{margin:0;font-size:14px}
-.bu-account-detail-section label{display:grid;gap:4px;font-size:12px;font-weight:600}
-.bu-account-detail-section .inp{min-height:32px;font-size:13px;font-weight:400;padding:5px 8px}
-.bu-account-detail-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bu-account-detail-section{display:grid;gap:var(--bu-rs-8);padding:var(--bu-rs-11);border:1px solid #e2e8ec;border-radius:8px}
+.bu-account-detail-section h3{margin:0;font-size:var(--bu-rs-14)}
+.bu-account-detail-section label{display:grid;gap:var(--bu-rs-4);font-size:var(--bu-rs-12);font-weight:600}
+.bu-account-detail-section .inp{min-height:var(--bu-rs-32);font-size:var(--bu-rs-13);font-weight:400;padding:var(--bu-rs-5) var(--bu-rs-8)}
+.bu-account-detail-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--bu-rs-8)}
 .bu-account-detail-fields label{min-width:0}
-.bu-evidence-panel{padding:10px;border:1px solid #e2e8ec;border-radius:8px;display:grid;gap:8px}
-.bu-evidence-panel h4{font-size:13px;margin:0}
-.bu-evidence-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
-.bu-evidence-item{display:grid;gap:6px;padding:8px;border:1px solid #e2e8ec;border-radius:7px;min-width:0}
+.bu-evidence-panel{padding:var(--bu-rs-10);border:1px solid #e2e8ec;border-radius:8px;display:grid;gap:var(--bu-rs-8)}
+.bu-evidence-panel h4{font-size:var(--bu-rs-13);margin:0}
+.bu-evidence-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:var(--bu-rs-8)}
+.bu-evidence-item{display:grid;gap:var(--bu-rs-6);padding:var(--bu-rs-8);border:1px solid #e2e8ec;border-radius:7px;min-width:0}
 .bu-evidence-item img{width:100%;height:105px;object-fit:contain;background:#f5f7fa;border-radius:5px}
-.bu-evidence-item strong{font-size:12px;overflow-wrap:anywhere}
-.bu-evidence-item small{color:#64748b;font-size:11px}
-.bu-evidence-item .bu-evidence-actions{display:flex;flex-wrap:wrap;gap:5px}
+.bu-evidence-item strong{font-size:var(--bu-rs-12);overflow-wrap:anywhere}
+.bu-evidence-item small{color:#64748b;font-size:var(--bu-rs-11)}
+.bu-evidence-item .bu-evidence-actions{display:flex;flex-wrap:wrap;gap:var(--bu-rs-5)}
 .bu-evidence-placeholder{height:84px;display:grid;place-items:center;background:#f5f7fa;color:#64748b;border-radius:5px}
 .bu-evidence-preview{width:100%;max-height:60vh;object-fit:contain}
 .bu-evidence-pdf{width:100%;height:420px;border:1px solid #e2e8ec;border-radius:5px}
-.bu-evidence-missing{font-size:12px;line-height:1.45;color:#64748b;margin:0}
+.bu-evidence-missing{font-size:var(--bu-rs-12);line-height:1.45;color:#64748b;margin:0}
 @media(max-width:760px){.bu-account-detail-fields{grid-template-columns:1fr}body .bu-v10-shell .bu-people-filter label:first-child{flex:1 1 100%}}
 /* Keep all badges and the menu in the same flex row; menu remains the final item. */
-body :is(.bu-feed-author,.bu-detail-author){display:flex;align-items:center;padding-right:0;gap:7px}
+body :is(.bu-feed-author,.bu-detail-author){display:flex;align-items:center;padding-right:0;gap:var(--bu-rs-7)}
 body :is(.bu-feed-author,.bu-detail-author) .bu-forum-more{position:relative;inset:auto;order:3;align-self:center;flex:0 0 auto;width:auto;margin:0}
 body :is(.bu-feed-author,.bu-detail-author) .bu-history-tag{order:2;align-self:center;margin:0;display:inline-flex;align-items:center;min-height:20px}
 @media(min-width:760px){body :is(.bu-feed-author,.bu-detail-author){flex-wrap:nowrap}}
