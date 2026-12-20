@@ -66,7 +66,7 @@ function LegacyPracticeLibrary({ skill }: { skill: PracticeSkill }) {
     <PageHeading title={`${skill} Practice`} description={intro} />
     <div className="public-container guest-practice-page"><GuestAccessBanner />
       <div className="lib-wrap" data-fc={collapsed ? '1' : '0'}><PracticeFilters definition={definition} value={filter} onChange={setFilter} onCollapseChange={setCollapsed} />
-        <div className="practice-results"><p className="practice-result-count" aria-live="polite">{items.length} {items.length === 1 ? 'exercise' : 'exercises'}</p>
+        <div className="practice-results">
           {items.length ? <div className="cgrid">{items.map((item) => <PracticeCard key={item.id} skill={skill} item={item} sampleTo={`/sample/${skill.toLowerCase()}/${item.id}`} onPractice={() => start(item.title,item.id)} />)}</div> : <div className="empty"><b>No items match these filters.</b><button className="btn b4 mt-4" type="button" onClick={() => setFilter({ search: '', group: 'All', checked: {} })}>Clear all filters</button></div>}
         </div>
       </div>

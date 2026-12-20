@@ -1,3 +1,4 @@
+import {TeacherAchievement} from '../components/account/TeacherAchievement';
 import { useEffect, useRef, useState } from 'react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -16,7 +17,7 @@ import '../styles/profile.css';
 
 const me = (reads: WorkspaceReads) => reads.users.me();
 type Draft = { name: string; avatarDataUrl?: string | null; base: Revisioned<AccountView> };
-const roles = { student:'Student', teacher:'Teacher / Volunteer', admin:'Administrator' } as const;
+const roles = { student:'Student', teacher:'Teacher', admin:'Administrator' } as const;
 export function ProfilePage() {
   const access=useRepositoryAccess();const q=useRepositoryQuery(me);
   const [draft,setDraft]=useState<Draft|null>(null);
@@ -32,7 +33,7 @@ export function ProfilePage() {
     catch(error){if(active.current&&request.current===id)setPhotoError(error instanceof Error?error.message:'Unable to prepare this photo.');}
     finally {if(active.current&&request.current===id){processing.current=false;setPreparing(false);}}
   }
-  if(q.state.status!=='ready')return <><h1 className="sr-only">My Account</h1><Card>{q.state.status==='error'?<><Feedback tone="error">{q.state.error.message}</Feedback><Button variant="outline" onClick={reload}>Reload profile</Button></>:<p role="status">Loading profile…</p>}</Card></>;
+  if(q.state.status!=='ready')return <><h1 className="profile-heading">My Account</h1><Card>{q.state.status==='error'?<><Feedback tone="error">{q.state.error.message}</Feedback><Button variant="outline" onClick={reload}>Reload profile</Button></>:<p role="status">Loading profile…</p>}</Card></>;
   const current=q.state.value,account=current.data;
   const name=draft?.name??account.name;
   const photo=draft?.avatarDataUrl===undefined?account.profile?.avatarDataUrl:draft.avatarDataUrl;
@@ -41,14 +42,14 @@ export function ProfilePage() {
   const locked=busy||preparing||mutation.intent!==null||conflict;
   const valid=!!name.trim();
   const changed=name.trim()!==account.name||(draft?.avatarDataUrl!==undefined&&(draft.avatarDataUrl??undefined)!==account.profile?.avatarDataUrl);
-  return <><h1 className="sr-only">My Account</h1><section className="profile-grid">
+  return <><h1 className="profile-heading">My Account</h1><section className="profile-grid">
     <Card className="profile-details"><h2>Personal information</h2><p>Manage your name and profile photo.</p>
       <form className="profile-form" onSubmit={e=>{e.preventDefault();if(draft&&valid&&changed&&!locked&&!processing.current)void mutation.run(draft);}}>
         <div className="profile-summary profile-photo-summary">
           <div className="profile-avatar-wrap"><AccountAvatar className="profile-initials" name={name} photo={photo}/>
             {photo&&<button type="button" className="profile-photo-reset" aria-label="Use default avatar" title="Use default avatar" disabled={locked} onClick={()=>{mutation.clear();setPhotoError('');setDraft(old=>({name:old?.name??account.name,base:old?.base??current,avatarDataUrl:null}));}}><Icon name="x" size={13}/></button>}
           </div>
-          <div className="profile-identity"><small className="profile-role">{roles[account.role]}</small><h3 className="profile-name">{account.name}</h3><p>{account.email??'Email not provided'} <span aria-hidden="true">·</span> <span className="profile-status">{account.status}</span></p></div>
+          <div className="profile-identity"><div className="bu-profile-badges"><small className="profile-role">{roles[account.role]}</small>{account.role==='teacher'&&<TeacherAchievement teacherId={account.id} labels={[account.label,account.profile?.label]}/>}</div><h3 className="profile-name">{account.name}</h3><p>{account.email??'Email not provided'} <span aria-hidden="true">·</span> <span className="profile-status">{account.status}</span></p></div>
           <div className="profile-photo-action">
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Profile photo file" disabled={locked} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file&&!locked)void choosePhoto(file,current);}}/>
             <Button size="sm" className="profile-photo-button" variant="outline" disabled={locked} busy={preparing} onClick={()=>fileInput.current?.click()}>Choose photo</Button>

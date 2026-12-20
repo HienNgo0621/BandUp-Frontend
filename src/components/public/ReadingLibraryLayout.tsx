@@ -49,7 +49,7 @@ export function ReadingLibraryLayout({ items, action, selected = false, onShowAl
         </div>
       </aside>
       <div className="reading-library-results">
-        <div className="reading-library-count"><span role="status">{filtered.length} {filtered.length===1?'activity':'activities'}</span>{!expanded&&(filter.search||active)&&<small>Filters applied</small>}</div>
+        {!expanded&&(filter.search||active)&&<div className="reading-library-count"><small>Filters applied</small></div>}
         {filtered.length?<div className="reading-library-grid">{filtered.map(item=><ReadingActivityCard key={item.id} skill={skill} coverRef={item.coverRef} title={item.title} label={item.passages?.length===1?displayPart(item.passages[0]):(item.passages?.length??0)>1?'Full test':undefined} source={item.source} questionCount={item.questionCount} questionTypes={item.questionTypes} continuing={continuing?.(item)}>{action(item)}</ReadingActivityCard>)}</div>:<div className="reading-library-empty"><Icon name="book-open" size={26}/><p>{selected&&items.length===0?'This activity is unavailable. Select Show all activities.':items.length?`No matching ${skill.toLowerCase()} activities.`:`No ${skill.toLowerCase()} activities are available yet.`}</p>{items.length>0&&<small>Try a different keyword or filter.</small>}</div>}
       </div>
     </div>

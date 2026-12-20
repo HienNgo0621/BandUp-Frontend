@@ -1,3 +1,4 @@
+import {FilterBackToTop} from './FilterBackToTop';
 import {useState,type ReactNode} from 'react';
 import {useLocation} from 'react-router-dom';
 import type {AppRole} from '../../types/common';
@@ -22,6 +23,7 @@ export function WorkspaceShell({role,children,result=false}:{role:AppRole;childr
        </div>
      </main>
    </div>
+   <FilterBackToTop mainId="main"/>
    <MobileNav role={role} open={mobile} onClose={()=>setMobile(false)}/>
  </div>;
 }

@@ -10,8 +10,8 @@ import './styles/public.css';
 import './styles/layout.css';
 import './styles/auth.css';
 import './styles/controls.css';
-import './styles/listening-integration.css';
-import './styles/workspace-refresh.css';
+import './styles/listening-and-result-layout.css';
+import './styles/workspace-feature-layouts.css';
 import './styles/design-system.css';
 
 const rootElement = document.getElementById('root');
@@ -26,16 +26,26 @@ ReactDOM.createRoot(rootElement).render(
   </React.StrictMode>,
 );
 
-import './styles/responsive-polish.css';
-import './styles/workflow-polish.css';
-import './styles/density-refinement.css';
+import './styles/responsive-layout.css';
+import './styles/exam-and-review-layout.css';
+import './styles/workspace-density.css';
 
-import './styles/final-ui-refinements.css';
+import './styles/workspace-controls-and-auth.css';
 
-import "./styles/ui-completion-v6.css";
+import "./styles/navigation-and-account-layout.css";
 
-import './styles/ui-consistency-v7.css';
+import './styles/forum-and-notes-layout.css';
 import './styles/button-system.css';
-import './styles/ui-refinement-v8.css';
-import './styles/ui-refinement-v9.css';
-import './styles/ui-refinement-v10.css';
+import './styles/workspace-filters-and-dashboard.css';
+import './styles/forum-grading-and-admin-layout.css';
+import './styles/moderation-and-table-layout.css';
+
+import './styles/grading-and-practice-layout.css';
+
+import './styles/upload-controls-and-grading-styles.css';
+
+import './styles/workspace-navigation-and-headings.css';
+
+import './styles/filter-layout-and-page-spacing.css';
+
+import './styles/item-typography-and-note-actions.css';

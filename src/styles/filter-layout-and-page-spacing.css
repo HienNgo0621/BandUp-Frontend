@@ -1,0 +1,82 @@
+/* BandUp normal-page density follow-up. Keep the exam, sidebar and modal scroll intact. */
+#root :is(.bu-v10-shell,.public-layout) {
+  --bu-page-gap:16px;
+  --bu-filter-height:38px;
+  --bu-filter-font:13px;
+}
+/* ID specificity deliberately supersedes both Dec19 sticky and Dec20 static rules,
+   including mobile rules and the more specific .bu-forum .bu-feed-filter selector. */
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-feed-filter,.reading-filter-panel,.practice-filter-panel,.lib-wrap aside.fa,.bu-history-filter,.qb-inventory-filters,.bu-note-filter,.bu-queue-filters,.bu-feed-sort,.workspace-filter,.bu-moderation-filter,.bu-quality-filter,.bu-help-search,.help-search,.help-categories,.ds-history-tabs,.bu-people-filter):not(.exam-frame *, .modal-backdrop *) {
+  position:static!important; inset:auto!important; align-self:start!important;
+  height:auto!important; min-height:0!important; max-height:none!important;
+  overflow:visible!important; overflow-x:visible!important; overflow-y:visible!important;
+  overscroll-behavior:auto!important; scrollbar-width:auto!important; z-index:auto!important;
+}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-feed-filter,.reading-filter-panel,.lib-wrap aside.fa,.practice-filter-panel) :is(.bu-feed-tags,.reading-filter-fields,.practice-filter-fields,.bu-skill-children,fieldset):not([hidden]) {
+  height:auto!important; max-height:none!important; overflow:visible!important; overscroll-behavior:auto!important;
+}
+/* Do not unhide collapsed filters. */
+html body #root :is(.reading-filter-fields,.practice-filter-fields)[hidden] {display:none!important}
+/* Full-width horizontal filters. Side filters above retain their existing grid widths. */
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-history-filter,.qb-inventory-filters,.bu-note-filter,.bu-queue-filters,.bu-feed-sort,.workspace-filter,.bu-quality-filter,.bu-people-filter,.bu-help-search,.help-search):not(.exam-frame *, .modal-backdrop *) {
+  box-sizing:border-box; width:100%!important; max-width:none!important; min-width:0!important;
+  justify-self:stretch!important; align-self:stretch!important; margin-inline:0!important;
+}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-queue-filters,.qb-inventory-filters,.bu-people-filter,.bu-history-filter,.bu-note-filter,.bu-quality-filter,.workspace-filter) {
+  gap:12px!important; padding:12px!important; align-items:end!important;
+}
+html body #root :is(.bu-v10-shell,.public-layout) .bu-queue-filters {
+  display:grid!important; grid-template-columns:minmax(0,1fr) minmax(140px,200px)!important;
+  margin-bottom:var(--bu-page-gap)!important;
+}
+html body #root :is(.bu-v10-shell,.public-layout) .qb-inventory .qb-inventory-filters {
+  grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr))!important;
+}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-people-filter,.bu-history-filter,.bu-quality-filter,.workspace-filter) {
+  display:flex!important; flex-wrap:wrap!important;
+}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-people-filter,.bu-history-filter,.bu-quality-filter,.workspace-filter) > label {min-width:0;flex:0 1 180px}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-people-filter,.bu-history-filter,.bu-quality-filter,.workspace-filter) > label:has(input[type=search]) {flex:1 1 240px}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-queue-filters,.qb-inventory-filters,.bu-people-filter,.bu-history-filter,.bu-note-filter,.bu-quality-filter,.workspace-filter,.bu-feed-filter,.reading-filter-panel,.lib-wrap aside.fa,.practice-filter-panel,.bu-moderation-filter,.bu-help-search,.help-search,.bu-feed-sort,.bu-history-search-head) label {
+  font-size:var(--bu-filter-font)!important; font-weight:600!important; line-height:1.35!important; min-width:0; gap:6px;
+}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-queue-filters,.qb-inventory-filters,.bu-people-filter,.bu-history-filter,.bu-note-filter,.bu-quality-filter,.workspace-filter,.bu-feed-filter,.reading-filter-panel,.lib-wrap aside.fa,.practice-filter-panel,.bu-moderation-filter,.bu-help-search,.help-search,.bu-feed-sort,.bu-history-search-head) :is(input:not([type=checkbox],[type=radio],[type=file],[type=hidden],[type=range]),select):not(.exam-frame *, .modal-backdrop *) {
+  box-sizing:border-box; min-width:0; height:var(--bu-filter-height)!important; min-height:var(--bu-filter-height)!important; max-height:none!important;
+  font-family:inherit!important; font-size:var(--bu-filter-font)!important; font-weight:400!important; line-height:1.35!important;
+  padding:6px 10px!important; border-radius:7px!important;
+}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-queue-filters,.qb-inventory-filters,.bu-people-filter,.bu-history-filter,.bu-quality-filter,.workspace-filter,.bu-help-search,.help-search) label > :is(input,select) {width:100%!important;max-width:100%!important}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-help-search,.help-search) > input {width:100%!important;max-width:100%!important}
+html body #root :is(.bu-v10-shell,.public-layout) .bu-feed-sort {justify-content:flex-end!important;gap:10px!important}
+/* Keep all ordinary page titles at the existing 24px design-system size. */
+html body #root .bu-v10-shell .app-main :is(.workspace-heading,.ds-page-header):not(.exam-frame *, .modal-backdrop *) {
+  margin:0 0 var(--bu-page-gap)!important; padding:0!important; min-height:0!important;
+}
+html body #root .bu-v10-shell .app-main :is(.workspace-heading,.ds-page-header,.qb-inventory-create,.reading-library-title,.profile-heading) h1:not(.sr-only),
+html body #root .bu-v10-shell .app-main h1.profile-heading,
+html body #root .public-layout :is(.public-page-heading,.reading-library-title,.workspace-heading,.ds-page-header) h1:not(.sr-only) {
+  font-size:24px!important; font-weight:700!important; line-height:1.3!important; letter-spacing:-.025em!important; margin:0!important;
+}
+/* Inventory and reading library already use layout gaps: avoid doubling those gaps. */
+html body #root .bu-v10-shell .qb-inventory {gap:var(--bu-page-gap)!important}
+html body #root :is(.bu-v10-shell,.public-layout) .reading-library-complete .reading-library-title {margin-bottom:var(--bu-page-gap)!important}
+html body #root .bu-v10-shell .app-main h1.profile-heading {margin-bottom:var(--bu-page-gap)!important}
+/* Feedback cards use the same 14px item-title scale as normal list records. */
+html body #root .bu-grade-history-record .bu-grade-record-head h2,
+html body #root .bu-grade-history-record .bu-grade-record-head .bu-grade-title-link {
+  font-size:14px!important; font-weight:600!important; line-height:1.4!important; letter-spacing:normal!important;
+  overflow-wrap:anywhere;
+}
+html body #root .bu-grade-history-record .bu-grade-record-head > svg {width:16px;height:16px;flex:none}
+/* Legacy class fallback for any unchanged result-count elements (not KPI/score/attempt counts). */
+html body #root :is(.practice-result-count,.reading-library-count):not(:has(>small)) {display:none!important}
+html body #root .reading-library-count:has(>small) {min-height:0!important}
+@media(max-width:1000px){
+ html body #root :is(.bu-v10-shell,.public-layout) .qb-inventory .qb-inventory-filters {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:600px){
+ html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-queue-filters,.qb-inventory .qb-inventory-filters) {grid-template-columns:minmax(0,1fr)!important}
+ html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-people-filter,.bu-history-filter,.bu-quality-filter,.workspace-filter) > label {flex:1 1 100%}
+ html body #root .bu-grade-history-record .bu-grade-record-head {flex-wrap:wrap}
+}
+@media(pointer:coarse){#root :is(.bu-v10-shell,.public-layout){--bu-filter-height:44px}}

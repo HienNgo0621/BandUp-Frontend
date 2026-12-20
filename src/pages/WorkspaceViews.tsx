@@ -11,7 +11,7 @@ import type { GradingRecord } from '../types/grading';
 import type { Submission } from '../types/submission';
 
 export const workspaceDate = (value: number) => new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(value);
-export function Heading({ name, text, action, intro = false, instructions = false }: { name: string; text: string; action?: ReactNode; intro?: boolean; instructions?: boolean }) {return <PageHeader title={name} description={text} action={action} compact={!intro} showDescription={intro||instructions}/>;}
+export function Heading({ name, text, action, intro = false, instructions = false }: { name: string; text: string; action?: ReactNode; intro?: boolean; instructions?: boolean }) {return <><PageHeader title={name} description={instructions?undefined:text} action={action} compact={!intro} showDescription={false}/>{instructions&&<p className="bu-page-instructions">{text}</p>}</>;}
 export function Empty({ children }: { children: ReactNode }) {
   return <Card className="workspace-empty"><p>{children}</p></Card>;
 }

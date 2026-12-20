@@ -1,0 +1,53 @@
+/* Shared item typography. Page/section headings, KPI numbers and exam UI are not item titles. */
+#root { --bu-item-title-size:14px; --bu-item-title-weight:600; --bu-item-title-line:1.4; }
+html body #root :is(.bu-v10-shell,.public-layout) :is(
+ .bu-person-title :is(h2,h3,.bu-record-link),
+ .bu-grade-record-head :is(h2,.bu-grade-title-link),
+ .bu-note-main h3,
+ .bu-note-original > h3,
+ .bu-history-group > header h2,
+ .bu-mini-history-item :is(h3,.bu-record-link,.bu-dashboard-post-link),
+ .reading-library-card .reading-library-body h2,
+ .bu-forum-title,.forum-post-title,
+ .bu-feed-author strong,.bu-detail-author strong,.bu-comment-bubble > strong,
+ .bu-record-link,.qb-title-link,
+ .qb-inventory tbody td:first-child > strong,
+ .bu-analysis-name-table tbody td:first-child > strong,
+ .bu-support-panel tbody td:first-child > strong,
+ .bu-report-title,
+ .workspace-list li > span > b,
+ .workspace-card-list > .card > h2,
+ .bu-grade-submission > h3,
+ .help-row summary,
+ .volunteer-card > h3,.feature-card > h3,.story-card figcaption > b,
+ .bu-sidebar-user > strong
+):not(.exam-frame *, .bu-reading-session *, .subjective-exam *) {
+ font-family:inherit!important; font-size:var(--bu-item-title-size)!important;
+ font-weight:var(--bu-item-title-weight)!important; line-height:var(--bu-item-title-line)!important;
+ letter-spacing:normal!important; overflow-wrap:anywhere;
+}
+/* Profile identity is a section-level heading, not a list item. */
+html body #root .bu-v10-shell .profile-summary .profile-name {font-size:16px!important;font-weight:600!important;line-height:1.4!important;letter-spacing:normal!important}
+/* Align the note footer to the same trailing edge as the actions. The grid uses the
+   existing DOM, so links, buttons, reading order and event handlers stay intact. */
+html body #root .bu-v10-shell .bu-note-card {
+ display:grid!important;grid-template-columns:36px minmax(0,1fr) auto!important;
+ grid-auto-rows:auto;align-items:start!important;align-content:start;column-gap:10px!important;row-gap:6px!important;
+ min-width:0;box-sizing:border-box;
+}
+html body #root .bu-v10-shell .bu-note-card > .bu-note-symbol {grid-column:1;grid-row:1 / span 2;align-self:start}
+html body #root .bu-v10-shell .bu-note-card > .bu-note-main {display:contents!important}
+html body #root .bu-v10-shell .bu-note-card .bu-note-main > header {grid-column:2;grid-row:1;min-width:0;align-self:center}
+html body #root .bu-v10-shell .bu-note-card .bu-note-main > :is(p,blockquote) {grid-column:2 / -1;min-width:0}
+html body #root .bu-v10-shell .bu-note-card > .bu-note-card-actions {grid-column:3!important;grid-row:1!important;justify-self:end!important;align-self:start;white-space:nowrap;min-width:0}
+html body #root .bu-v10-shell .bu-note-card .bu-note-main > footer {
+ grid-column:2 / -1!important; width:100%;min-width:0;box-sizing:border-box;display:flex!important;
+ align-items:center;justify-content:space-between!important;flex-wrap:wrap;gap:8px 12px;
+}
+html body #root .bu-v10-shell .bu-note-card .bu-note-main > footer > small {flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+html body #root .bu-v10-shell .bu-note-card .bu-note-main > footer > .btn {flex:0 0 auto; margin-inline-start:auto!important; margin-inline-end:0!important;max-width:100%;width:auto!important;white-space:normal}
+@media(max-width:600px){
+ html body #root .bu-v10-shell .bu-note-card {grid-template-columns:30px minmax(0,1fr) auto!important;column-gap:8px!important}
+ html body #root .bu-v10-shell .bu-note-card > .bu-note-symbol{width:30px;height:30px}
+ html body #root .bu-v10-shell .bu-note-card .bu-note-main > footer {grid-column:1 / -1!important}
+}
