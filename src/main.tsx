@@ -40,12 +40,4 @@ import './styles/workspace-filters-and-dashboard.css';
 import './styles/forum-grading-and-admin-layout.css';
 import './styles/moderation-and-table-layout.css';
 
-import './styles/grading-and-practice-layout.css';
-
-import './styles/upload-controls-and-grading-styles.css';
-
-import './styles/workspace-navigation-and-headings.css';
-
-import './styles/filter-layout-and-page-spacing.css';
-
-import './styles/item-typography-and-note-actions.css';
+import './styles/workspace-interface.css';

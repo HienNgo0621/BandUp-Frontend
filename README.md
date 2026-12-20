@@ -1,131 +1,131 @@
-# BandUp IELTS – React + Vite + TypeScript (Phase 1)
+# BandUp IELTS
 
-This project contains the Phase 1 foundation migration from `BandUp_IELTS_Prototype_v10.html`.
+**Luyện tập IELTS và trao đổi cùng cộng đồng.**
 
-## Phase 1 scope
+Đây là phần giao diện người dùng của BandUp IELTS, phục vụ học viên luyện tập bốn kỹ năng Nghe, Nói, Đọc, Viết; giáo viên tham gia phản hồi bài làm; và quản trị viên quản lý nội dung.
 
-Included:
+> Chế độ chạy mặc định sử dụng dữ liệu mô phỏng (mock) trên trình duyệt.
 
-- React 18 + Vite + TypeScript setup.
-- Tailwind CSS 3.4.17 installed locally (the Tailwind CDN is no longer used).
-- Design tokens extracted from the v10 HTML style block.
-- Base CSS and the existing v10 component/feature CSS retained in dedicated files.
-- Shared UI primitives: `Icon`, `Button`, `Card`, `Badge`, `Input`, `Modal`, `Toast`.
-- Public website header/footer and Public Layout.
-- Student, Teacher / Volunteer and Admin workspace shells.
-- Responsive mobile navigation, desktop sidebar and student horizontal navigation.
-- React Router routes for public pages and the major role workspaces.
-- Phase placeholder page to verify layouts, routes, controls and notifications.
-- Vitest + React Testing Library smoke tests for Button and Input.
+## Mục lục
 
-Not included in Phase 1:
+- [Tính năng chính](#tính-năng-chính)
+- [Công nghệ sử dụng](#công-nghệ-sử-dụng)
+- [Yêu cầu](#yêu-cầu)
+- [Cài đặt](#cài-đặt)
+- [Sử dụng](#sử-dụng)
+- [Kiểm tra và đóng gói](#kiểm-tra-và-đóng-gói)
+- [Cấu trúc dự án](#cấu-trúc-dự-án)
 
-- Authentication, role-based route protection or real account switching.
-- Migration of localStorage/sessionStorage application data.
-- Practice, exam, Forum, submission, grading, learning management or admin business logic.
-- Backend/API integration.
+## Tính năng chính
 
-The `/workspace/student`, `/workspace/teacher` and `/workspace/admin` routes are layout previews only. They are intentionally not secured until the authentication and route-guard work in Phase 2.
+| Đối tượng | Khu vực chức năng |
+| --- | --- |
+| Khách | Xem thư viện luyện tập, bài mẫu, diễn đàn và các trang giới thiệu, liên hệ, trợ giúp. |
+| Học viên | Luyện tập bốn kỹ năng IELTS, tham gia diễn đàn, quản lý ghi chú, thông báo và tài khoản. |
+| Giáo viên | Phản hồi bài làm trên diễn đàn, xem lịch sử chấm bài, quản lý thông báo và tài khoản. |
+| Quản trị viên | Quản lý người dùng, giáo viên, ngân hàng câu hỏi, diễn đàn và nội dung trợ giúp. |
 
-## Requirements
+Bài thi thử kết hợp nhiều kỹ năng (Mock Tests) hiện đang tắt theo [cấu hình tính năng](src/data/featureFlags.ts).
 
-- Node.js 20.19+ or 22.12+ recommended.
-- npm 10+
+## Công nghệ sử dụng
 
-## Install and run
+| Thành phần | Công nghệ |
+| --- | --- |
+| Giao diện | React 18, TypeScript |
+| Điều hướng | React Router 6 |
+| Định dạng giao diện | Tailwind CSS 3.4, CSS |
+| Môi trường phát triển và đóng gói | Vite 6 |
+| Kiểm thử | Vitest, React Testing Library |
+| Xử lý tệp Excel | ExcelJS |
 
-Open this directory in VS Code, then run:
+Chi tiết các thư viện nằm trong [package.json](package.json).
 
-```bash
-npm install
-npm run dev
-```
+## Yêu cầu
 
-Vite prints the local address, usually `http://localhost:5173/`.
+- Node.js 22 — cùng phiên bản chính được dùng trong [quy trình CI](.github/workflows/ci.yml).
+- npm để cài đặt thư viện và chạy các lệnh của dự án.
+- Git nếu tải mã nguồn bằng lệnh `git clone`.
 
-## Build and checks
+## Cài đặt
 
-```bash
-npm run typecheck
-npm test
+1. Tải mã nguồn và chuyển vào thư mục dự án:
+
+   ```sh
+   git clone https://github.com/HienNgo0621/BandUp-Frontend.git
+   cd BandUp-Frontend
+   ```
+
+   Nếu đã có mã nguồn, mở terminal tại thư mục chứa dự án và bắt đầu từ bước 2.
+
+2. Cài đặt thư viện theo tệp khóa phiên bản:
+
+   ```sh
+   npm ci
+   ```
+
+3. Khởi động máy chủ phát triển:
+
+   ```sh
+   npm run dev
+   ```
+
+4. Mở **http://localhost:5190/** trên trình duyệt.
+
+## Sử dụng
+
+### Khám phá ứng dụng
+
+- Truy cập trang chủ tại `/`.
+- Mở thư viện bài luyện tập tại `/practice/listening`, `/practice/speaking`, `/practice/reading` hoặc `/practice/writing`.
+- Xem diễn đàn tại `/forum`.
+- Truy cập `/login` để đăng nhập.
+
+Các khu vực làm việc có kiểm tra đăng nhập và vai trò ở phía giao diện:
+
+| Vai trò | Đường dẫn |
+| --- | --- |
+| Học viên | `/workspace/student` |
+| Giáo viên | `/workspace/teacher` |
+| Quản trị viên | `/workspace/admin` |
+
+Xem các tuyến trang khác trong [cấu hình bộ định tuyến](src/app/router.tsx).
+
+## Kiểm tra và đóng gói
+
+| Lệnh | Mục đích |
+| --- | --- |
+| `npm run typecheck` | Kiểm tra kiểu dữ liệu TypeScript. |
+| `npm test` | Chạy bộ kiểm thử. |
+| `npm run test:watch` | Chạy kiểm thử và theo dõi thay đổi. |
+| `npm run build` | Kiểm tra TypeScript và tạo bản dựng ở chế độ `bandup`. |
+| `npm run preview` | Xem trước bản dựng tại `http://localhost:5190/`. |
+
+Để xem bản dựng trên máy:
+
+```sh
 npm run build
-```
-
-Preview the production build:
-
-```bash
 npm run preview
 ```
 
-## Useful routes for manual testing
+Khi chạy hoặc xem trước bản dựng, dùng đúng địa chỉ **http://localhost:5190/**, không thay `localhost` bằng `127.0.0.1`.
 
-### Public layout
+## Cấu trúc dự án
 
-- `/`
-- `/about`
-- `/practice/listening`
-- `/practice/reading`
-- `/practice/writing`
-- `/practice/speaking`
-- `/mocks`
-- `/forum`
-- `/login`
-- `/signup`
-
-### Student layout preview
-
-- `/workspace/student`
-- `/workspace/student/practice/listening`
-- `/workspace/student/practice/reading`
-- `/workspace/student/mocks`
-- `/workspace/student/forum`
-- `/workspace/student/study-plan`
-
-### Teacher / Volunteer layout preview
-
-- `/workspace/teacher`
-- `/workspace/teacher/forum`
-- `/workspace/teacher/grading-history`
-
-### Admin layout preview
-
-- `/workspace/admin`
-- `/workspace/admin/applications`
-- `/workspace/admin/users`
-- `/workspace/admin/moderation`
-- `/workspace/admin/question-bank`
-
-## Phase 1 manual test checklist
-
-1. Open `/` and confirm the Public Header, dropdowns, page content and Public Footer render.
-2. Resize to mobile width and confirm the menu button opens/closes the mobile navigation.
-3. Open a Practice link and confirm React Router changes the route without a full-page reload.
-4. Open each `/workspace/...` route and confirm the correct role shell is used.
-5. On Teacher and Admin layouts, collapse and expand the desktop sidebar.
-6. On mobile, open the workspace menu, navigate to another page and confirm the drawer closes.
-7. In the placeholder page, enter text and click **Test toast**.
-8. Click **Open modal**, press Escape, reopen it, and click the backdrop to verify close behavior.
-9. Run `npm run typecheck`, `npm test` and `npm run build`.
-
-## File creation order used in Phase 1
-
-1. Root configuration: `package.json`, `index.html`, `vite.config.ts`, `tailwind.config.cjs`, `postcss.config.cjs`, TypeScript configs and `vitest.config.ts`.
-2. Core types: `src/types/common.ts`, `src/types/navigation.ts`.
-3. Design system: `src/styles/tokens.css`, `src/styles/index.css`, `src/styles/base.css`, `src/styles/components.css`, `src/styles/app.css`.
-4. Shared data and UI: `src/data/navigation.ts`, then `src/components/ui/*`.
-5. Layout components: `PublicHeader`, `PublicFooter`, `AppHeader`, `AppSidebar`, `MobileNav`.
-6. Layouts: `PublicLayout`, `AppLayout`.
-7. Pages and routing: `PlaceholderPage`, `NotFoundPage`, `src/app/router.tsx`.
-8. Application entry: `src/App.tsx`, `src/main.tsx`.
-9. Tests: `src/test/setup.ts` and UI component smoke tests.
-
-## Design-system migration note
-
-The original v10 CSS was moved out of the HTML file and split into:
-
-- `src/styles/tokens.css`: the original light-theme root design-token block.
-- `src/styles/base.css`: reset and global base rules.
-- `src/styles/components.css`: existing reusable and feature-level CSS selectors retained from the source prototype.
-- `src/styles/app.css`: new React shell and primitive-specific styles.
-
-Some feature-specific CSS remains intentionally present even though its React page is not yet migrated. Later phases can reuse these selectors and refactor them into feature stylesheets after visual parity is verified.
+```text
+src/
+├── app/           # Bộ định tuyến và kiểm tra quyền truy cập trang
+├── assets/        # Tài nguyên giao diện
+├── components/    # Các thành phần giao diện dùng chung
+├── contexts/      # Các React Context
+├── data/          # Dữ liệu tham chiếu, điều hướng và cấu hình tính năng
+├── features/      # Các mô-đun chức năng
+├── hooks/         # Các React hook dùng chung
+├── layouts/       # Bố cục trang công khai và khu vực làm việc
+├── pages/         # Các trang giao diện
+├── runtime/       # Chế độ chạy và luồng tài khoản phát triển
+├── services/      # Xử lý nghiệp vụ, truy cập và lưu trữ dữ liệu
+├── styles/        # Các tệp định dạng CSS
+├── test/          # Thiết lập và tiện ích kiểm thử
+├── types/         # Các kiểu dữ liệu dùng chung
+└── utils/         # Các hàm tiện ích
+```

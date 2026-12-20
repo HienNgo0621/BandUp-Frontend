@@ -4,7 +4,7 @@ import {Icon} from '../ui/Icon';
 import {validateEvidence} from '../../services/auth/applicationDraft';
 import type {DevelopmentApplications} from '../../runtime/developmentApplications';
 type EvidenceItem={file:File;url:string};
-export function ApplicationEvidence({id,applications,onAvailable}:{id:string;applications:DevelopmentApplications;onAvailable?:(available:boolean)=>void}){
+export function ApplicationEvidence({id,applications,onAvailable}:{id:string;applications:Pick<DevelopmentApplications,'evidence'>;onAvailable?:(available:boolean)=>void}){
  const [rows,setRows]=useState<EvidenceItem[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(true),[retry,setRetry]=useState(0),[expanded,setExpanded]=useState<number|null>(null);
  const report=useRef(onAvailable);report.current=onAvailable;
  useEffect(()=>{

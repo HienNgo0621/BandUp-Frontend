@@ -67,3 +67,9 @@
 .profile-photo-reset:disabled{cursor:not-allowed;opacity:.65;}
 @media(max-width:639px){.profile-details .profile-photo-summary{grid-template-columns:auto minmax(0,1fr);gap:12px;}.profile-photo-summary .profile-photo-action{grid-column:1/-1;justify-items:start;}.profile-photo-action small{text-align:left;}}
 @media(pointer:coarse){.profile-photo-reset{width:44px;height:44px;top:-12px;right:-12px;}.profile-photo-reset::before{inset:12px;}}
+
+/* Owner-managed professional information: use the existing account form tokens. */
+.profile-professional-fields{border-top:1px solid var(--color-border);padding-top:14px;}
+.profile-professional-fields h2{font-size:16px;font-weight:600;line-height:1.4;margin:0;}
+.profile-professional-fields label:not(.input-label){display:grid;gap:6px;font-size:13px;font-weight:600;min-width:0;}
+.profile-professional-fields textarea{width:100%;min-width:0;resize:vertical;font-size:14px;font-weight:400;line-height:1.5;}

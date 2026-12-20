@@ -25,6 +25,7 @@ import { readingCatalog, readingFilterMetadata, readingSections, readingSession 
 import {summarizeReviews} from '../domain/historyAnalytics';
 import { isAvatarDataUrl } from '../domain/avatar';
 import { managedAccountDetail, accountView, ownAccountView, applicationView, attemptView, contentSummary, gradeView, historyView, noteView, notificationView, postView, taskView } from './projections';
+import {parseTeacherProfessionalProfile,teacherProfessionalProfile} from '../domain/teacherProfessionalProfile';
 
 export type MockOperation = 'users.me' | 'users.managed' | 'users.managedDetail' | 'users.updateManagedProfile' | 'users.updateProfile' | 'users.setStatus' |
   'learning.notes' | 'learning.manageNote' | 'learning.plan' | 'learning.history' | 'learning.setTaskDone' | 'learning.targets' | 'learning.saveTargets' |
@@ -206,22 +207,27 @@ export function createMockRepositories(options: MockRepositoryOptions): DomainRe
       }),
       updateManagedProfile: async () => denied(),
       me: () => read('users.me', undefined, ({ snapshot, principal: p }) => {
-        const user = snapshot.users.find((u) => u.id === p?.userId); return user ? ok(ownAccountView(user)) : missing();
+        const user = snapshot.users.find((u) => u.id === p?.userId); return user ? ok(ownAccountView(user,snapshot)) : missing();
       }),
       updateProfile: async (input, write) => {
         const context = await load('users.updateProfile'); if (!context.ok) return context;
         const encoded = serializeSnapshot(input); if (!encoded.ok) return invalid();
         const parsed: unknown = JSON.parse(encoded.value);
-        if (!isRecord(parsed) || typeof parsed.name !== 'string' || !parsed.name.trim() || Object.keys(parsed).some((key) => !['name', 'avatarDataUrl'].includes(key))) return invalid();
+        if (!isRecord(parsed) || typeof parsed.name !== 'string' || !parsed.name.trim() || Object.keys(parsed).some((key) => !['name', 'avatarDataUrl','professionalProfile'].includes(key))) return invalid();
         const avatar = parsed.avatarDataUrl;
         if (avatar !== undefined && avatar !== null && !isAvatarDataUrl(avatar)) return invalid();
         const user = context.value.snapshot.users.find((u) => u.id === context.value.principal?.userId); if (!user) return missing();
         const name = parsed.name.trim();
-        const dirty = user.name !== name || (avatar !== undefined && (avatar === null ? user.profile?.avatarDataUrl !== undefined : user.profile?.avatarDataUrl !== avatar));
+        const professional=parsed.professionalProfile===undefined?undefined:parseTeacherProfessionalProfile(parsed.professionalProfile);
+        if(parsed.professionalProfile!==undefined&&(user.role!=='teacher'||user.status!=='active'))return denied();
+        if(professional===null)return invalid();
+        const professionalChanged=!!professional&&JSON.stringify(professional)!==JSON.stringify(teacherProfessionalProfile(context.value.snapshot,user));
+        if(professional&&professionalChanged)user.profile={...user.profile,details:{...user.profile?.details,bandupProfessionalProfile:{...professional}}};
+        const dirty = professionalChanged || user.name !== name || (avatar !== undefined && (avatar === null ? user.profile?.avatarDataUrl !== undefined : user.profile?.avatarDataUrl !== avatar));
         user.name = name;
         if (avatar === null) { if (user.profile) delete user.profile.avatarDataUrl; }
         else if (avatar !== undefined) user.profile = { ...user.profile, avatarDataUrl: avatar };
-        return save(context.value, write, ownAccountView(user), dirty);
+        return save(context.value, write, ownAccountView(user,context.value.snapshot), dirty);
       },
       setStatus: async (userId, status, write) => {
         if (!options.enableMutationWorkflows) return unsupported('users.setStatus', ['admin']);

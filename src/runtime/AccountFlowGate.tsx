@@ -35,9 +35,9 @@ export function AccountFlowPreview({ path }: { path: string }) {
   }
   return <AuthLayout eyebrow={recovery ? 'Account recovery' : 'Student registration'} title={recovery ? 'Forgot your password?' : 'Create a Student account'} description={recovery ? 'Enter an email address to check the recovery form.' : 'Account registration is currently unavailable.'}>
     <form className="auth-form" onSubmit={submit}>
-      {!recovery && <div className="contact-fields"><Input label="First name" autoComplete="off" required/><Input label="Last name" autoComplete="off" required/></div>}
+      {!recovery && <div className="contact-fields"><Input placeholder="e.g. Alex" label="First name" autoComplete="off" required/><Input placeholder="e.g. Nguyen" label="Last name" autoComplete="off" required/></div>}
       <Input label="Email address" type="email" placeholder="you@example.com" autoComplete="off" required/>
-      {!recovery && <><PasswordField label="Password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} required/><PasswordField label="Confirm password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} required/></>}
+      {!recovery && <><PasswordField placeholder="Create a password" label="Password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} required/><PasswordField placeholder="Re-enter your password" label="Confirm password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} required/></>}
       {error && <p className="auth-error" role="alert">{error}</p>}
       <Button type="submit">Validate form</Button>
       {notice && <p role="status" className="auth-notice">{notice}</p>}

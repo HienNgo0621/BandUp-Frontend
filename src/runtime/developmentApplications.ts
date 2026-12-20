@@ -1,4 +1,5 @@
 import type { DomainSnapshot } from '../services/domain/schema';
+import {createTeacherEvidenceService,type TeacherEvidenceService,type TeacherEvidenceTicket} from './teacherEvidence';
 import type { SnapshotPersistence } from '../services/storage/snapshotPersistence';
 import type { StorageAdapter } from '../services/storage/localStorageService';
 import { hashPassword } from '../services/auth/passwordService';
@@ -8,7 +9,7 @@ import { credentialKey, isRegisteredTeacher, linkedTeacherApplication, matchesRe
 export const isDevelopmentApplication = (id: string) => /^development:application:[a-f0-9-]{36}$/.test(id);
 export type ApplicationReceipt = { status: 'pending' | 'approved' | 'rejected'; submittedAt: number; decidedAt?: number | null; decisionReason?: string };
 export interface SubmittedEvidenceStore { save(id: string, files: File[]): Promise<void>; read(id: string): Promise<File[]> }
-export interface DevelopmentApplications {
+export interface DevelopmentApplications extends Partial<TeacherEvidenceService> {
   submit(draft: ApplicationDraft, password: string): Promise<void>;
   status(email: string, password: string): Promise<ApplicationReceipt>;
   evidence(id: string): Promise<File[]>;
@@ -19,17 +20,19 @@ const unavailable = () => new Error('Application data could not be verified. Che
 // Local-only orchestration. File bytes and hashes never enter the domain snapshot.
 // An ambiguous commit can leave inaccessible orphan files/hashes. Never delete
 // them automatically: a late successful domain commit may reference them.
-export function createDevelopmentApplications({ storage, readSnapshot, credentials, files, guestTicket, adminTicket }: {
+export function createDevelopmentApplications({ storage, readSnapshot, credentials, files, guestTicket, adminTicket, teacherTicket }: {
   storage: Pick<SnapshotPersistence, 'compareAndSwap'>;
   readSnapshot: () => Promise<DomainSnapshot>;
   credentials: Pick<StorageAdapter, 'getItem' | 'setItem'>;
   files: SubmittedEvidenceStore;
   guestTicket: () => string | null;
   adminTicket: () => { userId: string; token: string } | null;
+  teacherTicket?: () => TeacherEvidenceTicket | null;
 }): DevelopmentApplications {
   let submitting = false;
   const ensureGuest = (ticket: string) => { if (guestTicket() !== ticket) throw new Error('Your session changed. Sign out before continuing.'); };
   return {
+    ...createTeacherEvidenceService({storage,readSnapshot,files,adminTicket,teacherTicket}),
     async submit(draft, password) {
       const ticket = guestTicket(); if (!ticket || submitting) throw new Error('Sign out or wait for the current submission.');
       submitting = true;

@@ -20,8 +20,8 @@ export function ResetPasswordPreview(){
  return <AuthLayout eyebrow="Account recovery" title="Set a new password" description={demo?'Enter a new password. A verified reset link is required to save it.':'A verified password reset link is required.'}>
   {demo?<form className="auth-form" onSubmit={submit}>
    <div className="auth-notice">Frontend preview only. Password recovery is not connected.</div>
-   <PasswordField label="New password" autoComplete="new-password" required value={password} onChange={e=>{setPassword(e.target.value);setNotice('');}} helperText="At least 8 characters, including a letter and a number."/>
-   <PasswordField label="Confirm new password" autoComplete="new-password" required value={confirmation} onChange={e=>{setConfirmation(e.target.value);setNotice('');}}/>
+   <PasswordField placeholder="Create a new password" label="New password" autoComplete="new-password" required value={password} onChange={e=>{setPassword(e.target.value);setNotice('');}} helperText="At least 8 characters, including a letter and a number."/>
+   <PasswordField placeholder="Re-enter your new password" label="Confirm new password" autoComplete="new-password" required value={confirmation} onChange={e=>{setConfirmation(e.target.value);setNotice('');}}/>
    {error&&<p className="auth-error" role="alert">{error}</p>}
    <Button type="submit">Validate form</Button>
    {notice&&<p role="status" className="auth-notice">{notice}</p>}

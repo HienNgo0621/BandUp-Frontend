@@ -1,4 +1,5 @@
 import type {ManagedAccountDetail} from '../domain/contracts';
+import {parseTeacherProfessionalProfile,teacherProfessionalProfile} from '../domain/teacherProfessionalProfile';
 import type {DomainSnapshot} from '../domain/schema';
 import {parseTargets} from '../domain/learningTargets';
 import type { AccountView, ContentSummary, OwnedApplication, OwnedAttempt, OwnedForumPost, OwnedGrade, OwnedHistory, OwnedNote, OwnedStudyTask } from '../domain/contracts';
@@ -18,10 +19,11 @@ export const accountView = (u: User): AccountView => ({
   },
 });
 // Avatar belongs to the authenticated own-account projection, not managed account lists.
-export const ownAccountView = (u: User): AccountView => {
+export const ownAccountView = (u: User,snapshot?:DomainSnapshot): AccountView => {
   const view = accountView(u);
   const avatar = u.profile?.avatarDataUrl;
   if (isAvatarDataUrl(avatar)) view.profile = { ...view.profile, avatarDataUrl: avatar };
+  if(snapshot&&u.role==='teacher')view.professionalProfile=teacherProfessionalProfile(snapshot,u);
   return view;
 };
 // Evidence is an unresolved file/proof contract. Never forward arbitrary payloads.
@@ -97,5 +99,6 @@ export function managedAccountDetail(snapshot:DomainSnapshot,u:User):ManagedAcco
  const linked=snapshot.applications.filter(a=>a.ownerId===u.id);
  const app=linked.length===1?linked[0]:undefined;
  const qualification=u.role==='teacher'?{ielts:field('IELTS'),certificate:field('Certificate'),...(app?{applicationId:app.id,applicationStatus:app.status,description:app.qualification,submittedAt:app.submittedAt,decisionReason:app.decisionReason}:{})}:undefined;
- return {...accountView(u),editable:{name:u.name,shortName:u.profile?.shortName??'',phone:field('bandupContactPhone')??'',bio:field('bandupProfileBio')??''},qualification,learningTargets:u.role==='student'?parseTargets(details?.bandupLearningTargets):undefined,activity:{attempts:snapshot.attempts.filter(a=>a.ownerId===u.id).length,submissions:snapshot.submissions.filter(a=>a.ownerId===u.id).length,grades:snapshot.grading.filter(g=>g.ownerId===u.id).length,posts:snapshot.forumPosts.filter(p=>p.authorId===u.id&&p.status==='published').length}};
+ const current=ownAccountView(u,snapshot);if(!parseTeacherProfessionalProfile(details?.bandupProfessionalProfile))delete current.professionalProfile;
+ return {...current,editable:{name:u.name,shortName:u.profile?.shortName??'',phone:field('bandupContactPhone')??'',bio:field('bandupProfileBio')??''},qualification,learningTargets:u.role==='student'?parseTargets(details?.bandupLearningTargets):undefined,activity:{attempts:snapshot.attempts.filter(a=>a.ownerId===u.id).length,submissions:snapshot.submissions.filter(a=>a.ownerId===u.id).length,grades:snapshot.grading.filter(g=>g.ownerId===u.id).length,posts:snapshot.forumPosts.filter(p=>p.authorId===u.id&&p.status==='published').length}};
 }

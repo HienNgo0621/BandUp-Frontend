@@ -1,0 +1,226 @@
+/* December 19: scoped adjustments only; preserve global tokens and exam room. */
+html body .card.bu-grade-history-record{padding:12px 14px!important;gap:7px!important;border-radius:9px;font-size:13px;line-height:1.45}
+html body .bu-grade-history-record .bu-grade-record-head{gap:7px;flex-wrap:nowrap;align-items:center}
+html body .bu-grade-record-head h2{font-family:inherit;font-size:14px!important;font-weight:600;line-height:1.4;margin:0}
+html body .bu-grade-record-head>svg{width:16px;height:16px}
+html body .bu-grade-record-head small{font-size:12px!important;gap:4px;white-space:nowrap}
+html body .bu-grade-history-record .bu-grade-record-feedback{font-family:inherit;font-size:13px!important;margin:0 0 0 23px!important;line-height:1.45}
+html body .bu-grade-record-meta{gap:7px}
+html body .bu-grade-record-meta>strong{font-size:12px!important;padding:4px 8px!important;line-height:1.35}
+html body .bu-grade-record-meta .bu-grade-criterion{font-size:12px!important;padding:4px 7px!important;line-height:1.35;border-color:var(--color-border,#e2e8f0)}
+html body .bu-grade-record-meta .btn{min-height:30px!important;height:30px;width:30px;padding:0!important}
+html body .bu-grade-history-record .bu-grade-record-note{font-size:12px!important;line-height:1.4;padding:5px 7px!important;gap:5px}
+html body .bu-grade-title-link{color:var(--color-text-primary,#0f172a);text-decoration:none;cursor:pointer}
+html body .bu-grade-title-link:hover{color:var(--color-primary,#0f766e);text-decoration:underline;text-underline-offset:3px}
+/* Let the page scroll, not the filter card. No clipping at any breakpoint. */
+html body .bu-feed-filter .bu-feed-tags{max-height:none!important;height:auto!important;overflow:visible!important}
+html body .bu-feed-actions .btn.bu-inline-grade{margin-left:0!important;min-height:32px!important;padding:5px 9px!important;font-size:12px!important;line-height:1.35;gap:5px;flex:0 0 auto}
+html body .bu-feed-actions{align-items:center;flex-wrap:wrap;gap:8px}
+html body .qb-header-fields.qb-header-full{grid-template-columns:minmax(0,2fr) minmax(100px,1fr) minmax(0,1.4fr)}
+html body .qb-header-fields.qb-header-standalone{grid-template-columns:minmax(0,2fr) minmax(100px,1fr) minmax(0,1fr) minmax(0,1.2fr)}
+.qb-full-listening-audio{min-width:0;margin:12px 0;padding:12px 14px;background:var(--color-surface,#fff);border:1px solid var(--color-border,#e2e8f0);border-radius:8px;display:grid;gap:6px;font-size:13px}
+.qb-full-listening-audio legend{padding:0 5px;font-weight:600;color:var(--color-text-primary,#0f172a)}
+.qb-full-listening-audio audio{width:min(100%,560px);max-width:100%;height:40px}
+.qb-full-listening-audio .qb-media{max-width:100%;min-width:0}
+.qb-full-listening-audio>small{color:var(--color-text-muted,#64748b);font-size:12px;line-height:1.5}
+@media(max-width:900px){html body .qb-header-fields:is(.qb-header-full,.qb-header-standalone){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){html body .qb-header-fields:is(.qb-header-full,.qb-header-standalone){grid-template-columns:minmax(0,1fr)}html body .bu-grade-history-record .bu-grade-record-head{flex-wrap:wrap}html body .bu-grade-record-head small{margin-left:23px}}
+
+/* Scoped shared button contract: file labels and native buttons use the same typography. */
+html body .qb-editor :is(.qb-header-actions,.bu-cover-controls) .btn.bu-standard-button,
+html body .qb-editor :is(.qb-header-actions,.bu-cover-controls) label.qb-file-action.btn {
+  font-family:inherit!important;font-size:13px!important;font-weight:600!important;line-height:1.25!important;
+  min-height:36px!important;padding:7px 12px!important;border-radius:7px;box-sizing:border-box;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+html body .qb-editor label.qb-file-action.btn:focus-within {outline:2px solid var(--color-focus-ring,#0f766e);outline-offset:2px}
+html body .qb-editor label.qb-file-action.btn[aria-disabled=true]{cursor:not-allowed}
+@media(pointer:coarse){html body .qb-editor :is(.qb-header-actions,.bu-cover-controls) .btn.bu-standard-button,html body .qb-editor :is(.qb-header-actions,.bu-cover-controls) label.qb-file-action.btn{min-height:44px!important}}
+/* Sticky relative to the actual workspace scroll container; no independent scroll
+   when the complete filter fits. Overflow only when the viewport cannot contain it. */
+html body :is(.bu-v10-shell,.public-layout) :is(.bu-forum .bu-feed-filter,.reading-library-complete .reading-filter-panel),
+html body .bu-forum .bu-feed-filter {
+  position:sticky!important;top:var(--bu-filter-top,8px)!important;align-self:start!important;
+  height:auto!important;min-height:0;max-height:calc(100dvh - var(--bu-filter-top,8px) - 82px)!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain;
+  scrollbar-width:thin;z-index:8!important;background:#fff;
+}
+html body .bu-forum .bu-feed-filter .bu-feed-tags{max-height:none!important;overflow:visible!important}
+/* Desktop workspace header sits outside .app-main; the public header is sticky. */
+@media(min-width:1024px){html body .bu-v10-shell{--bu-filter-top:8px}}
+html body .public-layout{--bu-filter-top:76px}
+@media(max-width:1023px){html body .bu-v10-shell{--bu-filter-top:66px}}
+@media(max-width:850px){
+ html body :is(.bu-v10-shell,.public-layout) :is(.bu-forum .bu-feed-filter,.reading-library-complete .reading-filter-panel),html body .bu-forum .bu-feed-filter{max-height:36dvh!important;z-index:12!important}
+ html body :is(.bu-v10-shell,.public-layout) .bu-feed-sort{position:relative;top:auto;z-index:1}
+}
+/* Same calculated read-only result for new grading and grading history. */
+.bu-overall-calculated{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;align-items:center;padding:10px 12px;border:1px solid #bbddd7;border-radius:8px;background:#f0fdfa;color:#0f172a;min-width:0}
+.bu-overall-calculated .bu-overall-caption{font-size:13px;font-weight:600;display:grid;gap:3px}
+.bu-overall-calculated small{font-size:12px;font-weight:400;color:#475569;line-height:1.4}
+.bu-overall-calculated>small{grid-column:1/-1}
+.bu-overall-calculated output{font:inherit;font-size:24px;font-weight:700;line-height:1.2;color:#0f766e;font-variant-numeric:tabular-nums}
+
+/* Dec 20: shared normal-page typography and filter density. Exam UI unchanged. */
+html body :is([aria-label="Sign out"],.bu-v10-signout,.mobile-nav-signout,.sidebar-signout) svg{color:inherit!important;stroke:currentColor!important}
+html body :is(.bu-v10-shell,.public-layout) :is(.bu-feed-filter,.reading-filter-panel,.bu-history-filter,.qb-inventory-filters,.bu-note-filter,.bu-queue-filters,.bu-feed-sort,.practice-filter-panel,.workspace-filter,.bu-moderation-filter,.bu-help-search,.help-search,.help-categories,.ds-history-tabs,.bu-note-editor,.bu-people-filter){position:static!important;inset:auto!important;align-self:start;max-height:none!important;height:auto!important;overflow:visible!important;overscroll-behavior:auto!important;z-index:auto!important}
+html body :is(.bu-v10-shell,.public-layout) :is(.bu-feed-filter,.reading-filter-panel) :is(.bu-feed-tags,.reading-filter-fields){max-height:none!important;overflow:visible!important}
+html body :is(.bu-v10-shell,.public-layout) :is(.bu-feed-filter,.reading-filter-panel,.bu-history-filter,.qb-inventory-filters,.bu-note-filter,.bu-queue-filters,.bu-feed-sort,.practice-filter-panel,.workspace-filter,.bu-moderation-filter,.bu-help-search,.help-search,.bu-people-filter) label:not(.btn){font-size:13px!important;font-weight:600;line-height:1.35;gap:6px;color:#334155}
+html body :is(.bu-v10-shell,.public-layout) :is(.bu-feed-filter,.reading-filter-panel,.bu-history-filter,.qb-inventory-filters,.bu-note-filter,.bu-queue-filters,.bu-feed-sort,.practice-filter-panel,.workspace-filter,.bu-moderation-filter,.bu-help-search,.help-search,.bu-people-filter) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,.inp):not(textarea):not([type=checkbox]):not([type=radio]):not([type=file]){box-sizing:border-box;font-family:inherit;font-size:13px!important;line-height:1.35!important;font-weight:400;min-height:38px!important;height:38px!important;max-height:none!important;border-radius:7px;padding:6px 10px;min-width:0}
+html body .bu-moderation .bu-moderation-filter label{display:flex;align-items:center;gap:8px}
+html body .bu-moderation .bu-moderation-filter select.inp{width:clamp(132px,15vw,190px)}
+html body .bu-moderation .bu-moderation-filter{padding-block:0;margin-bottom:12px}
+/* Heading sizes are uniform across functional screens, not the exam or marketing hero. */
+html body .bu-v10-shell .app-main h1:not(.sr-only):not(.exam-frame *):not(.modal-panel *),html body .public-layout :is(.public-page-heading,.reading-library-title,.workspace-heading,.ds-page-header,.qb-inventory-create) h1:not(.sr-only):not(.exam-frame *){font-size:24px!important;line-height:1.3!important;font-weight:700!important;letter-spacing:-.025em!important;color:#0f172a;margin-block:0}
+html body :is(.bu-v10-shell,.public-layout) :is(.workspace-heading,.ds-page-header,.public-page-heading,.reading-library-title) h1+ p:not(.sr-only){display:none}
+html body .bu-v10-shell .app-main :is(.card,.workspace-panel,.bu-support-panel,.qb-inventory,.bu-forum,.bu-history-group,.profile-grid) h2:not(.exam-frame *):not(.modal-panel *){font-size:16px!important;font-weight:600;line-height:1.4;letter-spacing:-.01em}
+html body .bu-v10-shell .app-main .bu-page-instructions{font-size:13px;color:#475569;line-height:1.5;margin:0 0 10px}
+html body .bu-v10-shell .profile-heading{margin-bottom:12px!important}
+.profile-identity .bu-profile-badges{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+html body .profile-identity .bu-profile-badges .profile-role{display:inline-flex;align-items:center;min-height:24px;font-size:12px!important;line-height:1.3;font-weight:600;padding:3px 8px;white-space:nowrap}
+html body .profile-role.bu-profile-achievement[data-tier=bronze]{background:#ffedd5;color:#9a3412;border-color:#fed7aa}
+html body .profile-role.bu-profile-achievement[data-tier=silver]{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
+html body .profile-role.bu-profile-achievement[data-tier=gold]{background:#fef3c7;color:#92400e;border-color:#fde68a}
+html body .profile-role.bu-profile-achievement[data-tier=platinum]{background:#cffafe;color:#155e75;border-color:#a5f3fc}
+.bu-filter-back-to-top{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:30;width:40px;height:40px;display:grid;place-items:center;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f766e;box-shadow:0 2px 8px #0f172a18;cursor:pointer}
+.bu-filter-back-to-top:hover{background:#ecfdf5;border-color:#0f766e}.bu-filter-back-to-top:focus-visible{outline:2px solid #0f766e;outline-offset:2px}
+body:has(.modal-backdrop) .bu-filter-back-to-top{visibility:hidden}
+@media(pointer:coarse){.bu-filter-back-to-top{width:44px;height:44px}html body :is(.bu-v10-shell,.public-layout) :is(.bu-feed-filter,.reading-filter-panel,.bu-history-filter,.qb-inventory-filters,.bu-note-filter,.bu-queue-filters,.bu-feed-sort,.practice-filter-panel,.workspace-filter,.bu-moderation-filter,.bu-help-search,.help-search,.bu-people-filter) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,.inp):not(textarea):not([type=checkbox]):not([type=radio]):not([type=file]){min-height:44px!important;height:44px!important}}
+@media(max-width:600px){.bu-filter-back-to-top{right:12px;bottom:12px}html body .bu-moderation .bu-moderation-filter select.inp{width:min(100%,190px)}}
+
+/* BandUp normal-page density follow-up. Keep the exam, sidebar and modal scroll intact. */
+#root :is(.bu-v10-shell,.public-layout) {
+  --bu-page-gap:16px;
+  --bu-filter-height:38px;
+  --bu-filter-font:13px;
+}
+/* ID specificity deliberately supersedes both Dec19 sticky and Dec20 static rules,
+   including mobile rules and the more specific .bu-forum .bu-feed-filter selector. */
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-feed-filter,.reading-filter-panel,.practice-filter-panel,.lib-wrap aside.fa,.bu-history-filter,.qb-inventory-filters,.bu-note-filter,.bu-queue-filters,.bu-feed-sort,.workspace-filter,.bu-moderation-filter,.bu-quality-filter,.bu-help-search,.help-search,.help-categories,.ds-history-tabs,.bu-people-filter):not(.exam-frame *, .modal-backdrop *) {
+  position:static!important; inset:auto!important; align-self:start!important;
+  height:auto!important; min-height:0!important; max-height:none!important;
+  overflow:visible!important; overflow-x:visible!important; overflow-y:visible!important;
+  overscroll-behavior:auto!important; scrollbar-width:auto!important; z-index:auto!important;
+}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-feed-filter,.reading-filter-panel,.lib-wrap aside.fa,.practice-filter-panel) :is(.bu-feed-tags,.reading-filter-fields,.practice-filter-fields,.bu-skill-children,fieldset):not([hidden]) {
+  height:auto!important; max-height:none!important; overflow:visible!important; overscroll-behavior:auto!important;
+}
+/* Do not unhide collapsed filters. */
+html body #root :is(.reading-filter-fields,.practice-filter-fields)[hidden] {display:none!important}
+/* Full-width horizontal filters. Side filters above retain their existing grid widths. */
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-history-filter,.qb-inventory-filters,.bu-note-filter,.bu-queue-filters,.bu-feed-sort,.workspace-filter,.bu-quality-filter,.bu-people-filter,.bu-help-search,.help-search):not(.exam-frame *, .modal-backdrop *) {
+  box-sizing:border-box; width:100%!important; max-width:none!important; min-width:0!important;
+  justify-self:stretch!important; align-self:stretch!important; margin-inline:0!important;
+}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-queue-filters,.qb-inventory-filters,.bu-people-filter,.bu-history-filter,.bu-note-filter,.bu-quality-filter,.workspace-filter) {
+  gap:12px!important; padding:12px!important; align-items:end!important;
+}
+html body #root :is(.bu-v10-shell,.public-layout) .bu-queue-filters {
+  display:grid!important; grid-template-columns:minmax(0,1fr) minmax(140px,200px)!important;
+  margin-bottom:var(--bu-page-gap)!important;
+}
+html body #root :is(.bu-v10-shell,.public-layout) .qb-inventory .qb-inventory-filters {
+  grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr))!important;
+}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-people-filter,.bu-history-filter,.bu-quality-filter,.workspace-filter) {
+  display:flex!important; flex-wrap:wrap!important;
+}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-people-filter,.bu-history-filter,.bu-quality-filter,.workspace-filter) > label {min-width:0;flex:0 1 180px}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-people-filter,.bu-history-filter,.bu-quality-filter,.workspace-filter) > label:has(input[type=search]) {flex:1 1 240px}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-queue-filters,.qb-inventory-filters,.bu-people-filter,.bu-history-filter,.bu-note-filter,.bu-quality-filter,.workspace-filter,.bu-feed-filter,.reading-filter-panel,.lib-wrap aside.fa,.practice-filter-panel,.bu-moderation-filter,.bu-help-search,.help-search,.bu-feed-sort,.bu-history-search-head) label {
+  font-size:var(--bu-filter-font)!important; font-weight:600!important; line-height:1.35!important; min-width:0; gap:6px;
+}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-queue-filters,.qb-inventory-filters,.bu-people-filter,.bu-history-filter,.bu-note-filter,.bu-quality-filter,.workspace-filter,.bu-feed-filter,.reading-filter-panel,.lib-wrap aside.fa,.practice-filter-panel,.bu-moderation-filter,.bu-help-search,.help-search,.bu-feed-sort,.bu-history-search-head) :is(input:not([type=checkbox],[type=radio],[type=file],[type=hidden],[type=range]),select):not(.exam-frame *, .modal-backdrop *) {
+  box-sizing:border-box; min-width:0; height:var(--bu-filter-height)!important; min-height:var(--bu-filter-height)!important; max-height:none!important;
+  font-family:inherit!important; font-size:var(--bu-filter-font)!important; font-weight:400!important; line-height:1.35!important;
+  padding:6px 10px!important; border-radius:7px!important;
+}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-queue-filters,.qb-inventory-filters,.bu-people-filter,.bu-history-filter,.bu-quality-filter,.workspace-filter,.bu-help-search,.help-search) label > :is(input,select) {width:100%!important;max-width:100%!important}
+html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-help-search,.help-search) > input {width:100%!important;max-width:100%!important}
+html body #root :is(.bu-v10-shell,.public-layout) .bu-feed-sort {justify-content:flex-end!important;gap:10px!important}
+/* Keep all ordinary page titles at the existing 24px design-system size. */
+html body #root .bu-v10-shell .app-main :is(.workspace-heading,.ds-page-header):not(.exam-frame *, .modal-backdrop *) {
+  margin:0 0 var(--bu-page-gap)!important; padding:0!important; min-height:0!important;
+}
+html body #root .bu-v10-shell .app-main :is(.workspace-heading,.ds-page-header,.qb-inventory-create,.reading-library-title,.profile-heading) h1:not(.sr-only),
+html body #root .bu-v10-shell .app-main h1.profile-heading,
+html body #root .public-layout :is(.public-page-heading,.reading-library-title,.workspace-heading,.ds-page-header) h1:not(.sr-only) {
+  font-size:24px!important; font-weight:700!important; line-height:1.3!important; letter-spacing:-.025em!important; margin:0!important;
+}
+/* Inventory and reading library already use layout gaps: avoid doubling those gaps. */
+html body #root .bu-v10-shell .qb-inventory {gap:var(--bu-page-gap)!important}
+html body #root :is(.bu-v10-shell,.public-layout) .reading-library-complete .reading-library-title {margin-bottom:var(--bu-page-gap)!important}
+html body #root .bu-v10-shell .app-main h1.profile-heading {margin-bottom:var(--bu-page-gap)!important}
+/* Feedback cards use the same 14px item-title scale as normal list records. */
+html body #root .bu-grade-history-record .bu-grade-record-head h2,
+html body #root .bu-grade-history-record .bu-grade-record-head .bu-grade-title-link {
+  font-size:14px!important; font-weight:600!important; line-height:1.4!important; letter-spacing:normal!important;
+  overflow-wrap:anywhere;
+}
+html body #root .bu-grade-history-record .bu-grade-record-head > svg {width:16px;height:16px;flex:none}
+/* Legacy class fallback for any unchanged result-count elements (not KPI/score/attempt counts). */
+html body #root :is(.practice-result-count,.reading-library-count):not(:has(>small)) {display:none!important}
+html body #root .reading-library-count:has(>small) {min-height:0!important}
+@media(max-width:1000px){
+ html body #root :is(.bu-v10-shell,.public-layout) .qb-inventory .qb-inventory-filters {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:600px){
+ html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-queue-filters,.qb-inventory .qb-inventory-filters) {grid-template-columns:minmax(0,1fr)!important}
+ html body #root :is(.bu-v10-shell,.public-layout) :is(.bu-people-filter,.bu-history-filter,.bu-quality-filter,.workspace-filter) > label {flex:1 1 100%}
+ html body #root .bu-grade-history-record .bu-grade-record-head {flex-wrap:wrap}
+}
+@media(pointer:coarse){#root :is(.bu-v10-shell,.public-layout){--bu-filter-height:44px}}
+
+/* Shared item typography. Page/section headings, KPI numbers and exam UI are not item titles. */
+#root { --bu-item-title-size:14px; --bu-item-title-weight:600; --bu-item-title-line:1.4; }
+html body #root :is(.bu-v10-shell,.public-layout) :is(
+ .bu-person-title :is(h2,h3,.bu-record-link),
+ .bu-grade-record-head :is(h2,.bu-grade-title-link),
+ .bu-note-main h3,
+ .bu-note-original > h3,
+ .bu-history-group > header h2,
+ .bu-mini-history-item :is(h3,.bu-record-link,.bu-dashboard-post-link),
+ .reading-library-card .reading-library-body h2,
+ .bu-forum-title,.forum-post-title,
+ .bu-feed-author strong,.bu-detail-author strong,.bu-comment-bubble > strong,
+ .bu-record-link,.qb-title-link,
+ .qb-inventory tbody td:first-child > strong,
+ .bu-analysis-name-table tbody td:first-child > strong,
+ .bu-support-panel tbody td:first-child > strong,
+ .bu-report-title,
+ .workspace-list li > span > b,
+ .workspace-card-list > .card > h2,
+ .bu-grade-submission > h3,
+ .help-row summary,
+ .volunteer-card > h3,.feature-card > h3,.story-card figcaption > b,
+ .bu-sidebar-user > strong
+):not(.exam-frame *, .bu-reading-session *, .subjective-exam *) {
+ font-family:inherit!important; font-size:var(--bu-item-title-size)!important;
+ font-weight:var(--bu-item-title-weight)!important; line-height:var(--bu-item-title-line)!important;
+ letter-spacing:normal!important; overflow-wrap:anywhere;
+}
+/* Profile identity is a section-level heading, not a list item. */
+html body #root .bu-v10-shell .profile-summary .profile-name {font-size:16px!important;font-weight:600!important;line-height:1.4!important;letter-spacing:normal!important}
+/* Align the note footer to the same trailing edge as the actions. The grid uses the
+   existing DOM, so links, buttons, reading order and event handlers stay intact. */
+html body #root .bu-v10-shell .bu-note-card {
+ display:grid!important;grid-template-columns:36px minmax(0,1fr) auto!important;
+ grid-auto-rows:auto;align-items:start!important;align-content:start;column-gap:10px!important;row-gap:6px!important;
+ min-width:0;box-sizing:border-box;
+}
+html body #root .bu-v10-shell .bu-note-card > .bu-note-symbol {grid-column:1;grid-row:1 / span 2;align-self:start}
+html body #root .bu-v10-shell .bu-note-card > .bu-note-main {display:contents!important}
+html body #root .bu-v10-shell .bu-note-card .bu-note-main > header {grid-column:2;grid-row:1;min-width:0;align-self:center}
+html body #root .bu-v10-shell .bu-note-card .bu-note-main > :is(p,blockquote) {grid-column:2 / -1;min-width:0}
+html body #root .bu-v10-shell .bu-note-card > .bu-note-card-actions {grid-column:3!important;grid-row:1!important;justify-self:end!important;align-self:start;white-space:nowrap;min-width:0}
+html body #root .bu-v10-shell .bu-note-card .bu-note-main > footer {
+ grid-column:2 / -1!important; width:100%;min-width:0;box-sizing:border-box;display:flex!important;
+ align-items:center;justify-content:space-between!important;flex-wrap:wrap;gap:8px 12px;
+}
+html body #root .bu-v10-shell .bu-note-card .bu-note-main > footer > small {flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+html body #root .bu-v10-shell .bu-note-card .bu-note-main > footer > .btn {flex:0 0 auto; margin-inline-start:auto!important; margin-inline-end:0!important;max-width:100%;width:auto!important;white-space:normal}
+@media(max-width:600px){
+ html body #root .bu-v10-shell .bu-note-card {grid-template-columns:30px minmax(0,1fr) auto!important;column-gap:8px!important}
+ html body #root .bu-v10-shell .bu-note-card > .bu-note-symbol{width:30px;height:30px}
+ html body #root .bu-v10-shell .bu-note-card .bu-note-main > footer {grid-column:1 / -1!important}
+}

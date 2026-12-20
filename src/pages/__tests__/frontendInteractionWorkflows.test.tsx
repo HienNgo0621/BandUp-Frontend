@@ -103,7 +103,10 @@ describe('FE-only interaction polish',()=>{
    expect(await screen.findByRole('heading',{name:'Writing Practice'})).toBeInTheDocument();
    const filters=screen.getByRole('complementary',{name:'Writing filters'});
    fireEvent.click(within(filters).getByRole('radio',{name:'Task 2'}));
-   expect(screen.getByRole('status')).toHaveTextContent('1 activity');
+   const catalogue=screen.getByRole('region',{name:'Writing library'});
+    expect(within(catalogue).getAllByRole('article')).toHaveLength(1);
+    expect(within(catalogue).getByRole('heading',{name:'Technology and the Wealth Gap'})).toBeInTheDocument();
+    expect(within(catalogue).queryByText(/^1 activity$/)).not.toBeInTheDocument();
    expect(screen.getAllByRole('button',{name:'Start'})).toHaveLength(1);
    fireEvent.click(within(filters).getByRole('button',{name:'Collapse filters'}));
    expect(within(filters).getByRole('button',{name:'Expand filters'})).toBeInTheDocument();
@@ -124,7 +127,7 @@ describe('FE-only interaction polish',()=>{
 });
 
 describe('Forum-based teacher review',()=>{
- it('grades a linked public Writing submission through Forum and excludes private or general discussions',async()=>{
+ it('grades public student submissions and discussions through Forum while excluding private posts',async()=>{
   const h=repositoryHarness();
   const student=h.createAccess(()=>({userId:'fixture:student:a',role:'student'})).repositories;
   const make=(title:string,visibility:'PUBLIC'|'PRIVATE',revision:number)=>student.forum.create!({title,body:'My response',skill:'Writing',tags:['Task 2'],visibility,practice:{partId:'w2',durationSeconds:20,answers:[{questionId:'w2:0',text:'My complete response'}]}},{expectedRevision:revision,operationId:title});
@@ -141,9 +144,10 @@ describe('Forum-based teacher review',()=>{
    expect(within(actions as HTMLElement).getByRole('button',{name:/^Comments/})).toBeInTheDocument();
    expect(within(actions as HTMLElement).getByRole('button',{name:/^Share/})).toBeInTheDocument();
    const general=(await screen.findByText('Public discussion')).closest('article')!;
-   expect(within(general).queryByRole('button',{name:'Grade submission'})).not.toBeInTheDocument();
+   expect(within(general).getByRole('button',{name:'Grade submission'})).toBeInTheDocument();
    fireEvent.click(screen.getByRole('checkbox',{name:'Needs grading'}));
-   expect(screen.queryByText('Public discussion')).not.toBeInTheDocument();
+   expect(screen.getByText('Public discussion')).toBeInTheDocument();
+   expect(screen.queryByText('Private essay')).not.toBeInTheDocument();
    fireEvent.click(within(article).getByRole('button',{name:'Grade submission'}));
    const dialog=screen.getByRole('dialog',{name:'Grade submission'});
    expect(within(dialog).getByRole('button',{name:'Publish feedback'})).toBeDisabled();
@@ -154,8 +158,11 @@ describe('Forum-based teacher review',()=>{
    fireEvent.click(within(dialog).getByRole('button',{name:'Confirm feedback'}));
    await waitFor(()=>expect(h.persisted().submissions.find(s=>s.id===publicPost.value.value.submissionId)?.status).toBe('graded'));
    expect(await screen.findByText('Feedback published')).toBeInTheDocument();
-   expect(await screen.findByText('Develop your main idea.')).toBeInTheDocument();
-   expect(screen.queryByRole('button',{name:'Grade submission'})).not.toBeInTheDocument();
+   const reviewed=await screen.findByRole('dialog',{name:'Review my essay'});
+   expect(await within(reviewed).findByText('Develop your main idea.')).toBeInTheDocument();
+   expect(await within(reviewed).findByRole('button',{name:'Edit grade'})).toBeInTheDocument();
+   expect(within(reviewed).queryByRole('button',{name:'Grade submission'})).not.toBeInTheDocument();
+   expect(h.persisted().grading.filter(g=>g.submissionId===publicPost.value.value.submissionId)).toEqual([expect.objectContaining({bandScore:6.5,feedback:'Develop your main idea.'})]);
   }finally{v.view.unmount();h.storage.dispose();}
  });
 });

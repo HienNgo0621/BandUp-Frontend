@@ -71,7 +71,7 @@ export function LoginPage() {
     {submitted ? <Feedback tone="success">Application received. Enter your password to check its status below.</Feedback> : statusEntry && !receipt && <p className="auth-smallprint">Applied as a teacher? Enter your application email and password, then select Check application status.</p>}
     <form ref={form} className="auth-form" onSubmit={event=>{event.preventDefault();void signIn();}}>
       <Input leadingIcon={<Icon name="user" size={17}/>} placeholder="Email or user ID" label="User ID or email" value={identifier} onChange={event=>{setIdentifier(event.target.value);edited();}} autoComplete="username" required disabled={busy!==null}/>
-      <PasswordField label="Password" value={password} onChange={event=>{setPassword(event.target.value);edited();}} autoComplete="current-password" required disabled={busy!==null}/>
+      <PasswordField placeholder="Enter your password" label="Password" value={password} onChange={event=>{setPassword(event.target.value);edited();}} autoComplete="current-password" required disabled={busy!==null}/>
       {error && <Feedback tone="error">{error}</Feedback>}
       <Button type="submit" busy={busy==='login'} disabled={busy!==null}>Log in</Button>
     </form>

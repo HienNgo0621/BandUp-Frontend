@@ -2,6 +2,7 @@ import type {SubjectiveSkill,SubjectivePart,PracticeSubmission,PracticeAnswer,Pr
 import type {LearningTargets} from './learningTargets';
 import type { AppRole, Skill } from '../../types/common';
 import type { User, UserProfile } from '../../types/user';
+import type { TeacherProfessionalProfile } from './teacherProfessionalProfile';
 import type { LearningHistory, LearningNote, StudyTask } from '../../types/learning';
 import type { ExamAnswer, ExamResult, ExamSession } from '../../types/exam';
 import type { Submission, SubmissionVisibility } from '../../types/submission';
@@ -42,7 +43,7 @@ export type OwnedSubmission = Submission & OwnedRecord;
 export type OwnedForumPost = ForumPost & OwnedRecord & {viewerLiked?:boolean;graded?:boolean;forumAssessment?:boolean;assessmentSkill?:Skill;practiceAnswers?:PracticeAnswer[];practiceReview?:PracticeReview;reviewable?:boolean;gradeEditable?:boolean;practiceGrade?:{bandScore:number;feedback:string;rubricScores?:number[];teacherName:string};practiceOwner?:{editableAnswers?:PracticeAnswer[];visibility:SubmissionVisibility;canDelete?:boolean}};
 export type OwnedGrade = GradingRecord & OwnedRecord & {submissionPostId?:string;submissionTitle?:string;gradeEditable?:boolean;ownFeedbackEditable?:boolean;submissionSkill?:string};
 export type OwnedApplication = VolunteerApplication & OwnedRecord;
-export type AccountView = Omit<User, 'profile'> & { profile?: Pick<UserProfile, 'shortName' | 'label' | 'joinedAt' | 'avatarDataUrl'> };
+export type AccountView = Omit<User, 'profile'> & { profile?: Pick<UserProfile, 'shortName' | 'label' | 'joinedAt' | 'avatarDataUrl'>; professionalProfile?: TeacherProfessionalProfile };
 // Admin profile fields are deliberately separate from login identity and evidence.
 export interface ManagedProfileInput { name:string; shortName:string; phone:string; bio:string }
 export type ManagedAccountDetail = AccountView & { editable:ManagedProfileInput; qualification?:{ielts?:string;certificate?:string;applicationId?:string;applicationStatus?:VolunteerApplication['status'];description?:string;submittedAt?:number;decisionReason?:string}; learningTargets?:LearningTargets; activity:{attempts:number;submissions:number;grades:number;posts:number} };
@@ -63,7 +64,7 @@ export interface UserRepository {
   managedDetail?(userId:string):Promise<Result<ManagedAccountDetail>>;
   updateManagedProfile?(userId:string,input:ManagedProfileInput,options:WriteOptions):WriteResult<ManagedAccountDetail>;
   managed(): Promise<Result<AccountView[]>>;
-  updateProfile(input: Pick<User, 'name'> & { avatarDataUrl?: string | null }, options: WriteOptions): WriteResult<AccountView>;
+  updateProfile(input: Pick<User, 'name'> & { avatarDataUrl?: string | null; professionalProfile?: TeacherProfessionalProfile }, options: WriteOptions): WriteResult<AccountView>;
   setStatus(userId: string, status: 'active' | 'blocked', options: WriteOptions): WriteResult<AccountView>;
 }
 export type NoteInput=Pick<LearningNote,'type'|'heading'|'meaning'|'example'|'source'|'reference'>;
