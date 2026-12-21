@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { RouterProvider } from 'react-router-dom';
 import { router } from '../app/router';
 import { Button } from '../components/ui/Button';
+import { LoadingIndicator } from '../components/ui/LoadingIndicator';
 import { Feedback } from '../components/ui/Feedback';
 import { ToastProvider } from '../components/ui/Toast';
 import { AuthContext } from '../contexts/AuthContext';
@@ -72,7 +73,7 @@ export function ApiApp({ baseUrl }: { baseUrl: string }) {
 
   if (session.status !== 'ready') {
     return <main className="public-container public-section">
-      {session.status === 'checking' ? <Feedback tone="info">Checking your session…</Feedback> : <>
+      {session.status === 'checking' ? <LoadingIndicator label="Checking your session…"/> : <>
         <Feedback tone="error">Unable to check your session. {apiAuthErrorMessage(session.error)}</Feedback>
         <Button variant="outline" onClick={() => {
           setSession({ status: 'checking' });
@@ -114,7 +115,7 @@ export function ApiApp({ baseUrl }: { baseUrl: string }) {
     async login(email, password) {
       const result = await transport.changeSession(http => signIn(http, email, password));
       if (!result.ok) return {
-        ok: false, reason: result.error.backend?.code === 'INVALID_CREDENTIALS' ? 'invalid-credentials' : 'unavailable', error: result.error,
+        ok: false, reason: result.error.backend?.code === 'ACCOUNT_DEACTIVATED' ? 'blocked' : result.error.backend?.code === 'INVALID_CREDENTIALS' ? 'invalid-credentials' : 'unavailable', error: result.error,
       };
       confirmUser(result.value);
       return { ok: true, user: result.value, session: { userId: result.value.id, role: result.value.role, issuedAt: Date.now() } };

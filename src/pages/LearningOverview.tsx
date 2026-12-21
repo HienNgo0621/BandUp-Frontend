@@ -1,3 +1,4 @@
+import {LoadingIndicator} from '../components/ui/LoadingIndicator';
 import {useState,useDeferredValue,useEffect} from 'react';
 import {Link,useLocation} from 'react-router-dom';
 import {HistoryAnalytics} from './HistoryAnalytics';
@@ -21,7 +22,7 @@ const url=(a:Attempt)=>`/workspace/student/practice/${(a.skill??'Reading').toLow
 export function LearningOverview({progress=false,name}:{progress?:boolean;name?:string;notesCount?:number;unreadCount?:number;planTasks?:{id:string|number;title:string;skill:string;minutes:number;done:boolean}[]}){
  const c=useRepositoryQuery(catalog),h=useRepositoryQuery(history);const [filter,setFilter]=useState('All skills'),[search,setSearch]=useState('');const deferredSearch=useDeferredValue(search);const {hash}=useLocation();const ready=c.state.status==='ready'&&h.state.status==='ready';useEffect(()=>{if(ready&&progress&&hash==='#practice-history')document.getElementById('practice-history')?.scrollIntoView?.({block:'start'});},[ready,progress,hash]);
  if(c.state.status==='error'||h.state.status==='error')return <><Heading name={progress?'Learning dashboard':'Learning History'} text="Your saved learning information."/><p role="alert">{c.state.status==='error'?c.state.error.message:h.state.status==='error'?h.state.error.message:''}</p><Button variant="outline" onClick={()=>{void c.refresh();void h.refresh();}}>Try again</Button></>;
- if(c.state.status!=='ready'||h.state.status!=='ready')return <p role="status">Loading learning records…</p>;
+ if(c.state.status!=='ready'||h.state.status!=='ready')return <LoadingIndicator label="Loading learning records…"/>;
  const attempts=c.state.value.data.attempts,records=h.state.value.data,sets=c.state.value.data.sets;
  const byAttempt=new Map(attempts.map(a=>[`attempt-result:${a.id}`,a]));const recordIds=new Set(records.map(r=>r.id));const bySet=new Map(sets.map(s=>[s.id,s.title]));
  const groups=(()=>{

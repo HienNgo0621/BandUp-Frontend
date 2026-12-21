@@ -1,3 +1,4 @@
+import {LoadingIndicator} from '../components/ui/LoadingIndicator';
 import {CompactSelect} from '../components/ui/CompactSelect';
 import {storeAnswer} from '../services/adapters/practiceAdapter';
 import {resolveActivity} from '../services/domain/partPractice';
@@ -48,7 +49,7 @@ export function ReadingCatalog({ open, selected, clearSelection, skill='Reading'
     {start.pending && <p role="status">Opening your practice activity…</p>}
     {start.error && <Card><p role="alert">{start.error.message}</p>
       <Button variant="outline" onClick={() => { start.clear(); void q.refresh(); }}>Reload saved activities</Button></Card>}
-    {q.state.status === 'loading' ? <p role="status">Loading practice activities…</p> : q.state.status === 'error' ?
+    {q.state.status === 'loading' ? <LoadingIndicator label="Loading practice activities…"/> : q.state.status === 'error' ?
       <Card><p role="alert">{q.state.error.message}</p><Button variant="outline" onClick={() => { void q.refresh(); }}>Try again</Button></Card> : base &&
       <ReadingLibraryLayout skill={skill} initialQuestionType={initialQuestionType} initialPart={initialPart} key={selected===null?'all':`selected:${selected}`} items={base.data.sets.filter(set=>selected===null||set.id===selected)} selected={selected!==null} onShowAll={clearSelection} continuing={set=>isContinuing(set.id)} action={set=>{
         const attempts=base.data.attempts.filter(a=>a.questionSetId===set.id);
@@ -94,6 +95,7 @@ function Session({ id, close, open }: { id: string; close: () => void; open:(id:
   const leave = () => { if (!pendingDraft.current && !mutation.pending) close(); };
   const reload = () => {
     if (mutation.pending) return;
+    autoSubmitted.current=false;
     pendingDraft.current = false; setDraft(null); setConfirm(null); setExitConfirm(false); mutation.clear(); void q.refresh();
   };
   const ready = q.state.status === 'ready' ? q.state.value : null;
@@ -126,7 +128,7 @@ function Session({ id, close, open }: { id: string; close: () => void; open:(id:
       <Button variant="outline" onClick={reload}>Reload saved attempt (discard unsaved changes)</Button></Card>}
     {q.state.status === 'error' && <Card><p role="alert">{q.state.error.message}</p><Button variant="outline" onClick={() => { void q.refresh(); }}>Try again</Button></Card>}</>;
   if (!observed) return <><Heading name="Reading practice" text="Open your saved attempt."/>{feedback}
-    {q.state.status === 'loading' && <p role="status">Loading attempt…</p>}<Button variant="outline" onClick={leave}>Back to practice</Button></>;
+    {q.state.status === 'loading' && <LoadingIndicator label="Loading attempt…"/>}<Button variant="outline" onClick={leave}>Back to practice</Button></>;
   // On an authorization/read failure, do not keep displaying the previous
   // private question/answer projection. The draft stays in memory for retry.
   if (q.state.status === 'error') return <><Heading name="Attempt unavailable" text="Your saved activity could not be verified."/>{feedback}
@@ -134,11 +136,11 @@ function Session({ id, close, open }: { id: string; close: () => void; open:(id:
   const data = observed.data;
   if (data.attempt.status === 'completed') {
     const result=data.attempt.result;
-    if(detailMode&&data.review)return <ReadingReviewPanel skill={data.attempt.skill==='Listening'?'Listening':'Reading'} review={data.review} detailMode onDetailed={()=>setDetailMode(true)} onSummary={()=>setDetailMode(false)}/>;
+    if(detailMode&&data.review)return <ReadingReviewPanel noteToken={data.attempt.id} skill={data.attempt.skill==='Listening'?'Listening':'Reading'} review={data.review} detailMode onDetailed={()=>setDetailMode(true)} onSummary={()=>setDetailMode(false)}/>;
     const total=result.correct!==undefined&&result.incorrect!==undefined&&result.unanswered!==undefined?result.correct+result.incorrect+result.unanswered:undefined;
     const seconds=data.attempt.submittedAt===undefined?undefined:Math.max(0,Math.floor((data.attempt.submittedAt-data.attempt.startedAt)/1000));
     return <ResultLayout><div className="bu-reading-result"><h1 className="bu-r-title">Practice result: {data.title} <span className="bu-r-skill">{data.attempt.skill}</span></h1>
-      <div className="bu-r-summary" aria-label="Saved result statistics"><div className="bu-r-overview"><div><span>Score</span><strong>{result.score??'—'}{(data.maxScore??total)!==undefined?`/${data.maxScore??total}`:''}</strong></div><div><span>Accuracy</span><strong>{total&&result.correct!==undefined?`${(result.correct/total*100).toFixed(1)}%`:'—'}</strong></div><div><span>Elapsed time</span><strong>{seconds===undefined?'—':formatElapsed(seconds)}</strong></div>{!data.attempt.partId&&total===40&&typeof result.correct==='number'&&<div><span>Estimated band</span><strong>{(result.band??(access.apiTransport?undefined:data.attempt.skill==='Listening'?estimatedListeningBand(result.correct):estimatedAcademicBand(result.correct)))?.toFixed(1)??'—'}</strong></div>}</div>
+      <div className="bu-r-summary" aria-label="Saved result statistics"><div className="bu-r-overview"><div><span>Score</span><strong>{result.score??'—'}{(data.maxScore??total)!==undefined?`/${data.maxScore??total}`:''}</strong></div><div><span>Accuracy</span><strong>{total&&result.correct!==undefined?`${(result.correct/total*100).toFixed(1)}%`:'—'}</strong></div><div><span>Elapsed time</span><strong>{seconds===undefined?'—':formatElapsed(seconds)}</strong></div>{!data.attempt.partId&&(access.apiTransport?typeof result.band==='number':total===40&&typeof result.correct==='number')&&<div><span>Estimated band</span><strong>{(result.band??(access.apiTransport||typeof result.correct!=='number'?undefined:data.attempt.skill==='Listening'?estimatedListeningBand(result.correct):estimatedAcademicBand(result.correct)))?.toFixed(1)??'—'}</strong></div>}</div>
       {([{status:'correct',label:'Correct',value:result.correct,symbol:'✓'},{status:'incorrect',label:'Incorrect',value:result.incorrect,symbol:'×'},{status:'unanswered',label:'Unanswered',value:result.unanswered,symbol:'–'}] as const).map(m=><section className="bu-r-stat-card" key={m.status} data-status={m.status} aria-label={`${m.label}: ${m.value??'—'}`}><span className="bu-r-sign" aria-hidden="true">{m.symbol}</span><span>{m.label}</span><strong>{m.value??'—'}</strong><small>questions</small></section>)}</div>
       {draft&&<p>Unsaved edits were not applied to this completed attempt.</p>}{feedback}
       {retake.pending&&<p role="status">Opening practice…</p>}{retake.error&&<div role="alert"><p>{retake.error.message}</p><Button variant="outline" onClick={()=>{retake.clear();void q.refresh();}}>Refresh and try again</Button></div>}

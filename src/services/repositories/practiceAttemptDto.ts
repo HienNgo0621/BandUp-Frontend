@@ -98,7 +98,21 @@ function optionControl(type: CatalogueQuestionType, data: unknown, shared: Pract
       return { kind: 'keys', choices: options, limit };
     }
     case 'GAP_FILLING': return { kind: 'text' };
-    case 'OTHER': return { kind: 'unsupported' };
+    case 'OTHER': {
+      // questionData is free JSON. Only trust an explicit display mode, not answerData (which is private before submission).
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return { kind: 'unsupported' };
+      const dto = object(data);
+      try {
+        if (dto.mode === 'TEXT') return { kind: 'text' };
+        if (dto.mode === 'SINGLE_KEY') return { kind: 'key', choices: choices(dto.options) };
+        if (dto.mode === 'MULTI_KEY') {
+          const options = choices(dto.options), limit = integer(dto.selectCount, 2);
+          if (limit > options.length || limit > 20) return { kind: 'unsupported' };
+          return { kind: 'keys', choices: options, limit };
+        }
+      } catch { /* Invalid or missing display metadata: do not guess grading mode. */ }
+      return { kind: 'unsupported' };
+    }
     default: return { kind: 'key', choices: shared };
   }
 }

@@ -33,6 +33,7 @@ export interface RepositoryAccess {
   practiceEnabled?: boolean;
   runtimeEnabled?: boolean;
   apiTransport?: HttpTransport;
+  apiPracticeSources?: (skill:'Reading'|'Listening',signal?:AbortSignal)=>Promise<Result<string[]>>;
   apiBankLifecycle?: (id:string,action:'publish'|'archive'|'delete'|'restore')=>Promise<Result<{id:string;message:string}>>;
   practiceCatalogue?: PracticeCatalogueRepository;
   practiceAttempts?: PracticeAttemptRepository;

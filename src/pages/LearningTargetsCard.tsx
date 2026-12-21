@@ -11,7 +11,8 @@ import {Button} from '../components/ui/Button';
 import {Modal} from '../components/ui/Modal';
 const query=(r:WorkspaceReads)=>r.learning.targets?.()??Promise.resolve(failure('unsupported','Learning targets are unavailable.'));
 const blank:LearningTargets={bands:{},examDate:''};
-export function LearningTargetsCard(){const access=useRepositoryAccess(),q=useRepositoryQuery(query);const [draft,setDraft]=useState<LearningTargets|null>(null);
+export function LearningTargetsCard(){const access=useRepositoryAccess();return access.apiTransport?null:<LocalLearningTargetsCard/>;}
+function LocalLearningTargetsCard(){const access=useRepositoryAccess(),q=useRepositoryQuery(query);const [draft,setDraft]=useState<LearningTargets|null>(null);
  const mutation=useRepositoryMutation<{data:LearningTargets;revision:number},LearningTargets>((intent,operationId)=>access.repositories.learning.saveTargets?.(intent.data,{expectedRevision:intent.revision,operationId})??Promise.resolve(failure('unsupported','Saving targets is unavailable.')),commit=>{q.acceptCommit({data:commit.value,revision:commit.revision});setDraft(null);});
  const value=q.state.status==='ready'?q.state.value.data:blank,days=daysUntil(value.examDate,new Date());
  const close=()=>{if(!mutation.pending){setDraft(null);mutation.clear();}};

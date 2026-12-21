@@ -1,0 +1,1 @@
+export function LoadingIndicator({label='Loading…'}:{label?:string}){return <div className="bu-loading-indicator" role="status" aria-live="polite"><span>{label}</span><div className="bu-loading-track" aria-hidden="true"><span/></div></div>;}

@@ -6,6 +6,7 @@ import { Feedback } from '../components/ui/Feedback';
 import { Input } from '../components/ui/Input';
 import { PasswordField } from '../components/ui/PasswordField';
 import { Icon } from '../components/ui/Icon';
+import { apiAuthErrorMessage } from '../services/auth/apiAuthService';
 import { useAuth } from '../hooks/useAuth';
 import { loginDestination } from '../services/auth/loginDestination';
 import { useDevelopmentApplications } from '../runtime/DevelopmentApplicationContext';
@@ -62,7 +63,7 @@ export function LoginPage() {
           return;
         } catch { /* No applicant receipt: keep the ordinary pending message. */ }
       }
-      if (active.current) setError(result.reason === 'blocked' ? 'This account has been blocked. Please contact support.' : result.reason === 'pending' ? 'Your account is not active yet. Complete verification or wait for the application decision.' : result.reason === 'unavailable' ? 'This browser could not save your session.' : 'The email or user ID and password do not match.');
+      if (active.current) setError(result.reason === 'blocked' ? 'This account has been blocked. Please contact support.' : result.reason === 'pending' ? 'Your account is not active yet. Complete verification or wait for the application decision.' : result.reason === 'unavailable' ? (result.error ? apiAuthErrorMessage(result.error) : 'This browser could not save your session.') : 'The email or user ID and password do not match.');
     } catch { if (active.current) setError('Unable to log in. Please try again.'); }
     finally { finish(); }
   }
