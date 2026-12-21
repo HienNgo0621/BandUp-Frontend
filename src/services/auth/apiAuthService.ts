@@ -59,6 +59,9 @@ export function createApiAuthService(transport: HttpTransport) {
 
 export function apiAuthErrorMessage(error: DomainError) {
   switch (error.backend?.code) {
+    case 'ACCOUNT_DEACTIVATED': return 'This account has been blocked. Please contact support.';
+    case 'ORIGIN_NOT_ALLOWED': return 'This website is not authorized to sign in. Please contact support.';
+    case 'RATE_LIMITED': return 'Too many requests. Please try again later.';
     case 'INVALID_CREDENTIALS': return 'The email address or password is incorrect.';
     case 'EMAIL_TAKEN': return 'An account already uses this email address.';
   }

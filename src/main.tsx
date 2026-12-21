@@ -14,6 +14,7 @@ import './styles/listening-and-result-layout.css';
 import './styles/workspace-feature-layouts.css';
 import './styles/design-system.css';
 
+
 const rootElement = document.getElementById('root');
 
 if (!rootElement) {
@@ -41,3 +42,4 @@ import './styles/forum-grading-and-admin-layout.css';
 import './styles/moderation-and-table-layout.css';
 
 import './styles/workspace-interface.css';
+import "./styles/api-integration-layout.css";

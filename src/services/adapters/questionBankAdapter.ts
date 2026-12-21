@@ -20,7 +20,7 @@ const incomplete=(message:string)=>failure('invalid-state',message);
 const rawId=(r:Raw)=>id(r.id);
 const sortRows=(rows:unknown,field:string)=>records(rows).sort((a,b)=>nat(a[field])-nat(b[field]));
 const validKind=(v:unknown):v is Kind=>v==='test'||v==='section'||v==='forum';
-function rootView(kind:Kind,root:Raw,sections:Raw[]):AuthorTest{const test=kind==='forum'?forumView(root):objectiveView(root,sections,kind==='section');return{...test,apiState:rawStatus(root),apiBankKind:kind,apiVersion:JSON.stringify([root.updatedAt,...sections.map(s=>s.updatedAt)])};}
+function rootView(kind:Kind,root:Raw,sections:Raw[]):AuthorTest{const test=kind==='forum'?forumView(root):objectiveView(root,sections,kind==='section');return{...test,apiState:rawStatus(root),apiBankKind:kind,apiBankEditMode:kind==='forum'?(root.status==='DRAFT'?'FULL':'CONTENT_ONLY'):typeof root.editMode==='string'?root.editMode:undefined,apiVersion:JSON.stringify([root.updatedAt,...sections.map(s=>s.updatedAt)])};}
 export function questionBankAdapter(t:HttpTransport,uploads:ApiMediaUploads|undefined,principal:()=>Principal|null){
  const kindById=new Map<string,Kind>();const loaded=new Map<string,{root:Raw;sections:Raw[];view:AuthorTest}>();const writeGuards=new Map<string,string>();
  const admin=()=>principal()?.role==='admin';
@@ -46,7 +46,76 @@ export function questionBankAdapter(t:HttpTransport,uploads:ApiMediaUploads|unde
  const getIssues=(r:Raw)=>{try{return records(obj(r.publishCheck).issues).map(x=>`${x.path??''}: ${x.message??x.code??''}`).join('; ');}catch{return '';}};
  // Keep server identifiers. Existing editors allow content changes, but never reconstruct an entire test with DELETE+POST.
  // Multi-call writes have no server transaction. Stop after first failure and report the persisted entity ID.
+ // Draft-only structural edits. Plan all payloads before touching BE; resolve newly assigned IDs from returned parent details.
+ async function editDraftStructure(k:Kind,base:{root:Raw;sections:Raw[];view:AuthorTest},test:AuthorTest,publish:boolean){
+  const rid=test.id,original=base.view;
+  if(test.apiVersion!==original.apiVersion||test.skill!==original.skill||test.standalonePart!==original.standalonePart)throw Error('The existing skill and section kind cannot change.');
+  const fresh=unwrap(await load(k,rid),'Reload saved entity');
+  if(!same(fresh.root,base.root)||!same(fresh.sections,base.sections))throw Error('The server version changed. Close and reopen the editor.');
+  if(rawStatus(base.root)!=='Draft'||(k!=='forum'&&base.root.editMode!=='FULL'))throw Error('Structure can only change on an unlocked draft.');
+  const ids=<T extends {id:string}>(rows:T[])=>rows.map(x=>x.id);
+  const unique=(values:string[])=>{if(new Set(values).size!==values.length)throw Error('Duplicate editor identifiers.');};
+  const sameSet=(a:string[],b:string[])=>same([...a].sort(),[...b].sort());
+  const delta=(a:Dict,b:Dict,fields:string[]):Dict=>Object.fromEntries(fields.filter(f=>!same(a[f],b[f])).map(f=>[f,a[f]??null]));
+  const resolved=new Map<string,string>();const serverId=(local:string)=>resolved.get(local)??local;
+  type Work={label:string;run:()=>Promise<void>};const plan:Work[]=[];
+  function step(label:string,path:string,method:Method,body?:Dict){if(body&&!Object.keys(body).length&&method==='PATCH')return;if(body&&!bodyLimit(body))throw Error(label+': payload exceeds 1 MB.');plan.push({label,run:async()=>{unwrap(await change(path,method,body),label);}});}
+  function order(label:string,path:string,key:string,next:string[]){unique(next);plan.push({label,run:async()=>{const values=next.map(serverId);if(values.some(x=>!uuid.test(x)))throw Error('Unresolved server identifier');unwrap(await change(path,'PUT',{[key]:values}),label);}});}
+  function create(label:string,path:string,body:Dict,local:string,parent:string,readChildren:(r:Raw)=>Raw[]){
+   if(!bodyLimit(body))throw Error(label+': payload exceeds 1 MB.');
+   plan.push({label,run:async()=>{const before=unwrap(await readRaw(parent),label+' read parent');const existing=new Set(readChildren(before).map(rawId));const after=unwrap(await change(path,'POST',body),label);if(rawId(after)!==rawId(before))throw Error(label+': mismatched parent response');const added=readChildren(after).map(rawId).filter(x=>!existing.has(x));if(added.length!==1)throw Error(label+': cannot identify the newly created child');resolved.set(local,added[0]);}});
+  }
+  if(!sameSet(ids(test.sections),ids(original.sections)))throw Error('Adding/removing whole sections of a saved test requires a separate placement workflow.');
+  unique(ids(test.sections));
+  if(k==='forum'){
+   const dto=forumInput(test),previous=forumInput(original);
+   step('Update task / part',route(k,rid),'PATCH',delta(dto.section,previous.section,['title','category','coverImageUrl']));
+   const old=original.sections.flatMap(s=>s.question_groups.flatMap(g=>g.questions));const next=test.sections.flatMap(s=>s.question_groups.flatMap(g=>g.questions));unique(ids(next));
+   const oldById=new Map(old.map((q,i)=>[q.id,previous.questions[i]]));
+   for(const q of old)if(!next.some(n=>n.id===q.id))step('QB-36 delete question',`/admin/forum-questions/${q.id}`,'DELETE');
+   for(const [i,q] of next.entries()){const prior=oldById.get(q.id);if(prior)step('QB-35 edit question',`/admin/forum-questions/${q.id}`,'PATCH',delta(dto.questions[i],prior,Object.keys(dto.questions[i])));else create('QB-34 add question',`${route(k,rid)}/questions`,dto.questions[i],q.id,route(k,rid),r=>records(r.questions));}
+   if(!same(ids(old),ids(next)))order('QB-37 reorder questions',`${route(k,rid)}/question-order`,'questionIds',ids(next));
+  }else{
+   const skill=test.skill;if(skill!=='READING'&&skill!=='LISTENING')throw Error('Invalid skill');const td=testInput(test,pr12);
+   if(k==='test'){const root:Dict={};if(test.title!==original.title)root.title=td.title;if(pr12&&test.source!==original.source)root.source=td.source??null;step('Update test',route(k,rid),'PATCH',root);}
+   if(test.coverRef!==original.coverRef)step('Update cover',`${route(k,rid)}/cover`,'PUT',{coverImageUrl:test.coverRef??null});
+   const oldSection=new Map(original.sections.map((s,i)=>[s.id,{view:s,raw:base.sections[i]}]));
+   const oldGroupIds=new Set(original.sections.flatMap(s=>ids(s.question_groups)));const oldQuestionIds=new Set(original.sections.flatMap(s=>s.question_groups.flatMap(g=>ids(g.questions))));
+   for(const s of test.sections){const prior=oldSection.get(s.id)!;const old=prior.view,raw=prior.raw;
+    if(raw.editMode!=='FULL')throw Error('Section is not structurally editable.');
+    const dto=sectionInput(s,skill,pr12,k==='section'?test.title:s.apiTitle),prev=sectionInput(old,skill,pr12,k==='section'?original.title:old.apiTitle);
+    step('Update section',route('section',s.id),'PATCH',delta(dto,prev,['title','contentText','audioUrl','transcript']));
+    unique(ids(s.question_groups));
+    const rawGroups=records(raw.groups),oldGroups=new Map(old.question_groups.map(g=>[g.id,g]));
+    // A backend group with several multi-select prompts is projected as synthetic UI groups. Do not reinterpret or delete these IDs.
+    if(old.question_groups.some(g=>!uuid.test(g.id))||rawGroups.length!==old.question_groups.length)throw Error('Compound multi-select groups require a dedicated structural editor. No changes were saved.');
+    for(const g of old.question_groups)if(!s.question_groups.some(n=>n.id===g.id))step('QB-21 delete group',`/admin/question-groups/${g.id}`,'DELETE');
+    for(const g of s.question_groups){const before=oldGroups.get(g.id),input=groupInput(g);
+     if(!before){if(oldGroupIds.has(g.id))throw Error('Moving groups across sections is not supported.');create('QB-18 add group',`${route('section',s.id)}/groups`,input,g.id,route('section',s.id),r=>records(r.groups));continue;}
+     const rg=rawGroups.find(x=>rawId(x)===g.id);if(!rg)throw Error('Saved group missing.');const prev=groupInput(before);if(input.questionType!==rg.questionType)throw Error('Changing the type of a saved group is not supported.');
+     const gu=delta(input,prev,['instruction','content','imageUrl','sharedOptions']);
+     if(gu.sharedOptions!==undefined){const oldKeys=records(obj(rg.sharedOptions).options).map(x=>x.key),newKeys=records(obj(gu.sharedOptions).options).map(x=>x.key);if(!same(oldKeys,newKeys))throw Error('Changing existing shared choice keys requires a separate draft group.');}
+     const rawQuestions=sortRows(rg.questions,'questionOrder'),a=records(input.questions),b=records(prev.questions);
+     const multi=input.questionType==='MULTIPLE_CHOICE_MULTIPLE';
+     if(multi){if(rawQuestions.length!==1||a.length!==1||b.length!==1||!same(ids(g.questions),ids(before.questions)))throw Error('Changing multi-select mark count requires a new group.');step('Edit multi-select group',`/admin/question-groups/${g.id}`,'PATCH',gu);step('Edit multi-select question',`/admin/questions/${rawId(rawQuestions[0])}`,'PATCH',delta(a[0] as Dict,b[0] as Dict,['content','questionData','answerData','explanation']));continue;}
+     if(a.length!==g.questions.length||b.length!==before.questions.length||!same(rawQuestions.map(rawId),ids(before.questions)))throw Error('Question identifiers could not be verified.');
+     unique(ids(g.questions));const oldQ=new Map(before.questions.map((q,i)=>[q.id,b[i] as Dict]));
+     // Existing gap markers and question counts are validated together by BE. Reject structural gap edits instead of sending an invalid intermediate state.
+     if(input.questionType==='GAP_FILLING'&&!same(ids(g.questions),ids(before.questions)))throw Error('Changing the blank count of an existing group requires a new group; edit the whole group as a draft.');
+     step('QB-19 edit group',`/admin/question-groups/${g.id}`,'PATCH',gu);
+     for(const q of before.questions)if(!g.questions.some(n=>n.id===q.id))step('QB-24 delete question',`/admin/questions/${q.id}`,'DELETE');
+     for(const [i,q] of g.questions.entries()){const old=oldQ.get(q.id);if(old)step('QB-23 edit question',`/admin/questions/${q.id}`,'PATCH',delta(a[i] as Dict,old,['content','questionData','answerData','explanation']));else{if(oldQuestionIds.has(q.id))throw Error('Moving questions across groups is not supported.');create('QB-22 add question',`/admin/question-groups/${g.id}/questions`,a[i] as Dict,q.id,route('section',s.id),r=>records(records(r.groups).find(x=>rawId(x)===g.id)?.questions));}}
+     if(!same(ids(before.questions),ids(g.questions)))order('QB-20 reorder questions',`/admin/question-groups/${g.id}/question-order`,'questionIds',ids(g.questions));
+    }
+    if(!same(ids(old.question_groups),ids(s.question_groups)))order('QB-15 reorder groups',`${route('section',s.id)}/group-order`,'groupIds',ids(s.question_groups));
+   }
+   if(k==='test'&&!same(ids(original.sections),ids(test.sections)))order('QB-06 reorder sections',`${route(k,rid)}/section-order`,'sectionIds',ids(test.sections));
+  }
+  let label='save';try{for(const item of plan){label=item.label;await item.run();}if(publish){label='publish';await status(k,rid,'ACTIVE');}const saved=unwrap(await load(k,rid),'Read saved draft');loaded.set(rid,saved);return ok(saved.view);}catch(e){forget(rid);return incomplete(`${label} failed: ${safeError(e)}. Some requests may already be saved. Close and reopen ${rid}; inspect server state before retrying.`);}
+ }
+
  async function editExisting(k:Kind,base:{root:Raw;sections:Raw[];view:AuthorTest},test:AuthorTest,publish:boolean){
+  const structure=(x:AuthorTest)=>x.sections.map(s=>[s.id,s.question_groups.map(g=>[g.id,g.questions.map(q=>q.id)])]);if(!same(structure(test),structure(base.view)))return editDraftStructure(k,base,test,publish);
   const rid=test.id;const fresh=unwrap(await load(k,rid),'Reload saved entity');if(!same(fresh.root,base.root)||!same(fresh.sections,base.sections))throw Error('The server version changed. Close the editor and reopen before editing.');
   const original=base.view;if(test.apiVersion!==original.apiVersion||test.skill!==original.skill||test.standalonePart!==original.standalonePart||!same(test.sections.map(s=>s.id),original.sections.map(s=>s.id)))throw Error('Changing an existing test skill or section structure is not supported in this editor.');
   if(rawStatus(base.root)==='Published'&&k!=='forum')throw Error('Archive the published objective test before editing. Republish to update scores.');
@@ -77,7 +146,7 @@ export function questionBankAdapter(t:HttpTransport,uploads:ApiMediaUploads|unde
  }
  async function save(test:AuthorTest,publish:boolean):Promise<Result<AuthorTest>>{if(!admin())return denied();if(writeGuards.has(test.id))return incomplete(writeGuards.get(test.id)!);const issues=apiAuthorIssues(test,publish,pr12);if(issues.length)return failure('validation',issues.map(x=>x.message).join('; '));const existing=loaded.get(test.id);if(kindById.has(test.id)&&!existing)return incomplete('Reload this saved entity before editing.');
   let savedId:string|undefined;let creating=false;
-  try{const data=await uploadAll(test);if(existing)return editExisting(kindById.get(test.id)!,existing,data,publish);
+  try{const data=await uploadAll(test);if(existing)return await editExisting(kindById.get(test.id)!,existing,data,publish);
    let kind:Kind;let root:Raw;
    if(data.skill==='WRITING'||data.skill==='SPEAKING'){
     kind='forum';const dto=forumInput(data);creating=true;root=unwrap(await change(paths.forum,'POST',dto.section),'Create task / part');savedId=rawId(root);kindById.set(savedId,kind);for(const question of dto.questions)await checkedWrite(`${route(kind,savedId)}/questions`,'POST',question,'Add task question');

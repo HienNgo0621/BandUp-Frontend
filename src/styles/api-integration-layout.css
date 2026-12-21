@@ -1,0 +1,39 @@
+/* V5.1 browser regression fixes: small dialogs, listening illustrations, subjective pane headings. */
+.modal-panel:is(.modal-size-sm,.modal-size-md):not(.exam-options) > .modal-heading {padding:18px 22px 14px;gap:12px;align-items:center;}
+.modal-panel:is(.modal-size-sm,.modal-size-md):not(.exam-options) > .modal-content {padding:18px 22px;line-height:1.55;}
+.modal-panel:is(.modal-size-sm,.modal-size-md):not(.exam-options) > .modal-footer {padding:14px 22px 18px;gap:10px;}
+.modal-panel:is(.modal-size-sm,.modal-size-md) .modal-description {margin-top:6px;line-height:1.5;}
+.modal-panel:is(.modal-size-sm,.modal-size-md) .modal-content > label {display:grid;gap:6px;margin-block:10px;}
+.modal-panel:is(.modal-size-sm,.modal-size-md) .modal-content > p {margin-block:0 12px;overflow-wrap:anywhere;}
+.modal-panel:is(.modal-size-sm,.modal-size-md) .modal-content > p:last-child {margin-bottom:0;}
+.modal-panel:is(.modal-size-sm,.modal-size-md) .modal-close {display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+.bu-reading-shell[data-skill="Listening"] img.sq-illustration {display:block;width:auto;height:auto;max-width:min(100%,520px);max-height:320px;object-fit:contain;margin:12px auto 18px;}
+.exam-frame .subjective-pane > header.bu-reading-pane-heading {font-family:inherit;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;padding:6px 12px;}
+.exam-frame .subjective-pane > header.bu-reading-pane-heading > strong {font-family:inherit;font-size:inherit;font-weight:600;line-height:1.4;letter-spacing:inherit;}
+.subjective-pane .bu-reading-pane-heading .bu-flag-button {position:static;inset:auto;display:inline-flex;align-items:center;justify-content:center;padding:0;flex:0 0 32px;width:32px;height:32px;}
+.subjective-pane .bu-reading-pane-heading .bu-flag-button svg {display:block;margin:0;flex:none;}
+.bu-feed-post .bu-v51-speaking-summary {margin:6px 0 10px;line-height:1.45;}
+.bu-v51-edit-mode {display:block;margin-top:4px;line-height:1.4;font-weight:400;}
+@media(max-width:480px){.modal-panel:is(.modal-size-sm,.modal-size-md):not(.exam-options) > :is(.modal-heading,.modal-content,.modal-footer){padding-inline:16px;}.bu-reading-shell[data-skill="Listening"] img.sq-illustration{max-height:240px;}}
+
+/* Shared PR12 UI corrections. Retain BandUp tokens and existing layouts. */
+.bu-forum-avatar{overflow:hidden;flex-shrink:0}
+.bu-forum-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+body select.bu-compact-select:not([multiple]),body select.inp:not([multiple]){appearance:none;-webkit-appearance:none;padding-inline-end:36px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235F6E7B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:14px 14px!important}
+.bu-field-hint{display:block;font-size:12px;font-weight:400;line-height:1.4;color:var(--color-text-secondary,#64748b);margin-top:4px;max-width:100%;overflow-wrap:anywhere}
+body .modal-panel.qb-import-dialog{display:flex;flex-direction:column;max-height:min(90vh,850px);overflow:hidden}
+body .modal-panel.qb-import-dialog > .modal-heading,body .modal-panel.qb-import-dialog > .modal-footer{flex:0 0 auto;padding:12px 18px}
+body .modal-panel.qb-import-dialog > .modal-content{min-height:0;flex:1 1 auto;overflow:auto;padding:10px 18px}
+.qb-import-dialog .qb-import{display:flex;flex-direction:column;gap:8px;min-height:0}
+.qb-import-dialog .qb-import > p,.qb-import-dialog .qb-excel-bulk,.qb-import-dialog .qb-issue-toggle{margin:0}
+.qb-import-dialog .qb-excel-bulk{padding:8px;gap:8px;flex-wrap:wrap}
+.qb-import-dialog .qb-import-scroll{overflow:auto;max-height:44vh;min-height:100px}
+.qb-import-dialog .qb-import-scroll :is(th,td){padding:5px 6px;vertical-align:top}
+.qb-import-dialog .qb-import-scroll textarea{min-height:48px;height:52px;padding:5px 7px;line-height:1.35;resize:vertical}
+.qb-import-dialog .qb-import-scroll th:nth-child(-n+2){min-width:52px;width:52px}
+.bu-loading-indicator{width:min(100%,440px);margin:24px auto;display:grid;gap:10px;justify-items:center;padding:20px 16px;color:var(--color-primary,#0f766e);font:inherit;font-size:14px;line-height:1.5;text-align:center}
+.bu-loading-track{height:12px;width:100%;border:1px solid var(--color-primary,#0f766e);border-radius:999px;overflow:hidden;background:var(--color-brand-soft,#e7f5f1);position:relative;padding:2px}
+.bu-loading-track>span{display:block;height:100%;width:32%;border-radius:999px;background:repeating-linear-gradient(90deg,#0f766e 0 5px,#47b7a7 5px 8px);animation:bu-loading-sweep 1.25s ease-in-out infinite alternate;transform:translateX(0)}
+@keyframes bu-loading-sweep{to{transform:translateX(212%)}}
+@media(prefers-reduced-motion:reduce){.bu-loading-track>span{animation:none;width:100%;opacity:.65}}
+@media(max-width:600px){body .modal-panel.qb-import-dialog{max-height:94vh}.qb-import-dialog .qb-import-scroll{max-height:35vh}body .modal-panel.qb-import-dialog > :is(.modal-content,.modal-heading,.modal-footer){padding-inline:12px}}
