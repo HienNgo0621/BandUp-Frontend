@@ -14,7 +14,9 @@ function decodeAccount(payload: unknown) {
       !('email' in payload) || typeof payload.email !== 'string' ||
       !('role' in payload) || typeof payload.role !== 'string' || !Object.hasOwn(roles, payload.role) ||
       !('status' in payload) || payload.status !== 'ACTIVE') return null;
-  return { id: payload.id, email: payload.email, role: roles[payload.role as keyof typeof roles] };
+  const value=payload as Record<string,unknown>;
+  const teacherStatus=['NONE','PENDING','APPROVED','REJECTED'].includes(String(value.teacherStatus))?value.teacherStatus as User['teacherStatus']:value.teacherStatus===null?null:undefined;
+  return { id: payload.id, email: payload.email, role: roles[payload.role as keyof typeof roles],teacherStatus,verified:value.verified===true };
 }
 
 function decodeAuthUser(payload: unknown) {
@@ -47,6 +49,7 @@ export function createApiAuthService(transport: HttpTransport) {
       transport.request({ path: '/auth/login', method: 'POST', body: credentials(email, password), decode: decodeAuthUser }),
     register: (email: string, password: string) =>
       transport.request({ path: '/auth/register', method: 'POST', body: credentials(email, password), decode: decodeAuthUser }),
+    registerTeacher: (email:string,password:string,displayName:string)=>transport.request({path:'/auth/register-teacher',method:'POST',body:{...credentials(email,password),displayName:displayName.trim()},decode:decodeAuthUser}),
     me: (signal?: AbortSignal) => transport.request({ path: '/users/me', decode: decodeProfile, signal }),
     updateDisplayName(displayName: string, signal?: AbortSignal) {
       const name = displayName.trim();

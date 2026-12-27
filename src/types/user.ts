@@ -16,6 +16,8 @@ export interface User extends BaseEntity {
   email?: string;
   role: AppRole;
   status: AccountStatus;
+  teacherStatus?: 'NONE'|'PENDING'|'APPROVED'|'REJECTED'|null;
+  verified?: boolean;
   label: string;
   profile?: UserProfile;
 }

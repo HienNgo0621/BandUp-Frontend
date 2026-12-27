@@ -56,7 +56,7 @@ export type BackendAttempt = ActiveAttempt | SubmittedAttempt;
 export interface AttemptHistoryItem {
   id: string; mode: AttemptMode; skill: ObjectiveSkill;
   target: { id: string; title: string; part: number | null; practiceTestTitle: string | null };
-  score: number; maxScore: number; band: number | null; durationSeconds: number; submittedAt: number;
+  score: number; maxScore: number; band: number | null; correct?:number; incorrect?:number; unanswered?:number; durationSeconds: number; submittedAt: number;
 }
 export interface PracticeAttemptRepository {
   start(target: AttemptTarget): Promise<Result<ActiveAttempt>>;

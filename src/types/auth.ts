@@ -15,6 +15,8 @@ export interface AuthContextValue {
   logout: () => void | Promise<Result<void>>;
   logoutPending?: boolean;
   register?: (email: string, password: string, displayName?: string) => Promise<RegistrationResult>;
+  registerTeacher?: (email:string,password:string,displayName:string)=>Promise<RegistrationResult>;
+  refreshProfile?:()=>Promise<Result<User>>;
   updateDisplayName?: (name: string, signal?: AbortSignal) => Promise<Result<User>>;
   /** @deprecated Kept optional solely for older test and integration fixtures. */
   switchDemoAccount?: (userId: string) => Promise<AuthResult>;

@@ -1,3 +1,4 @@
+import {useOptionalRepositoryAccess} from '../../contexts/RepositoryIntegrationContext';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { ROLE_BASE_PATH, ROLE_NAVIGATION } from '../../data/navigation';
 import type { AppRole } from '../../types/common';
@@ -19,10 +20,10 @@ const groups:Record<'teacher'|'admin',{label:string;items:string[]}[]>= {
  ]
 };
 export function AppSidebar({ role, collapsed, onToggle }: { role: AppRole; collapsed: boolean; onToggle: () => void }) {
- const {user,logout}=useAuth();const navigate=useNavigate();if(role==='student')return null;
- const nav=ROLE_NAVIGATION[role];
+ const {user,logout}=useAuth();const navigate=useNavigate();const access=useOptionalRepositoryAccess();if(role==='student')return null;
+ const nav=ROLE_NAVIGATION[role].filter(i=>!access?.apiTransport||!['Notifications','Moderation'].includes(i.label)&&!i.to.endsWith('/help-management'));
  const assigned=new Set(groups[role].flatMap(g=>g.items));
- const sections=[...groups[role],{label:'Other',items:nav.filter(i=>!assigned.has(i.label)).map(i=>i.label)}].filter(g=>g.items.length);
+ const sections=[...groups[role],{label:'Other',items:nav.filter(i=>!assigned.has(i.label)).map(i=>i.label)}].map(g=>({...g,items:g.items.filter(label=>nav.some(i=>i.label===label))})).filter(g=>g.items.length);
  const roleTitle=role==='admin'?'Administrator':'Teacher';
  
  return <aside className={`sb app-sidebar bu-sidebar-compact ${collapsed?'sbc':''}`} aria-label="Workspace sidebar">

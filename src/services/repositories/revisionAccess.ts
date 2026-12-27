@@ -34,6 +34,7 @@ export interface RepositoryAccess {
   runtimeEnabled?: boolean;
   apiTransport?: HttpTransport;
   apiPracticeSources?: (skill:'Reading'|'Listening',signal?:AbortSignal)=>Promise<Result<string[]>>;
+  apiGradingQueue?:()=>Promise<Result<Revisioned<import('../domain/contracts').OwnedForumPost[]>>>;
   apiBankLifecycle?: (id:string,action:'publish'|'archive'|'delete'|'restore')=>Promise<Result<{id:string;message:string}>>;
   practiceCatalogue?: PracticeCatalogueRepository;
   practiceAttempts?: PracticeAttemptRepository;

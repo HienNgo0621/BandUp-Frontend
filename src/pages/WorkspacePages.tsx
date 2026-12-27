@@ -20,6 +20,7 @@ export function WorkspacePage({ role }: { role: AppRole }) {
   const { pathname } = useLocation(); const part = pathname.split('/').at(-1) ?? ''; const base = `/workspace/${role}`;
   const [query]=useSearchParams(); const access = useOptionalRepositoryAccess(); const section = pathname === base ? '' : part;
   if (role === 'student' && section === 'mocks' && (!access || access.runtimeEnabled)) return <><Heading instructions name="Mock Exams" text="Timed mock exams are not available yet."/><Link className="btn b1" to="/workspace/student/practice/reading">Practise Reading</Link></>;
+  if(access?.apiTransport&&['notes','study-plan','notifications','moderation','help-management'].includes(section))return <><Heading instructions name="Feature unavailable" text="This feature has no backend service yet."/><Link className="btn b4" to={base}>Back to your workspace</Link></>;
   if (access && section === 'forum') return <RepositoryForum key={(query.get('post')??'feed')+':'+(query.get('editGrade')??'')} initialPostId={query.get('post')??undefined} initialEditGrade={query.get('editGrade')==='1'}/>;
   if (access && role === 'admin' && section === 'moderation') return <ModerationPage/>;
   if (access?.runtimeEnabled && role==='student' && pathname.startsWith(base+'/practice/') && (section==='writing'||section==='speaking')) return <MockSubjectiveLibrary key={section} skill={section==='writing'?'Writing':'Speaking'}/>;

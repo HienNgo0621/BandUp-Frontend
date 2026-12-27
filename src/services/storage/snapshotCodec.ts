@@ -15,7 +15,7 @@ type OptionalFields<T> = { [K in keyof T as {} extends Pick<T, K> ? K : never]-?
 // Compile-time checked against the accepted guards. This is serialization
 // metadata, not another validator: the normalized snapshot is still validated.
 const optionalFields: { [K in keyof typeof guards]: OptionalFields<Guarded<(typeof guards)[K]>> } = {
-  users: { email: true, profile: true, createdAt: true, updatedAt: true },
+  users: { email: true, profile: true, teacherStatus:true,verified:true, createdAt: true, updatedAt: true },
   notes: { example: true, source: true, dateLabel: true, reference: true }, task: {},
   questionBank: { lifecycle:true, source: true, questionCount: true, durationMinutes: true, sections: true, authoring: true, mockDefinition: true, createdAt: true, updatedAt: true },
   submissions: { visibility: true, content: true, durationSeconds: true, relatedForumPostId: true, taskId: true, updatedAt: true },

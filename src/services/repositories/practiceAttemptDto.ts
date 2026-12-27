@@ -243,6 +243,7 @@ export function attemptHistoryDto(value: unknown): CataloguePage<AttemptHistoryI
       target: { id: id(target.id), title: text(target.title), part: nullable(target.part, value => integer(value, 1)), practiceTestTitle: nullable(target.practiceTestTitle, text) },
       score: integer(row.score), maxScore: integer(row.maxScore), band: nullable(row.band, finite),
       durationSeconds: integer(row.durationSeconds), submittedAt: time(row.submittedAt),
+      ...(row.correct!==undefined&&row.incorrect!==undefined&&row.unanswered!==undefined?{correct:integer(row.correct),incorrect:integer(row.incorrect),unanswered:integer(row.unanswered)}:{}),
     };
   });
   const pageSize = integer(dto.pageSize, 1), total = integer(dto.total);

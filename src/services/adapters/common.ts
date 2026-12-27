@@ -1,7 +1,8 @@
 import { failure, type Result } from '../domain/contracts';
 import type { JsonValue } from '../../types/common';
 import type { HttpTransport } from '../http/httpTransport';
-export const pr12 = import.meta.env.VITE_BANDUP_BE_PR12 === 'true';
+// PR12 is part of the 27 Dec backend contract. Explicit false is a deployment rollback switch.
+export const pr12 = import.meta.env.VITE_BANDUP_BE_PR12 !== 'false';
 export const ok = <T>(value:T):Result<T> => ({ok:true,value});
 export const unavailable = (feature:string) => failure('unsupported',`${feature} is not available from the current backend.`);
 export const pending = (feature:string) => failure('unsupported',`${feature} requires backend PR #12 deployment.`);

@@ -1,3 +1,4 @@
+import {useOptionalRepositoryAccess} from '../../contexts/RepositoryIntegrationContext';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { PUBLIC_PRACTICE_ITEMS, ROLE_BASE_PATH, ROLE_LABELS, ROLE_NAVIGATION } from '../../data/navigation';
@@ -17,8 +18,9 @@ export function AppHeader({ role, onOpenMobileNav }: { role: AppRole; onOpenMobi
   const accountButton = useRef<HTMLButtonElement>(null);
   const practiceButton = useRef<HTMLButtonElement>(null);
   const base = ROLE_BASE_PATH[role]; const { user, logout } = useAuth(); const navigate = useNavigate();
+  const access=useOptionalRepositoryAccess();
   const primary = ROLE_NAVIGATION[role].filter(item => role === 'student' ? ['Home','Forum'].includes(item.label) : role === 'teacher' ? ['Home','Forum','Grading History'].includes(item.label) : ['Home','Forum','Users','Teachers','Moderation','Question Bank'].includes(item.label));
-  const accountLinks = role === 'student' ? ROLE_NAVIGATION.student.filter(item => !['Home','Forum','Notifications','About','Contact'].includes(item.label)) : [];
+  const accountLinks = role === 'student' ? ROLE_NAVIGATION.student.filter(item => !['Home','Forum','Notifications','About','Contact'].includes(item.label)&&(!access?.apiTransport||item.label!=='Notes')) : [];
   useEffect(() => {
     const outside = (event: MouseEvent) => {
       if (!(event.target instanceof Node)) return;
@@ -43,7 +45,7 @@ export function AppHeader({ role, onOpenMobileNav }: { role: AppRole; onOpenMobi
         {practiceOpen && <div className="nav-dropdown card">{PUBLIC_PRACTICE_ITEMS.map(item=><NavLink key={item.to} to={`${base}${item.to}`} className="nav-dropdown-link" onClick={()=>setPracticeOpen(false)}>{item.icon && <Icon name={item.icon} size={17}/>} {item.label}</NavLink>)}</div>}
       </div><NavLink to={`${base}/forum`} className={navClass}>Forum</NavLink><NavLink to={base+"/about"} className={navClass}>About</NavLink><NavLink to={base+"/contact"} className={navClass}>Contact</NavLink></> : primary.map(item=><NavLink key={item.to} to={item.to} end={item.end} className={navClass}>{item.label}</NavLink>)}
     </nav>
-    <div className="app-header-actions"><NotificationMenu role={role} presentation="header"/><div className="account-menu-wrap" ref={accountRef}>
+    <div className="app-header-actions">{!access?.apiTransport&&<NotificationMenu role={role} presentation="header"/>}<div className="account-menu-wrap" ref={accountRef}>
       <button ref={accountButton} className="app-user-summary account-menu-trigger" type="button" aria-label="Account menu" aria-expanded={accountOpen} onClick={()=>{setAccountOpen(v=>!v);setPracticeOpen(false);}}><AccountAvatar className="app-user-avatar" name={user?.name || 'Member'} photo={user?.profile?.avatarDataUrl}/><Icon name="chevron-down" size={15}/></button>
       {accountOpen && <div className="account-menu card"><div className="bu-v10-account-identity"><strong>{user?.name}</strong><small>{user?.label ?? ROLE_LABELS[role]}</small></div><nav aria-label="Account navigation">
         <NavLink to={`${base}/account`} onClick={()=>setAccountOpen(false)}><Icon name="user" size={17}/> My Account</NavLink>

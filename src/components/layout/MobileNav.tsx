@@ -1,3 +1,4 @@
+import {useOptionalRepositoryAccess} from '../../contexts/RepositoryIntegrationContext';
 import { useEffect, useRef } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { PUBLIC_PRACTICE_ITEMS, ROLE_BASE_PATH, ROLE_LABELS, ROLE_NAVIGATION } from '../../data/navigation';
@@ -13,7 +14,7 @@ export interface MobileNavProps {
 }
 
 export function MobileNav({ role, open, onClose }: MobileNavProps) {
-  const { logout } = useAuth();
+  const { logout } = useAuth();const access=useOptionalRepositoryAccess();const nav=ROLE_NAVIGATION[role].filter(i=>!access?.apiTransport||!['Notes','Notifications','Moderation'].includes(i.label)&&!i.to.endsWith('/help-management'));
   const navigate = useNavigate();
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef(onClose);
@@ -54,7 +55,7 @@ export function MobileNav({ role, open, onClose }: MobileNavProps) {
         <nav className="mobile-app-nav">
           {role === 'student' ? (
             <>
-              {ROLE_NAVIGATION[role].slice(0, 1).map((item) => (
+              {nav.slice(0, 1).map((item) => (
                 <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `nav ${isActive ? 'on' : ''}`} onClick={onClose}>
                   {item.icon ? <Icon name={item.icon} size={19} /> : null}
                   <span>{item.label}</span>
@@ -67,14 +68,14 @@ export function MobileNav({ role, open, onClose }: MobileNavProps) {
                   <span>{item.label}</span>
                 </NavLink>
               ))}
-              {ROLE_NAVIGATION[role].slice(1).map((item) => item.label === 'Notifications' ? <NotificationMenu key={item.to} role={role} presentation="mobile" onNavigate={onClose} /> : (
+              {nav.slice(1).map((item) => item.label === 'Notifications' ? <NotificationMenu key={item.to} role={role} presentation="mobile" onNavigate={onClose} /> : (
                 <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `nav ${isActive ? 'on' : ''}`} onClick={onClose}>
                   {item.icon ? <Icon name={item.icon} size={19} /> : null}
                   <span>{item.label}</span>
                 </NavLink>
               ))}
             </>
-          ) : ROLE_NAVIGATION[role].map((item) => item.label === 'Notifications' ? <NotificationMenu key={item.to} role={role} presentation="mobile" onNavigate={onClose} /> : (
+          ) : nav.map((item) => item.label === 'Notifications' ? <NotificationMenu key={item.to} role={role} presentation="mobile" onNavigate={onClose} /> : (
             <NavLink
               key={item.to}
               to={item.to}

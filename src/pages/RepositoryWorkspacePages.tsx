@@ -1,3 +1,4 @@
+import {ApiAdminApplications} from './ApiAdminApplications';
 import {EditHistoryGrade} from './EditHistoryGrade';
 import type {OwnedGrade} from '../services/domain/contracts';
 import {RepositoryNotesPage} from './RepositoryNotesPage';
@@ -97,11 +98,13 @@ function RepositoryStudyPlan() {
 }
 function RepositoryTeacherHome() {
   const g = useRepositoryQuery(grades); const forum = useRepositoryQuery(posts);
+  const access=useRepositoryAccess();const [queue,setQueue]=useState<import('../services/domain/contracts').OwnedForumPost[]>([]),[queueError,setQueueError]=useState('');
+  useEffect(()=>{let active=true;if(access.apiGradingQueue)void access.apiGradingQueue().then(r=>{if(active){if(r.ok)setQueue(r.value.data);else setQueueError(r.error.message);}});return()=>{active=false;};},[access]);
   if (g.state.status !== 'ready' || forum.state.status !== 'ready') return <ReadState name="Teacher / Volunteer Home" states={[g.state, forum.state]}
     retry={() => { void g.refresh(); void forum.refresh(); }}/>
   // In the local mock only, the visible forum projection supplies the grading queue.
   // No legacy snapshots or live grading API are used.
-  return <TeacherDashboard grades={g.state.value.data} posts={forum.state.value.data}/>;
+  return <TeacherDashboard grades={g.state.value.data} posts={forum.state.value.data} queue={access.apiTransport?queue:undefined} queueError={queueError}/>;
 }
 function RepositoryGradingHistory() {
   const q = useRepositoryQuery(grades);
@@ -129,6 +132,7 @@ export function RepositoryWorkspacePage({ role, section }: { role: AppRole; sect
   if (section === 'notifications') return <RepositoryNotifications/>;
   if (role === 'admin' && section === '') return <AdminOverview/>;
   if (role === 'admin' && section === 'question-bank') return <QuestionBankInventory/>;
+  if(role==='admin'&&access.apiTransport&&(section==='applications'||section==='teachers'))return <ApiAdminApplications/>;
   if (role === 'admin') return section === 'applications' && !access.runtimeEnabled ? <RepositoryApplications/> : <RepositoryAccounts teachers={section === 'teachers'||section==='applications'}/>;
   if (role === 'teacher') return section === '' ? <RepositoryTeacherHome/> : <RepositoryGradingHistory/>;
   switch (section) {
