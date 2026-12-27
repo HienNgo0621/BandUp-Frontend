@@ -4,7 +4,7 @@
 
 Đây là phần giao diện người dùng của BandUp IELTS, phục vụ học viên luyện tập bốn kỹ năng Nghe, Nói, Đọc, Viết; giáo viên tham gia phản hồi bài làm; và quản trị viên quản lý nội dung.
 
-> Chế độ chạy mặc định sử dụng dữ liệu mô phỏng (mock) trên trình duyệt.
+> Chế độ chạy mặc định kết nối API BandUp đang triển khai. Dữ liệu không được thay bằng mock khi API lỗi. Chế độ mock chỉ dùng riêng cho phát triển giao diện với `npm run dev:mock`.
 
 ## Mục lục
 
@@ -20,9 +20,9 @@
 
 | Đối tượng | Khu vực chức năng |
 | --- | --- |
-| Khách | Xem thư viện luyện tập, bài mẫu, diễn đàn và các trang giới thiệu, liên hệ, trợ giúp. |
-| Học viên | Luyện tập bốn kỹ năng IELTS, tham gia diễn đàn, quản lý ghi chú, thông báo và tài khoản. |
-| Giáo viên | Phản hồi bài làm trên diễn đàn, xem lịch sử chấm bài, quản lý thông báo và tài khoản. |
+| Khách | Xem thư viện luyện tập, diễn đàn và các trang giới thiệu, liên hệ, trợ giúp. |
+| Học viên | Luyện tập bốn kỹ năng IELTS, tham gia diễn đàn, theo dõi lịch sử, mục tiêu học và tài khoản. |
+| Giáo viên | Phản hồi bài làm trên diễn đàn, xem lịch sử chấm bài, quản lý tài khoản. |
 | Quản trị viên | Quản lý người dùng, giáo viên, ngân hàng câu hỏi, diễn đàn và nội dung trợ giúp. |
 
 Bài thi thử kết hợp nhiều kỹ năng (Mock Tests) hiện đang tắt theo [cấu hình tính năng](src/data/featureFlags.ts).
@@ -71,6 +71,10 @@ Chi tiết các thư viện nằm trong [package.json](package.json).
 
 4. Mở **http://localhost:5190/** trên trình duyệt.
 
+## Kết nối backend
+
+Vite chuyển tiếp `/api/v1` đến `https://bandup-be.onrender.com` khi chạy dev/preview. Khi triển khai FE, cấu hình reverse proxy cùng origin cho `/api/v1` (khuyến nghị cookie) hoặc đặt `VITE_API_BASE_URL` đến base API được BE cho phép credential/CORS. BE cần cho phép origin FE thật, và đặt APP_URL đúng domain FE để link email hoạt động. Không lưu tài khoản/mật khẩu vào mã nguồn.
+
 ## Sử dụng
 
 ### Khám phá ứng dụng
@@ -97,7 +101,7 @@ Xem các tuyến trang khác trong [cấu hình bộ định tuyến](src/app/ro
 | `npm run typecheck` | Kiểm tra kiểu dữ liệu TypeScript. |
 | `npm test` | Chạy bộ kiểm thử. |
 | `npm run test:watch` | Chạy kiểm thử và theo dõi thay đổi. |
-| `npm run build` | Kiểm tra TypeScript và tạo bản dựng ở chế độ `bandup`. |
+| `npm run build` | Kiểm tra TypeScript và tạo bản dựng ở chế độ `api`. |
 | `npm run preview` | Xem trước bản dựng tại `http://localhost:5190/`. |
 
 Để xem bản dựng trên máy:

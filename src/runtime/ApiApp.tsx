@@ -147,6 +147,24 @@ export function ApiApp({ baseUrl }: { baseUrl: string }) {
       setRegistrationWarning(nameUnconfirmed);
       return { ok: true, user: result.value };
     },
+    async registerTeacher(email,password,displayName){
+      let created=false;
+      const result=await transport.changeSession(async http=>{
+        const registration=await createApiAuthService(http).registerTeacher(email,password,displayName);
+        if(!registration.ok)return registration;
+        created=true;
+        const profile=await signIn(http,email,password);
+        if(profile.ok&&(profile.value.id!==registration.value.id||profile.value.role!=='teacher'))return failure('invalid-state','The active account changed. Sign in again.');
+        return profile;
+      });
+      if(!result.ok)return {ok:false,created,error:result.error};
+      confirmUser(result.value);return {ok:true,user:result.value};
+    },
+    async refreshProfile(){
+      const result=await createApiAuthService(transport).me();
+      if(result.ok&&result.value.id===user?.id)setSession(current=>current.status==='ready'&&current.user?.id===result.value.id?{...current,user:result.value}:current);
+      return result;
+    },
     async logout() {
       if (logoutInProgress.current) return failure('not-ready', 'Sign-out is already in progress.');
       logoutInProgress.current = true;

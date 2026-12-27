@@ -54,7 +54,7 @@ export function ProfilePage() {
           <div className="profile-avatar-wrap"><AccountAvatar className="profile-initials" name={name} photo={photo}/>
             {photo&&<button type="button" className="profile-photo-reset" aria-label="Use default avatar" title="Use default avatar" disabled={locked} onClick={()=>{mutation.clear();setPhotoError('');setDraft(old=>({...old,name:old?.name??account.name,base:old?.base??current,avatarDataUrl:null}));}}><Icon name="x" size={13}/></button>}
           </div>
-          <div className="profile-identity"><div className="bu-profile-badges"><small className="profile-role">{roles[account.role]}</small>{account.role==='teacher'&&<TeacherAchievement teacherId={account.id} labels={[account.label,account.profile?.label]}/>}</div><h3 className="profile-name">{account.name}</h3><p>{account.email??'Email not provided'} <span aria-hidden="true">·</span> <span className="profile-status">{account.status}</span></p></div>
+          <div className="profile-identity"><div className="bu-profile-badges"><small className="profile-role">{roles[account.role]}</small>{account.role==='teacher'&&!access.apiTransport&&<TeacherAchievement teacherId={account.id} labels={[account.label,account.profile?.label]}/>}</div><h3 className="profile-name">{account.name}{account.verified&&<span title="Verified teacher" aria-label="Verified teacher"> ✓</span>}</h3><p>{account.email??'Email not provided'} <span aria-hidden="true">·</span> <span className="profile-status">{account.status}</span></p></div>
           <div className="profile-photo-action">
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Profile photo file" disabled={locked} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file&&!locked)void choosePhoto(file,current);}}/>
             <Button size="sm" className="profile-photo-button" variant="outline" disabled={locked} busy={preparing} onClick={()=>fileInput.current?.click()}>Choose photo</Button>
@@ -69,6 +69,6 @@ export function ProfilePage() {
         {mutation.error&&<Feedback tone="error">{mutation.error.message}</Feedback>}
         {mutation.saved&&!draft&&<Feedback tone="success">Profile saved.</Feedback>}
         <div className="profile-actions"><Button type="submit" busy={busy} disabled={!draft||!valid||!changed||locked}>Save changes</Button>{(draft||preparing||photoError)&&<Button type="button" variant="outline" disabled={busy} onClick={reload}>{conflict||mutation.error?'Reload profile':'Cancel'}</Button>}</div>
-      </form></Card>{account.role==='teacher'&&<TeacherEvidencePanel key={account.id} userId={account.id} owner disabled={!!draft||locked}/>}<AccountSecurityPanel key={account.id}/>
+      </form></Card>{account.role==='teacher'&&!access.apiTransport&&<TeacherEvidencePanel key={account.id} userId={account.id} owner disabled={!!draft||locked}/>}<AccountSecurityPanel key={account.id}/>
   </section></>;
 }

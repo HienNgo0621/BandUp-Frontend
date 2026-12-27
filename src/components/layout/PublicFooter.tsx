@@ -1,3 +1,4 @@
+import { BrandMark } from './BrandMark';
 import { Link } from 'react-router-dom';
 import { PUBLIC_ABOUT_ITEMS, PUBLIC_COMMUNITY_ITEMS, PUBLIC_HELP_ITEM, PUBLIC_JOIN_ITEMS, PUBLIC_PRACTICE_ITEMS } from '../../data/navigation';
 
@@ -41,7 +42,7 @@ export function PublicFooter({
       <div className="public-footer-grid">
         <div className="public-footer-about">
           <p className="footer-brand">
-            <span className="logo-mark">BU</span>
+            <BrandMark/>
             <span>BandUp IELTS</span>
           </p>
           <p>A non-profit IELTS practice community.</p>

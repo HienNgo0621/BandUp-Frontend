@@ -1,3 +1,5 @@
+import {ApiPasswordRecovery} from './ApiAccountFlows';
+import {useOptionalRepositoryAccess} from '../contexts/RepositoryIntegrationContext';
 import {useState,type FormEvent} from 'react';
 import {Link,useLocation} from 'react-router-dom';
 import {AuthLayout} from '../components/layout/AuthLayout';
@@ -6,7 +8,8 @@ import {Button} from '../components/ui/Button';
 import {developmentRequested} from '../runtime/developmentMode';
 
 /** No recovery-token verification or account mutation exists in this FE-only flow. */
-export function ResetPasswordPreview(){
+export function ResetPasswordPreview(){const access=useOptionalRepositoryAccess();return access?.apiTransport?<ApiPasswordRecovery reset/>:<LocalResetPasswordPreview/>;}
+function LocalResetPasswordPreview(){
  const {search}=useLocation();
  const demo=developmentRequested()&&new URLSearchParams(search).get('preview')==='1';
  const [password,setPassword]=useState(''),[confirmation,setConfirmation]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('');

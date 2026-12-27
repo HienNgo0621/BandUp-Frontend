@@ -63,7 +63,7 @@ export const finalizedResult = (v: unknown): v is FinalizedExamResult => result(
   ([v.score, v.band, v.correct, v.incorrect, v.unanswered].some(number) || Object.keys(v.skillScores ?? {}).length > 0);
 export const guards = {
   users: shape<User>({ id, name: text, role: oneOf('student', 'teacher', 'admin'),
-    status: oneOf('active', 'blocked', 'muted', 'pending', 'unknown'), label: text, email: optional(text), profile: optional(profile), ...timestamps }),
+    status: oneOf('active', 'blocked', 'muted', 'pending', 'unknown'), label: text, email: optional(text), profile: optional(profile), teacherStatus:optional(nullable(oneOf('NONE','PENDING','APPROVED','REJECTED'))),verified:optional(bool), ...timestamps }),
   notes: shape<Omit<LearningNote, 'id'> & { id: string }>({ id, type: oneOf('Vocabulary', 'Grammar', 'Mistake', 'Other'), heading: text,
     meaning: text, example: optional(text), source: optional(text), dateLabel: optional(text), reference: optional(reference) }),
   task: shape<Omit<StudyTask, 'id'> & { id: string }>({ id, title: text, skill: oneOf('Reading', 'Listening', 'Writing', 'Speaking', 'Notes', 'Other'),

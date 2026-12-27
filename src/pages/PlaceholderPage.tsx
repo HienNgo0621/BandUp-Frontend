@@ -1,3 +1,4 @@
+import { BrandMark } from '../components/layout/BrandMark';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Badge } from '../components/ui/Badge';
@@ -45,7 +46,7 @@ export function PlaceholderPage({
           <p className="placeholder-description">{description}</p>
         </div>
         <div className="placeholder-mark" aria-hidden="true">
-          <span className="logo-mark">BU</span>
+          <BrandMark/>
         </div>
       </div>
 

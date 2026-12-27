@@ -51,7 +51,7 @@ export type OwnedAttempt = Omit<ExamSession, 'status' | 'stage' | 'result'> & Ow
   { status: Exclude<ExamSession['status'], 'completed'>; stage: ExamSession['stage']; result?: ExamResult }
 );
 export type OwnedSubmission = Submission & OwnedRecord;
-export type OwnedForumPost = ForumPost & OwnedRecord & {viewerLiked?:boolean;graded?:boolean;forumAssessment?:boolean;assessmentSkill?:Skill;practiceAnswers?:PracticeAnswer[];practiceReview?:PracticeReview;reviewable?:boolean;gradeEditable?:boolean;practiceGrade?:{bandScore:number;feedback:string;rubricScores?:number[];teacherName:string};practiceOwner?:{editableAnswers?:PracticeAnswer[];visibility:SubmissionVisibility;canDelete?:boolean}; authorAvatarUrl?:string; apiSectionId?:string; apiPermissions?:{canEdit:boolean;canDelete:boolean;canChangeVisibility:boolean;canComment:boolean;canVote:boolean} };
+export type OwnedForumPost = ForumPost & OwnedRecord & {viewerLiked?:boolean;graded?:boolean;forumAssessment?:boolean;assessmentSkill?:Skill;practiceAnswers?:PracticeAnswer[];practiceReview?:PracticeReview;reviewable?:boolean;gradeEditable?:boolean;practiceGrade?:{bandScore:number;feedback:string;rubricScores?:number[];teacherName:string;verified?:boolean;editedAt?:number};practiceOwner?:{editableAnswers?:PracticeAnswer[];visibility:SubmissionVisibility;canDelete?:boolean}; authorAvatarUrl?:string; apiSectionId?:string; apiEditedAt?:string|null; apiGrade?:OwnedGrade; apiBand?:number; apiDuration?:number; apiPriority?:number; apiWaitingHours?:number; apiWordCount?:number; apiPermissions?:{canEdit:boolean;canDelete:boolean;canChangeVisibility:boolean;canComment:boolean;canVote:boolean} };
 export type OwnedGrade = GradingRecord & OwnedRecord & {submissionPostId?:string;submissionTitle?:string;gradeEditable?:boolean;ownFeedbackEditable?:boolean;submissionSkill?:string};
 export type OwnedApplication = VolunteerApplication & OwnedRecord;
 export type AccountView = Omit<User, 'profile'> & { profile?: Pick<UserProfile, 'shortName' | 'label' | 'joinedAt' | 'avatarDataUrl'>; professionalProfile?: TeacherProfessionalProfile };
@@ -140,7 +140,7 @@ export interface ForumRepository {
   // Post and linked submission visibility must change in one commit.
   setVisibility(postId: string, visibility: SubmissionVisibility, options: WriteOptions): WriteResult<OwnedForumPost>;
 }
-export interface GradePracticeInput {editExisting?:boolean;assessmentSkill?:'Writing'|'Speaking';bandScore:number;rubricScores:number[];feedback:string}
+export interface GradePracticeInput {apiEditedAt?:string|null;editExisting?:boolean;assessmentSkill?:'Writing'|'Speaking';bandScore:number;rubricScores:number[];feedback:string}
 export interface GradingRepository {
   reviseOwnGrade?(gradeId:string,input:GradePracticeInput,options:WriteOptions):WriteResult<OwnedGrade>;
   gradePractice?(postId:string,input:GradePracticeInput,options:WriteOptions):WriteResult<OwnedGrade>;

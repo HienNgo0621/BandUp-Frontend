@@ -3,9 +3,9 @@ import type { User } from '../../types/user';
 import type { AccountView, DomainRepositories, Principal, Result } from '../domain/contracts';
 import { failure } from '../domain/contracts';
 import type { HttpTransport } from '../http/httpTransport';
-import { date, decode, id, obj, ok, pending, pr12, putMedia, readPage, remote, str, unavailable, uploadTicket } from './common';
+import { apiAvatarProfile, date, decode, id, obj, ok, pending, pr12, putMedia, readPage, remote, str, unavailable, uploadTicket } from './common';
 export function mapAccount(v:unknown):AccountView{
- const x=obj(v);const roles={STUDENT:'student',TEACHER:'teacher',ADMIN:'admin'} as const;const role=roles[str(x.role) as keyof typeof roles];if(!role||!['ACTIVE','DEACTIVATED'].includes(str(x.status)))throw Error('Invalid account');const createdAt=date(x.createdAt);const email=str(x.email);return{id:id(x.id),role,status:x.status==='ACTIVE'?'active':'blocked',name:typeof x.displayName==='string'&&x.displayName.trim()?x.displayName:email,email,label:ROLE_LABELS[role],createdAt,...(x.updatedAt!==undefined?{updatedAt:date(x.updatedAt)}:{}),profile:{joinedAt:createdAt,avatarDataUrl:remote(x.avatarUrl)}};
+ const x=obj(v);const roles={STUDENT:'student',TEACHER:'teacher',ADMIN:'admin'} as const;const role=roles[str(x.role) as keyof typeof roles];if(!role||!['ACTIVE','DEACTIVATED'].includes(str(x.status)))throw Error('Invalid account');const createdAt=date(x.createdAt);const email=str(x.email);return{id:id(x.id),role,status:x.status==='ACTIVE'?'active':'blocked',name:typeof x.displayName==='string'&&x.displayName.trim()?x.displayName:email,email,teacherStatus:['NONE','PENDING','APPROVED','REJECTED'].includes(String(x.teacherStatus))?x.teacherStatus as User['teacherStatus']:x.teacherStatus===null?null:undefined,verified:x.verified===true,label:ROLE_LABELS[role],createdAt,...(x.updatedAt!==undefined?{updatedAt:date(x.updatedAt)}:{}),profile:{joinedAt:createdAt,...apiAvatarProfile(x.avatarUrl)}};
 }
 export function accountAdapter(transport:HttpTransport,principal:()=>Principal|null,me:()=>Promise<Result<User>>,onProfile?:(profile:User)=>void){
  const manage=async():Promise<Result<AccountView[]>>=>{if(principal()?.role!=='admin')return failure('forbidden','Admin access required.');if(!pr12)return pending('User management');return readPage(transport,'/admin/users',mapAccount);};
