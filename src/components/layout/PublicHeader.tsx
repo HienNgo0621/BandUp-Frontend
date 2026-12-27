@@ -1,3 +1,4 @@
+import { BrandMark } from './BrandMark';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { AuthContext } from '../../contexts/AuthContext';
 import { ROLE_BASE_PATH } from '../../data/navigation';
@@ -30,7 +31,7 @@ export function PublicHeader() {
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', outside); };
   }, [mobileOpen, practiceOpen]);
   return <header className="public-header"><div className="public-header-inner">
-    <Link to={home} className="brand-lockup" onClick={closeMenus} aria-label="BandUp IELTS home"><span className="logo-mark">BU</span><span>BandUp IELTS</span></Link>
+    <Link to={home} className="brand-lockup" onClick={closeMenus} aria-label="BandUp IELTS home"><BrandMark/><span>BandUp IELTS</span></Link>
     <nav className="public-desktop-nav" aria-label="Main navigation">
       <NavLink to={home} end className={({isActive})=>getNavClass(isActive)} onClick={closeMenus}>Home</NavLink>
       <div className="nav-dropdown-wrap" ref={practiceWrap}>

@@ -100,3 +100,7 @@ body .bu-v10-shell .qb-row-actions .btn.ico svg,body .bu-help-actions>.btn svg{w
 .bu-embedded-contact .contact-grid{grid-template-columns:minmax(0,1fr)}
 .bu-embedded-contact{padding:0;max-width:none;width:100%;margin:0}
 .bu-embedded-contact .contact-form{box-shadow:none;padding:0;border:0}
+
+/* Login-only brand mark above the heading; other account forms are unchanged. */
+body .bu-auth-soft .bu-login-brand{display:flex;justify-content:center;align-items:center;margin-bottom:var(--bu-rs-4)}
+body .bu-auth-soft .bu-login-brand .logo-mark.bu-brand-image{width:clamp(58px,15vw,76px);height:clamp(58px,15vw,76px);padding:0}

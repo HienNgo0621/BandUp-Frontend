@@ -4,8 +4,10 @@ export interface UserProfile {
   shortName?: string;
   label?: string;
   joinedAt?: number;
-  /** Bounded local mock raster; production media uses a server contract. */
+  /** Legacy UI photo field: local raster in mock mode, persisted HTTPS URL in API mode. */
   avatarDataUrl?: string;
+  /** Backend avatar URL, null when no photo is set. */
+  avatarUrl?: string | null;
   details?: Record<string, JsonValue>;
   [key: string]: JsonValue | undefined;
 }

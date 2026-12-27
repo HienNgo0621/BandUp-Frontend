@@ -1,3 +1,4 @@
+import { BrandMark } from './BrandMark';
 import {useOptionalRepositoryAccess} from '../../contexts/RepositoryIntegrationContext';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { ROLE_BASE_PATH, ROLE_NAVIGATION } from '../../data/navigation';
@@ -27,7 +28,7 @@ export function AppSidebar({ role, collapsed, onToggle }: { role: AppRole; colla
  const roleTitle=role==='admin'?'Administrator':'Teacher';
  
  return <aside className={`sb app-sidebar bu-sidebar-compact ${collapsed?'sbc':''}`} aria-label="Workspace sidebar">
-   <div className="bu-sidebar-brand" aria-hidden="true"><span className="logo-mark">BU</span>{!collapsed&&<strong>BandUp IELTS</strong>}</div><button type="button" className="sbt sidebar-collapse-button" onClick={onToggle} aria-expanded={!collapsed} aria-label={collapsed?'Expand sidebar':'Collapse sidebar'}>
+   <div className="bu-sidebar-brand" aria-hidden="true"><BrandMark/>{!collapsed&&<strong>BandUp IELTS</strong>}</div><button type="button" className="sbt sidebar-collapse-button" onClick={onToggle} aria-expanded={!collapsed} aria-label={collapsed?'Expand sidebar':'Collapse sidebar'}>
      <span className="sbl sidebar-menu-label">{roleTitle}</span>
      <Icon name="chevron-left" size={17} className={collapsed?'sidebar-collapse-icon is-collapsed':'sidebar-collapse-icon'}/>
    </button>

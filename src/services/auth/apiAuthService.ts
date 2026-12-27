@@ -1,3 +1,4 @@
+import { apiAvatarProfile } from '../adapters/common';
 import { ROLE_LABELS } from '../../data/navigation';
 import type { AppRole } from '../../types/common';
 import type { User } from '../../types/user';
@@ -38,7 +39,7 @@ function decodeProfile(payload: unknown): Result<User> {
   if (!Number.isFinite(createdAt) || !Number.isFinite(updatedAt)) return failure('invalid-response', 'Invalid profile dates.');
   return { ok: true, value: {
     ...account, name: payload.displayName?.trim() || account.email, label: ROLE_LABELS[account.role], status: 'active',
-    createdAt, updatedAt, profile: { joinedAt: createdAt, avatarUrl: payload.avatarUrl },
+    createdAt, updatedAt, profile: { joinedAt: createdAt, ...apiAvatarProfile(payload.avatarUrl) },
   } };
 }
 

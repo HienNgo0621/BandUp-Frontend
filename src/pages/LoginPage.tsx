@@ -68,7 +68,7 @@ export function LoginPage() {
     finally { finish(); }
   }
   const statusEntry = !!applications && new URLSearchParams(location.search).get('view') === 'application-status';
-  return <AuthLayout eyebrow="BandUp IELTS" title="Welcome back" description="Log in to continue your IELTS journey.">
+  return <AuthLayout showLogo eyebrow="BandUp IELTS" title="Welcome back" description="Log in to continue your IELTS journey.">
     {submitted ? <Feedback tone="success">Application received. Enter your password to check its status below.</Feedback> : statusEntry && !receipt && <p className="auth-smallprint">Applied as a teacher? Enter your application email and password, then select Check application status.</p>}
     <form ref={form} className="auth-form" onSubmit={event=>{event.preventDefault();void signIn();}}>
       <Input leadingIcon={<Icon name="user" size={17}/>} placeholder={register?"Email address":"Email or user ID"} label={register?"Email address":"User ID or email"} value={identifier} onChange={event=>{setIdentifier(event.target.value);edited();}} autoComplete="username" required disabled={busy!==null}/>

@@ -1,7 +1,7 @@
 /* Shared light, accessible actions and explicit dropdown affordance. */
 html body .btn.b1:not(.exam-frame *):not(.exam-options *){--bu-btn-bg:#087f76;--bu-btn-line:#087f76;--bu-btn-hover:#096e67;--bu-btn-active:#075b55}
 html body select.inp:not([multiple]):not([size]),html body select.inp[size="1"]:not([multiple]){appearance:none;-webkit-appearance:none;padding-right:2.15rem!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23536675' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right .65rem center!important;background-size:1rem!important}
-html body select:not(.inp):not([multiple]):not([size]){appearance:auto}
+html body select:not(.inp):not(.bu-compact-select):not([multiple]):not([size]){appearance:auto}
 /* A post is one content surface, with the grade action in its existing social row. */
 html body :is(.bu-v10-shell,.public-layout) .card.bu-feed-post{padding:var(--bu-rs-20) var(--bu-rs-24)!important;gap:var(--bu-rs-11)}
 html body :is(.bu-v10-shell,.public-layout) .bu-forum-list{gap:var(--bu-rs-14)}

@@ -1,3 +1,4 @@
+import { BrandMark } from './BrandMark';
 import {useOptionalRepositoryAccess} from '../../contexts/RepositoryIntegrationContext';
 import { useEffect, useRef } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
@@ -45,7 +46,7 @@ export function MobileNav({ role, open, onClose }: MobileNavProps) {
       <aside ref={panelRef} role="dialog" aria-modal="true" tabIndex={-1} className="mobile-nav-panel" aria-label={`${ROLE_LABELS[role]} mobile navigation`}>
         <div className="mobile-nav-heading-row">
           <NavLink to={ROLE_BASE_PATH[role]} className="brand-lockup" onClick={onClose}>
-            <span className="logo-mark">BU</span>
+            <BrandMark/>
             <span>BandUp IELTS</span>
           </NavLink>
           <button type="button" className="modal-close" onClick={onClose} aria-label="Close navigation">

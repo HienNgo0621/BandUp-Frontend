@@ -16,6 +16,8 @@ export function bool(v:unknown):boolean{if(typeof v!=='boolean')throw Error('Inv
 export function date(v:unknown):number{const n=Date.parse(str(v));if(!Number.isFinite(n))throw Error('Invalid date');return n;}
 export function array<T>(v:unknown,fn:(item:unknown)=>T):T[]{if(!Array.isArray(v))throw Error('Expected list');return v.map(fn);}
 export function remote(v:unknown):string|undefined{if(typeof v!=='string')return;try{const u=new URL(v);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href.replace(/'/g,'%27');}catch{/* no URL */}}
+/** Normalize the persisted BE avatar for both the legacy UI field and API consumers. */
+export function apiAvatarProfile(value:unknown){const url=remote(value);return{avatarUrl:url??null,avatarDataUrl:url};}
 export function decode<T>(fn:(v:unknown)=>T){return(v:unknown):Result<T>=>{try{return ok(fn(v));}catch{return failure('invalid-response','The backend response does not match the expected contract.');}};}
 export const noContent=decode(v=>{if(v!==undefined)throw Error('Expected 204');});
 export type Page<T>={items:T[];page:number;pageSize:number;total:number};

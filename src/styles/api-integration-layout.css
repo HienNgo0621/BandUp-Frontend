@@ -37,3 +37,33 @@ body .modal-panel.qb-import-dialog > .modal-content{min-height:0;flex:1 1 auto;o
 @keyframes bu-loading-sweep{to{transform:translateX(212%)}}
 @media(prefers-reduced-motion:reduce){.bu-loading-track>span{animation:none;width:100%;opacity:.65}}
 @media(max-width:600px){body .modal-panel.qb-import-dialog{max-height:94vh}.qb-import-dialog .qb-import-scroll{max-height:35vh}body .modal-panel.qb-import-dialog > :is(.modal-content,.modal-heading,.modal-footer){padding-inline:12px}}
+
+/* API teacher evidence: keep long filenames and controls inside the auth card. */
+.bu-api-evidence-panel{grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%;gap:var(--bu-rs-10)}
+.bu-api-evidence-panel > *{min-width:0;max-width:100%}
+.bu-api-evidence-panel .bu-api-evidence-item{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--bu-rs-8);min-width:0;padding-top:var(--bu-rs-8);border-top:1px solid #e2e8ec}
+.bu-api-evidence-name{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:normal;line-height:1.4}
+.bu-api-evidence-panel input[type=file],.bu-api-evidence-item select,.bu-api-evidence-item .btn{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
+
+/* Put the review action beside metadata, not across the whole card. */
+.bu-api-application-summary{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--bu-rs-12);flex-wrap:wrap;min-width:0}
+.bu-api-application-summary .bu-application-meta{flex:1 1 180px;min-width:0}
+.bu-api-application-summary .bu-api-application-review{flex:0 0 auto;width:auto;min-width:80px;margin-inline-start:auto;white-space:nowrap}
+.bu-applicant-head .bu-person-title>div{min-width:0}
+.bu-applicant-head .bu-account-status{flex-shrink:0}
+
+/* Placement uses the existing medium modal; keep long native select options bounded. */
+.bu-api-placement-dialog .modal-content > label,.bu-api-placement-dialog .modal-content select{min-width:0;max-width:100%;box-sizing:border-box}
+.bu-api-placement-dialog .modal-content select{width:100%;text-overflow:ellipsis}
+
+/* Original supplied transparent logo; crop only its transparent margins in the presentation. */
+body .logo-mark.bu-brand-image{
+  position:relative; display:inline-block; width:var(--bu-rs-34); height:var(--bu-rs-34);
+  min-width:0; min-height:0; padding:0; overflow:hidden; flex:0 0 auto;
+  background:transparent; border-radius:0;
+}
+body .logo-mark.bu-brand-image > img{
+  position:absolute; width:192%; height:auto; max-width:none;
+  left:53%; top:50%; transform:translate(-50%,-50%); display:block;
+}
+body .placeholder-mark .logo-mark.bu-brand-image{width:var(--bu-rs-44);height:var(--bu-rs-44);padding:0}
